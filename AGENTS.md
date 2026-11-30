@@ -148,35 +148,19 @@ git add file1 file2 && git commit -m "type(scope): description" && git push
   `claude/*` branch; land it by fast-forward onto `main` locally, no PRs. A
   chained shell command does not isolate a shared Git index.
 
-## Codex Orchestration (Codex → GPT 5.6 Luna)
+## When Delegating
 
-Codex's role is **ideation, research, architecture, and orchestration**.
-Use GPT-5.6 Luna (`gpt-5.6-luna`) for delegated implementation. Do
-not recursively spawn agents. Use the current harness's supported background
-job mechanism when a long-running job is needed; do not invent CLI options:
+Delegate implementation only when the BDFL asks; invocation follows the global
+Codex delegation rules. Do not recursively spawn agents. The prompt must:
 
-```bash
-codex exec --sandbox workspace-write -m gpt-5.6-luna "<scoped implementation prompt>"
-```
-
-**Prompt construction for delegation:**
 - Scope precisely: name exact files to read/modify, tests to run, boundaries
-  not to cross
+  not to cross, and the working directory
 - Include hard rules inline: repeat BOM ceiling, license constraints, no cloud
-  dependency in the prompt
+  dependency
 - End with: "Run `scripts/verify-firmware-local.sh` to verify. Stop when complete."
-- Ensure the delegated agent receives this file; repeat task-critical constraints
-  in the prompt and specify the working directory.
 
-**After Codex returns:** Always review output (`git diff`), verify no code smell
-checklist violations, then integrate per Git Workflow above.
-
-**Execution model:** Scope delegated work to exact files, repeat the hard
-constraints, and require the delegated agent to use
-`scripts/verify-firmware-local.sh` for verification. Review `git diff` and
-tests before integration. If work is parallelized, use isolated worktrees and
-one integration owner. Stage only explicit files, and stop on a push failure;
-never pull, merge, rebase, or force-push automatically.
+**After a delegate returns:** Always review output (`git diff`), verify no code
+smell checklist violations, then integrate per Git Workflow above.
 
 ## Defensive Publication
 
