@@ -358,6 +358,10 @@ void test_role_change_clears_old_mapping_before_new_role_applies(void)
     TEST_ASSERT_EQUAL(0, r.cursor_dx);
     TEST_ASSERT_EQUAL(0, r.scroll_v);
 
+    feed_ring(0, 0x01, 0, 1);
+    event_composer_compose(&r);
+    TEST_ASSERT_EQUAL(0, r.buttons);
+    feed_ring(0, 0, 0, 0);
     feed_ring(0, 0x01, 0, 7);
     event_composer_compose(&r);
     TEST_ASSERT_EQUAL(0x02, r.buttons);  // scroll-role click -> right click
@@ -395,6 +399,12 @@ void test_role_swap_clears_old_mapping_before_new_roles_apply(void)
     TEST_ASSERT_EQUAL(0, r.scroll_h);
     TEST_ASSERT_EQUAL(0, r.scroll_v);
 
+    feed_ring(0, 0x01, 0, 0);
+    feed_ring(1, 0x01, 0, 0);
+    event_composer_compose(&r);
+    TEST_ASSERT_EQUAL(0, r.buttons);
+    feed_ring(0, 0, 0, 0);
+    feed_ring(1, 0, 0, 0);
     feed_ring(0, 0x01, 6, -2);
     feed_ring(1, 0x01, -3, 9);
     event_composer_compose(&r);

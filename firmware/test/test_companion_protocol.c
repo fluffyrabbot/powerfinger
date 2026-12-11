@@ -783,6 +783,8 @@ void test_swap_roles_command_clears_live_cached_input_before_new_roles_apply(voi
     TEST_ASSERT_EQUAL(0, report.scroll_h);
     TEST_ASSERT_EQUAL(0, report.scroll_v);
 
+    event_composer_feed(0, 0, 0, 0);
+    event_composer_feed(1, 0, 0, 0);
     event_composer_feed(0, 0x01, 6, -2);
     event_composer_feed(1, 0x01, -3, 9);
     event_composer_compose(&report);

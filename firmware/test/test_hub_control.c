@@ -60,6 +60,7 @@ void test_set_role_updates_live_event_composer_cache(void)
     TEST_ASSERT_EQUAL(0, report.scroll_h);
     TEST_ASSERT_EQUAL(0, report.scroll_v);
 
+    event_composer_feed(0, 0, 0, 0);
     event_composer_feed(0, 0x01, 3, -7);
     event_composer_compose(&report);
     TEST_ASSERT_EQUAL(0x02, report.buttons);
@@ -112,6 +113,8 @@ void test_swap_roles_updates_live_event_composer_cache_for_two_active_rings(void
     TEST_ASSERT_EQUAL(0, report.scroll_h);
     TEST_ASSERT_EQUAL(0, report.scroll_v);
 
+    event_composer_feed(0, 0, 0, 0);
+    event_composer_feed(1, 0, 0, 0);
     event_composer_feed(0, 0x01, 6, -2);
     event_composer_feed(1, 0x01, -3, 9);
     event_composer_compose(&report);

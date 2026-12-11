@@ -32,7 +32,7 @@ static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 #endif
 
 // Saturating int32_t -> int16_t clamp
-static inline int16_t sat_add_i16(int16_t a, int8_t b)
+static inline int16_t sat_add_i16(int16_t a, int16_t b)
 {
     int32_t sum = (int32_t)a + (int32_t)b;
     if (sum > INT16_MAX) return INT16_MAX;
@@ -40,8 +40,8 @@ static inline int16_t sat_add_i16(int16_t a, int8_t b)
     return (int16_t)sum;
 }
 
-// Clamp int16_t to int8_t range for scroll output
-static inline int8_t clamp_i8(int16_t v)
+// Clamp int32_t to int8_t range for scroll output
+static inline int8_t clamp_i8(int32_t v)
 {
     if (v > 127) return 127;
     if (v < -127) return -127;
@@ -53,6 +53,9 @@ typedef struct {
     uint8_t buttons;
     int16_t acc_dx;     // accumulated X delta since last compose
     int16_t acc_dy;     // accumulated Y delta since last compose
+    int16_t submitted_dx;
+    int16_t submitted_dy;
+    uint8_t held_before_remap;
     ring_role_t role;
     bool connected;
 } ring_state_t;
@@ -117,20 +120,22 @@ hal_status_t event_composer_init(void)
     return HAL_OK;
 }
 
-static void clear_ring_state(ring_state_t *r)
+static void change_role(ring_state_t *ring, ring_role_t role)
 {
-    r->buttons = 0;
-    r->acc_dx = 0;
-    r->acc_dy = 0;
+    // Ignore repeated held reports until we actually see the release, even
+    // if multiple role changes happen during a single press.
+    *ring = (ring_state_t) {
+        .connected = true,
+        .role = role,
+        .held_before_remap = ring->held_before_remap | ring->buttons,
+    };
 }
 
 void event_composer_mark_connected(uint8_t ring_index, ring_role_t role)
 {
     if (ring_index >= HUB_MAX_RINGS) return;
     LOCK();
-    s_rings[ring_index].connected = true;
-    s_rings[ring_index].role = role;
-    clear_ring_state(&s_rings[ring_index]);
+    s_rings[ring_index] = (ring_state_t) { .connected = true, .role = role };
     UNLOCK();
 }
 
@@ -149,8 +154,7 @@ void event_composer_set_role(uint8_t ring_index, ring_role_t role)
         // If a live role changes while a button is held, the mapping changes
         // (CURSOR bit0=left, SCROLL bit0=right, MODIFIER bit0=middle). Clear
         // buffered state so the host never sees a silent left->right remap.
-        clear_ring_state(r);
-        r->role = role;
+        change_role(r, role);
     }
     UNLOCK();
 }
@@ -174,10 +178,8 @@ void event_composer_swap_roles(uint8_t ring_index_a,
         return;
     }
 
-    clear_ring_state(a);
-    clear_ring_state(b);
-    a->role = role_a;
-    b->role = role_b;
+    change_role(a, role_a);
+    change_role(b, role_b);
     UNLOCK();
 }
 
@@ -205,7 +207,8 @@ void event_composer_feed(uint8_t ring_index, uint8_t buttons, int8_t dx, int8_t 
         UNLOCK();
         return;
     }
-    r->buttons = buttons;
+    r->held_before_remap &= buttons;
+    r->buttons = buttons & ~r->held_before_remap;
     r->acc_dx = sat_add_i16(r->acc_dx, dx);
     r->acc_dy = sat_add_i16(r->acc_dy, dy);
     UNLOCK();
@@ -216,19 +219,17 @@ void event_composer_ring_disconnected(uint8_t ring_index)
     if (ring_index >= HUB_MAX_RINGS) return;
 
     LOCK();
-    ring_state_t *r = &s_rings[ring_index];
-
-#ifdef ESP_PLATFORM
-    if (r->buttons != 0) {
-        ESP_LOGW(TAG, "ring %d disconnected with buttons=0x%02X, releasing",
-                 ring_index, r->buttons);
-    }
-#endif
-
-    // Immediately release all buttons and zero deltas
-    clear_ring_state(r);
-    r->connected = false;
+    uint8_t buttons = s_rings[ring_index].buttons;
+    s_rings[ring_index] = (ring_state_t){0};
     UNLOCK();
+#ifdef ESP_PLATFORM
+    if (buttons) {
+        ESP_LOGW(TAG, "ring %d disconnected with buttons=0x%02X, releasing",
+                 ring_index, buttons);
+    }
+#else
+    (void)buttons;
+#endif
 }
 
 void event_composer_compose(composed_report_t *out)
@@ -313,7 +314,10 @@ void event_composer_compose(composed_report_t *out)
             break;
         }
 
-        // Clear accumulators after composing
+        // Reserve this contribution until USB accepts it. Disconnect and
+        // role changes clear both the reservation and new arrivals.
+        r->submitted_dx = suppress_ring ? 0 : r->acc_dx;
+        r->submitted_dy = suppress_ring ? 0 : r->acc_dy;
         r->acc_dx = 0;
         r->acc_dy = 0;
     }
@@ -332,4 +336,18 @@ void event_composer_compose(composed_report_t *out)
     // Clamp scroll to int8_t after accumulating across all rings
     out->scroll_h = clamp_i8(scroll_h_acc);
     out->scroll_v = clamp_i8(scroll_v_acc);
+}
+
+
+void event_composer_restore_motion(void)
+{
+    LOCK();
+    for (int i = 0; i < HUB_MAX_RINGS; i++) {
+        ring_state_t *ring = &s_rings[i];
+        ring->acc_dx = sat_add_i16(ring->acc_dx, ring->submitted_dx);
+        ring->acc_dy = sat_add_i16(ring->acc_dy, ring->submitted_dy);
+        ring->submitted_dx = 0;
+        ring->submitted_dy = 0;
+    }
+    UNLOCK();
 }

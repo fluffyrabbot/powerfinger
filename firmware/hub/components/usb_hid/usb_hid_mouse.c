@@ -16,6 +16,31 @@
 
 #include <string.h>
 
+static uint8_t s_accepted_buttons;
+static uint8_t s_pending_releases;
+
+hal_status_t usb_hid_mouse_poll(void)
+{
+    composed_report_t report;
+    event_composer_compose(&report);
+    // A second press during backpressure must not erase an unsent release.
+    s_pending_releases |= s_accepted_buttons & ~report.buttons;
+    report.buttons &= ~s_pending_releases;
+    if (report.buttons == s_accepted_buttons && !report.cursor_dx && !report.cursor_dy &&
+        !report.scroll_v && !report.scroll_h) {
+        return HAL_OK;
+    }
+
+    hal_status_t status = usb_hid_mouse_send(&report);
+    if (status == HAL_OK) {
+        s_accepted_buttons = report.buttons;
+        s_pending_releases = 0;
+    } else {
+        event_composer_restore_motion();
+    }
+    return status;
+}
+
 // Pack a composed_report_t into the 7-byte USB HID wire format.
 // This function is used by both the real TinyUSB path and the test mock.
 static void pack_report(const composed_report_t *report, uint8_t out[USB_HID_REPORT_SIZE])
@@ -237,6 +262,8 @@ hal_status_t usb_hid_mouse_init(void)
 {
     memset(s_last_report, 0, sizeof(s_last_report));
     s_send_count = 0;
+    s_accepted_buttons = 0;
+    s_pending_releases = 0;
     s_initialized = true;
     s_inject_status = HAL_OK;
     s_inject_count = 0;

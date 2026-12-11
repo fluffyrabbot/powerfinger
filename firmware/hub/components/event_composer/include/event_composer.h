@@ -60,3 +60,7 @@ void event_composer_ring_disconnected(uint8_t ring_index);
 // Compose the final report (called at USB poll rate, ~1ms).
 // Clears accumulated deltas after composing.
 void event_composer_compose(composed_report_t *out);
+
+// Single USB consumer only. After a rejected submission, return the last
+// composition's motion to its original rings before composing again.
+void event_composer_restore_motion(void);

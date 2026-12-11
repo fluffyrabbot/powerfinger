@@ -12,6 +12,9 @@
 // Initialize USB HID device (TinyUSB on ESP32-S3 native USB OTG)
 hal_status_t usb_hid_mouse_init(void);
 
+// Compose and submit the next input report from the hub task.
+hal_status_t usb_hid_mouse_poll(void);
+
 // Send a composed report to the host via USB HID
 hal_status_t usb_hid_mouse_send(const composed_report_t *report);
 

@@ -246,85 +246,53 @@ void test_usb_null_report_returns_error(void)
     TEST_ASSERT_EQUAL(HAL_ERR_INVALID_ARG, usb_hid_mouse_send(NULL));
 }
 
-// --- Main loop zero-report logic (integration with event composer) ---
-// Simulates the hub main loop pattern from main.c:
-//   if (report_nonzero || prev_report_nonzero) { send(); }
-// This ensures a zero-report is transmitted on transition to release
-// stuck buttons on the host.
-
-static bool report_is_nonzero(const composed_report_t *r)
-{
-    return (r->buttons != 0 ||
-            r->cursor_dx != 0 || r->cursor_dy != 0 ||
-            r->scroll_v != 0 || r->scroll_h != 0);
-}
-
-void test_zero_report_sent_on_transition(void)
+static void test_release_retried_until_usb_accepts_it(void)
 {
     reset();
     event_composer_mark_connected(0, ROLE_CURSOR);
+    event_composer_feed(0, 1, 10, 5);
+    TEST_ASSERT_EQUAL(HAL_OK, usb_hid_mouse_poll());
+    ASSERT_BYTE(1, usb_hid_mouse_test_get_last_report()[0]);
 
-    // Simulate main loop: non-zero report, then disconnect
-    event_composer_feed(0, 0x01, 10, 5);
-    composed_report_t r;
-    event_composer_compose(&r);
-    bool prev_nonzero = report_is_nonzero(&r);
-    TEST_ASSERT_TRUE(prev_nonzero);
-
-    if (report_is_nonzero(&r) || prev_nonzero) {
-        usb_hid_mouse_send(&r);
-    }
-    TEST_ASSERT_EQUAL(1, usb_hid_mouse_test_get_send_count());
-
-    // Ring disconnects — buttons released by event_composer_ring_disconnected
     event_composer_ring_disconnected(0);
-    event_composer_compose(&r);
-    bool curr_nonzero = report_is_nonzero(&r);
-    TEST_ASSERT_FALSE(curr_nonzero);
-
-    // The zero report MUST be sent because prev was nonzero
-    if (curr_nonzero || prev_nonzero) {
-        usb_hid_mouse_send(&r);
-    }
+    usb_hid_mouse_test_inject_failure(HAL_ERR_BUSY, 1);
+    TEST_ASSERT_EQUAL(HAL_ERR_BUSY, usb_hid_mouse_poll());
+    usb_hid_mouse_test_inject_failure(HAL_ERR_IO, 1);
+    TEST_ASSERT_EQUAL(HAL_ERR_IO, usb_hid_mouse_poll());
+    TEST_ASSERT_EQUAL(HAL_OK, usb_hid_mouse_poll());
     TEST_ASSERT_EQUAL(2, usb_hid_mouse_test_get_send_count());
-
-    // Verify the zero report has all zeros
-    const uint8_t *buf = usb_hid_mouse_test_get_last_report();
     for (int i = 0; i < USB_HID_REPORT_SIZE; i++) {
-        ASSERT_BYTE(0x00, buf[i]);
+        ASSERT_BYTE(0, usb_hid_mouse_test_get_last_report()[i]);
     }
-
-    // Next iteration: both zero — should NOT send
-    prev_nonzero = curr_nonzero;
-    event_composer_compose(&r);
-    curr_nonzero = report_is_nonzero(&r);
-    if (curr_nonzero || prev_nonzero) {
-        usb_hid_mouse_send(&r);
-    }
-    // Send count should NOT have incremented
+    TEST_ASSERT_EQUAL(HAL_OK, usb_hid_mouse_poll());
     TEST_ASSERT_EQUAL(2, usb_hid_mouse_test_get_send_count());
 }
 
-void test_continuous_zero_reports_suppressed(void)
+static void test_busy_usb_preserves_only_live_motion(void)
 {
     reset();
-    // No rings connected — all composes produce zero
+    event_composer_mark_connected(0, ROLE_CURSOR);
+    event_composer_mark_connected(1, ROLE_SCROLL);
+    event_composer_feed(0, 0, 6, -3);
+    event_composer_feed(1, 0, 0, 9);
+    usb_hid_mouse_test_inject_failure(HAL_ERR_BUSY, 1);
+    TEST_ASSERT_EQUAL(HAL_ERR_BUSY, usb_hid_mouse_poll());
+    event_composer_ring_disconnected(1);
+    event_composer_feed(0, 0, 2, 0);
+    TEST_ASSERT_EQUAL(HAL_OK, usb_hid_mouse_poll());
+    const uint8_t *bytes = usb_hid_mouse_test_get_last_report();
+    ASSERT_BYTE(8, bytes[1]);
+    ASSERT_BYTE(-3, bytes[3]);
+    ASSERT_BYTE(0, bytes[5]);
+}
 
-    composed_report_t r;
-    bool prev_nonzero = false;
-    uint32_t initial_count = usb_hid_mouse_test_get_send_count();
-
+static void test_idle_polls_do_not_send_reports(void)
+{
+    reset();
     for (int i = 0; i < 10; i++) {
-        event_composer_compose(&r);
-        bool curr = report_is_nonzero(&r);
-        if (curr || prev_nonzero) {
-            usb_hid_mouse_send(&r);
-        }
-        prev_nonzero = curr;
+        TEST_ASSERT_EQUAL(HAL_OK, usb_hid_mouse_poll());
     }
-
-    // No sends should have occurred
-    TEST_ASSERT_EQUAL(initial_count, usb_hid_mouse_test_get_send_count());
+    TEST_ASSERT_EQUAL(0, usb_hid_mouse_test_get_send_count());
 }
 
 // --- Test runner ---
@@ -349,6 +317,7 @@ void run_usb_hid_tests(void)
     RUN_TEST(test_usb_send_count_increments);
     RUN_TEST(test_usb_send_failure_returns_error);
     RUN_TEST(test_usb_null_report_returns_error);
-    RUN_TEST(test_zero_report_sent_on_transition);
-    RUN_TEST(test_continuous_zero_reports_suppressed);
+    RUN_TEST(test_release_retried_until_usb_accepts_it);
+    RUN_TEST(test_busy_usb_preserves_only_live_motion);
+    RUN_TEST(test_idle_polls_do_not_send_reports);
 }
