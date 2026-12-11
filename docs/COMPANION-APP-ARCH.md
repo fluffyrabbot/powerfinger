@@ -75,14 +75,19 @@ exposed via BLE GATT characteristics (see section 2):
 |---------|------|-------|---------|-------|
 | DPI multiplier | uint8_t | 1-255 | 10 | Multiplier applied to raw sensor deltas. 10 = 1.0x, 20 = 2.0x, 1 = 0.1x. |
 | Dead zone time | uint16_t | 0-2000 | 50 | Milliseconds after click actuation before deltas resume |
-| Dead zone distance | uint8_t | 0-255 | 10 | Sensor counts accumulated during dead zone before deltas resume |
+| Dead zone distance | uint8_t | 0-255 | 10 | Net displacement in sensor counts before speed scaling |
+
+Both thresholds must be met to start a drag. After the initial press sample,
+the firmware sums each axis separately and adds the absolute values of the
+two sums. Movement back toward the start cancels earlier movement. Changing
+speed leaves this threshold unchanged. Set both thresholds to zero to turn
+off suppression.
 
 **DPI multiplier encoding:** A uint8_t with 0.1x resolution. Value 10 means
 1.0x (native sensor DPI). Value 1 means 0.1x (minimum). Value 255 means
 25.5x (maximum). This avoids floating point on the ring's ESP32-C3 while
-giving 0.1x granularity. The ring firmware multiplies raw sensor deltas by
-`(dpi_multiplier / 10)` using integer arithmetic:
-`adjusted_delta = (raw_delta * dpi_multiplier) / 10`.
+giving 0.1x granularity. The ring firmware uses integer arithmetic and
+carries fractional tenths forward independently on each axis.
 
 Zero is reserved (rejected with ATT error on write).
 

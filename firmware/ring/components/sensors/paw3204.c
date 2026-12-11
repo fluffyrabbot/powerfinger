@@ -186,3 +186,8 @@ hal_status_t sensor_wake(void)
     if (!set_configuration(PAW3204_CONFIG_DEFAULT) || !product_matches()) return HAL_ERR_IO;
     return discard_motion();
 }
+
+bool sensor_needs_bias_calibration(void)
+{
+    return false;
+}

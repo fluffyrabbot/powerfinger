@@ -67,6 +67,12 @@ static void execute_actions(app_controller_t *controller,
     }
 }
 
+void app_controller_reset_motion(app_controller_t *controller)
+{
+    dead_zone_reset(&controller->dead_zone);
+    controller->scale = (ring_motion_scale_t){0};
+}
+
 static void note_connected_transition(app_controller_t *controller,
                                       uint16_t conn_interval_1_25ms,
                                       const char *reason)
@@ -75,6 +81,8 @@ static void note_connected_transition(app_controller_t *controller,
         return;
     }
 
+    // A wake press or a hold across reconnection must not click a new host.
+    click_reset();
     power_manager_on_connect();
 
     if (controller->runtime_health) {
@@ -89,7 +97,7 @@ static void note_connected_transition(app_controller_t *controller,
 
     controller->accepted_buttons = 0;
     controller->pending_releases = 0;
-    controller->scale = (ring_motion_scale_t){0};
+    app_controller_reset_motion(controller);
 }
 
 static void note_disconnected_transition(app_controller_t *controller,
@@ -97,13 +105,6 @@ static void note_disconnected_transition(app_controller_t *controller,
 {
     if (!controller) {
         return;
-    }
-
-    if (controller->primary_dead_zone) {
-        dead_zone_reset(controller->primary_dead_zone);
-    }
-    if (controller->secondary_dead_zone) {
-        dead_zone_reset(controller->secondary_dead_zone);
     }
 
     power_manager_on_disconnect();
@@ -119,14 +120,12 @@ static void note_disconnected_transition(app_controller_t *controller,
 
     controller->accepted_buttons = 0;
     controller->pending_releases = 0;
-    controller->scale = (ring_motion_scale_t){0};
+    app_controller_reset_motion(controller);
 }
 
 void app_controller_init(app_controller_t *controller,
                          ring_diagnostics_t *diagnostics,
-                         ring_runtime_health_t *runtime_health,
-                         dead_zone_ctx_t *primary_dead_zone,
-                         dead_zone_ctx_t *secondary_dead_zone)
+                         ring_runtime_health_t *runtime_health)
 {
     if (!controller) {
         return;
@@ -135,8 +134,6 @@ void app_controller_init(app_controller_t *controller,
     memset(controller, 0, sizeof(*controller));
     controller->diagnostics = diagnostics;
     controller->runtime_health = runtime_health;
-    controller->primary_dead_zone = primary_dead_zone;
-    controller->secondary_dead_zone = secondary_dead_zone;
 }
 
 void app_controller_log_diagnostics_snapshot(const char *reason,
@@ -359,14 +356,48 @@ void app_controller_handle_power_event(app_controller_t *controller,
     }
 }
 
-hal_status_t app_controller_send_input(app_controller_t *controller,
-                                       uint8_t buttons, int8_t dx, int8_t dy)
+static inline int8_t clamp_i8(int16_t v)
 {
+    if (v > 127) return 127;
+    if (v < -127) return -127;
+    return (int8_t)v;
+}
+
+hal_status_t app_controller_process_input(app_controller_t *controller,
+                                          click_sample_t primary, click_sample_t secondary,
+                                          int16_t dx, int16_t dy, uint32_t now_ms)
+{
+    uint8_t buttons = (primary.pressed ? 1U : 0U) | (secondary.pressed ? 2U : 0U);
+    if (buttons) {
+        power_manager_on_click();
+        if (ring_state_get() == RING_STATE_CONNECTED_IDLE) {
+            app_controller_dispatch_ring_event(controller, RING_EVT_CLICK_ACTIVITY, 0, now_ms, NULL);
+        }
+    }
     if (ring_state_get() != RING_STATE_CONNECTED_ACTIVE) return HAL_ERR_BUSY;
+
+#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
+    click_sample_t dome = secondary; // The barrel switch does not load the tip.
+#else
+    click_sample_t dome = primary;
+#endif
+    ring_settings_snapshot_t settings = ring_settings_snapshot();
+    if (dome.settling && (settings.dead_zone_time_ms || settings.dead_zone_distance)) {
+        dx = dy = 0;
+    }
+    // Use sensor counts so changing pointer speed never changes drag effort.
+    if (dead_zone_update_with_config(&controller->dead_zone, dome.pressed, &dx, &dy,
+                                     now_ms, settings.dead_zone_time_ms,
+                                     settings.dead_zone_distance)) {
+        controller->scale = (ring_motion_scale_t){0};
+    }
+    ring_scale_motion(&controller->scale, settings.dpi_multiplier, &dx, &dy);
+
+    // A new press must never overtake a release the transport has rejected.
     controller->pending_releases |= controller->accepted_buttons & ~buttons;
     buttons &= ~controller->pending_releases;
     if (buttons == controller->accepted_buttons && !dx && !dy) return HAL_OK;
-    hal_hid_mouse_report_t report = { .buttons = buttons, .dx = dx, .dy = dy };
+    hal_hid_mouse_report_t report = { .buttons = buttons, .dx = clamp_i8(dx), .dy = clamp_i8(dy) };
     hal_status_t status = hal_ble_send_mouse_report(&report);
     if (status == HAL_OK) {
         controller->accepted_buttons = buttons;

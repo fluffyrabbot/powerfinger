@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // PowerFinger — Boot-time sensor calibration
 //
-// Captures zero-offset from sensor at startup so drift from mounting
-// angle doesn't bias the cursor.
+// Validate consecutive reads. Estimate a stationary offset only for drivers
+// that need bias correction. Relative optical deltas retain zero offset.
 
 #pragma once
 
@@ -20,7 +20,7 @@ hal_status_t calibration_sample(void);
 // Clear stored offsets and mark calibration invalid.
 void calibration_reset(void);
 
-// Returns true when stored offsets come from a successful calibration pass.
+// Returns true after a complete, valid sample window.
 bool calibration_is_valid(void);
 
 // Apply calibration offset to a sensor reading (subtract offset).

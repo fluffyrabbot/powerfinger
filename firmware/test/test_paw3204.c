@@ -10,6 +10,8 @@
 // error handling paths of the driver.
 
 #include "unity.h"
+#include "calibration.h"
+#include "ring_config.h"
 #include "sensor_interface.h"
 #include "sensor_paw3204.h"
 #include "mock_hal.h"
@@ -249,11 +251,31 @@ static void test_paw3204_lost_bus_is_not_motion(void)
 
 // --- Runner ---
 
+static void test_motion_at_boot_cannot_create_stationary_drift(void)
+{
+    reset();
+    seed_valid_init();
+    TEST_ASSERT_EQUAL(HAL_OK, sensor_init());
+    calibration_reset();
+    for (unsigned i = 0; i < CALIBRATION_SAMPLE_COUNT; ++i) {
+        s_sdio_seq_len = 0;
+        seed_motion_read(0x80, 5, -3, 150);
+        hal_status_t expected = i + 1 == CALIBRATION_SAMPLE_COUNT ? HAL_OK : HAL_ERR_BUSY;
+        TEST_ASSERT_EQUAL(expected, calibration_sample());
+    }
+    TEST_ASSERT_TRUE(calibration_is_valid());
+    int16_t dx = 0, dy = 0;
+    calibration_apply(&dx, &dy);
+    TEST_ASSERT_EQUAL(0, dx);
+    TEST_ASSERT_EQUAL(0, dy);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
 
     printf("PAW3204 sensor tests:\n");
+    RUN_TEST(test_motion_at_boot_cannot_create_stationary_drift);
     RUN_TEST(test_paw3204_lost_bus_is_not_motion);
     RUN_TEST(test_paw3204_init_success);
     RUN_TEST(test_paw3204_init_wrong_product_id);

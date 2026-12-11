@@ -16,9 +16,16 @@ typedef enum {
 // Initialize click hardware (GPIO for dome, ADC+PWM for piezo).
 hal_status_t click_init(void);
 
-// Poll click state. Returns true if button is currently pressed.
-// Call from main loop, not ISR.
-bool click_is_pressed(click_source_t source);
+typedef struct {
+    bool pressed;   // stable state to report to the host
+    bool settling;  // withhold movement during a possible switch transition
+} click_sample_t;
+
+// Discard old edges and require release of any held switch on a new link.
+void click_reset(void);
+
+// Consume at most one debounced transition per source per main loop tick.
+click_sample_t click_read(click_source_t source);
 
 // Deinitialize (for power-down)
 hal_status_t click_deinit(void);

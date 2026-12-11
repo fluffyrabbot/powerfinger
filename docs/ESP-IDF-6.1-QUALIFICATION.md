@@ -25,7 +25,7 @@ and [migration guides](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32
 ## Migration changes
 
 The HAL declares GPIO and SPI driver components explicitly and uses IDF 6.1's
-`gpio_wakeup_enable_on_hp_periph_powerdown_sleep` API and corresponding
+`esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown` API and corresponding
 capability macro. Wake classification reads the new wake-cause bitmap and
 prioritizes GPIO when a timer also fires. The verifier recognizes two-part release tags, records the
 shared Xtensa compiler, and preserves activation diagnostics on failure without
@@ -65,7 +65,7 @@ actual measured values; leave unavailable evidence marked pending.
 
 | Check | Procedure and acceptance evidence |
 | --- | --- |
-| BLE HID | Pair, reconnect after host/device restart, move, click, drag, and release. Exercise two-ring operation and disconnect during a held button. Confirm no stuck inputs or cross-device state leakage. Preserve host input traces and connection logs. |
+| BLE HID | Pair, reconnect after host/device restart, move, click, drag, and release. Exercise two-ring operation and disconnect during a held button. Hold the dome across reconnect. Require no click until a release and fresh press, no stuck inputs and no cross-device state leakage. Preserve host input traces and connection logs. |
 | Latency and connection policy | Measure sensor-to-host HID latency under active movement. Report distribution and maximum with instrument resolution; require latency below 20 ms. Capture negotiated connection intervals and verify the intended 15 ms default / 7.5 ms active policy, including return to idle. A compiled configuration alone does not prove this policy. |
 | Power and wake | Measure active, connected-idle, light-sleep, and deep-sleep current plus wake latency for each physical variant. Exercise every supported wake source repeatedly, record counts and failures, and require no missed wake or stuck state. Compare matched measurements with 5.2.2 where available; explain regressions and update POWER-BUDGET.md using measured duty cycles, never extrapolate from compiler success. |
 | USB hub | Verify composite HID and companion CDC enumeration, input forwarding, disconnect/reconnect, host suspend/resume, CDC configuration round trips, and simultaneous BLE input with CDC traffic. Record host versions and logs; require no lost releases, resets, or hung interfaces. |

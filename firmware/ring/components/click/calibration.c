@@ -56,9 +56,18 @@ hal_status_t calibration_sample(void)
         calibration_reset();
         return status;
     }
-    accumulate(&s_x, reading.dx);
-    accumulate(&s_y, reading.dy);
+    // Validate the read window for every driver. Learning a mean from an
+    // optical delta stream would turn steady travel into drift at rest.
+    bool estimate_bias = sensor_needs_bias_calibration();
+    if (estimate_bias) {
+        accumulate(&s_x, reading.dx);
+        accumulate(&s_y, reading.dy);
+    }
     if (++s_samples < CALIBRATION_SAMPLE_COUNT) return HAL_ERR_BUSY;
+    if (!estimate_bias) {
+        s_calibration_valid = true;
+        return HAL_OK;
+    }
 
     // Compare variance scaled by n² to avoid rounding the means first.
     const int64_t count = CALIBRATION_SAMPLE_COUNT;
@@ -94,7 +103,7 @@ hal_status_t calibration_run(void)
         hal_timer_delay_ms(CALIBRATION_RETRY_DELAY_MS);
     }
 timeout:
-    LOG_W("calibration incomplete, deferring motion until a stable sample window");
+    LOG_W("calibration incomplete, deferring motion until a valid sample window");
     calibration_reset();
     return HAL_ERR_TIMEOUT;
 }

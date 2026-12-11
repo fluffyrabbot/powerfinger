@@ -64,7 +64,7 @@
 // first-boot defaults; runtime values may be changed over BLE and stored in NVS.
 #define DEAD_ZONE_TIME_MS           50   // minimum hold time before exit
 #define DEAD_ZONE_TIME_MS_MAX       2000 // BLE-configurable upper bound
-#define DEAD_ZONE_DISTANCE          10   // minimum accumulated counts before exit
+#define DEAD_ZONE_DISTANCE          10   // minimum net displacement in counts before exit
 #define DEAD_ZONE_DISTANCE_MAX      255  // BLE-configurable upper bound
 #define DEAD_ZONE_DISTANCE_PRO      15   // Pro: account for LRA vibration contribution (A6 analysis)
 
@@ -76,7 +76,7 @@
 #define CLICK_DEBOUNCE_MS           5
 
 // --- Calibration ---
-// Boot-time calibration samples sensor at rest to establish zero offset.
+// Check sensor reads and measure an offset only for biased drivers.
 #define CALIBRATION_SAMPLE_COUNT    50     // number of readings
 #define CALIBRATION_SAMPLE_PERIOD_MS 2     // ms between readings (~100ms total)
 

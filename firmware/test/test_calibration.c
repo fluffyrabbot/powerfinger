@@ -187,3 +187,8 @@ void run_calibration_tests(void)
     RUN_TEST(test_calibration_run_retries_until_success);
     RUN_TEST(test_calibration_run_aborts_on_overall_timeout);
 }
+
+bool sensor_needs_bias_calibration(void)
+{
+    return true;
+}

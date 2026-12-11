@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "click_interface.h"
 #include "dead_zone.h"
 #include "power_manager.h"
 #include "ring_diagnostics.h"
@@ -33,8 +34,7 @@ typedef struct {
 typedef struct {
     ring_diagnostics_t *diagnostics;
     ring_runtime_health_t *runtime_health;
-    dead_zone_ctx_t *primary_dead_zone;
-    dead_zone_ctx_t *secondary_dead_zone;
+    dead_zone_ctx_t dead_zone;
     uint32_t advertising_started_ms;
     ring_motion_scale_t scale;
     uint8_t accepted_buttons;
@@ -46,9 +46,7 @@ void app_controller_enter_deep_sleep(void);
 
 void app_controller_init(app_controller_t *controller,
                          ring_diagnostics_t *diagnostics,
-                         ring_runtime_health_t *runtime_health,
-                         dead_zone_ctx_t *primary_dead_zone,
-                         dead_zone_ctx_t *secondary_dead_zone);
+                         ring_runtime_health_t *runtime_health);
 
 void app_controller_log_diagnostics_snapshot(const char *reason,
                                              const ring_diagnostics_t *diagnostics);
@@ -75,7 +73,11 @@ void app_controller_handle_power_event(app_controller_t *controller,
                                        power_event_t event,
                                        uint32_t now_ms);
 
-// Publish motion and button changes. Only advance button state after the
-// transport accepts the report, including while running click-only.
-hal_status_t app_controller_send_input(app_controller_t *controller,
-                                       uint8_t buttons, int8_t dx, int8_t dy);
+// Clear drag history and any remaining fractional motion after sensor changes.
+void app_controller_reset_motion(app_controller_t *controller);
+
+// Pass calibrated sensor counts, or zero on a missed sample. Keep processing
+// button transitions even when the motion sensor is unavailable.
+hal_status_t app_controller_process_input(app_controller_t *controller,
+                                          click_sample_t primary, click_sample_t secondary,
+                                          int16_t dx, int16_t dy, uint32_t now_ms);

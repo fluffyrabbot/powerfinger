@@ -6,7 +6,7 @@
 //
 // Dead zone exit requires BOTH conditions:
 //   1. At least DEAD_ZONE_TIME_MS since click actuation
-//   2. Accumulated distance >= DEAD_ZONE_DISTANCE since click actuation
+//   2. Net displacement >= DEAD_ZONE_DISTANCE since click actuation
 //
 // When both conditions are met and the button is still held, deltas
 // are re-enabled for intentional click-and-drag.
@@ -19,7 +19,8 @@
 typedef struct {
     uint8_t state;
     uint32_t click_start_ms;
-    uint32_t accumulated_distance;
+    int32_t displacement_x;
+    int32_t displacement_y;
 } dead_zone_ctx_t;
 
 // Initialize the dead zone state machine

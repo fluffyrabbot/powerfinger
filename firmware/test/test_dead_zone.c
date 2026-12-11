@@ -233,9 +233,35 @@ void test_multiple_instances_keep_independent_state(void)
 
 // --- Test runner ---
 
+static void test_reversals_do_not_accumulate_into_a_drag(void)
+{
+    reset();
+    int16_t dx = 0, dy = 0;
+    dead_zone_update(&s_dead_zone, true, &dx, &dy, 0);
+    for (unsigned i = 1; i <= 6; ++i) {
+        dx = (i % 2) ? 4 : -4;
+        TEST_ASSERT_TRUE(dead_zone_update(&s_dead_zone, true, &dx, &dy, 60 + i));
+        TEST_ASSERT_EQUAL(0, dx);
+    }
+    dx = DEAD_ZONE_DISTANCE;
+    TEST_ASSERT_FALSE(dead_zone_update(&s_dead_zone, true, &dx, &dy, 80));
+    TEST_ASSERT_EQUAL(DEAD_ZONE_DISTANCE, dx);
+}
+
+static void test_zero_thresholds_do_not_discard_motion(void)
+{
+    reset();
+    int16_t dx = 7, dy = -3;
+    TEST_ASSERT_FALSE(dead_zone_update_with_config(&s_dead_zone, true, &dx, &dy, 0, 0, 0));
+    TEST_ASSERT_EQUAL(7, dx);
+    TEST_ASSERT_EQUAL(-3, dy);
+}
+
 void run_dead_zone_tests(void)
 {
     printf("Dead zone tests:\n");
+    RUN_TEST(test_reversals_do_not_accumulate_into_a_drag);
+    RUN_TEST(test_zero_thresholds_do_not_discard_motion);
     RUN_TEST(test_no_suppression_without_click);
     RUN_TEST(test_suppression_on_click_press);
     RUN_TEST(test_suppression_continues_during_time_window);

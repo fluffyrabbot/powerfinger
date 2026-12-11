@@ -230,3 +230,8 @@ hal_status_t sensor_wake(void)
     // Thermal drift during sleep may have shifted the zero point.
     return sensor_init();
 }
+
+bool sensor_needs_bias_calibration(void)
+{
+    return true;
+}

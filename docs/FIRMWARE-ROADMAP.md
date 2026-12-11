@@ -59,26 +59,23 @@ perceptible threshold (~20ms end-to-end). Drift at rest < 1 pixel per 10 seconds
 
 ## Phase 2 — Click + Dead Zone + Calibration
 
-**What:** Wire a dome switch to a GPIO. Add click event to HID report. Implement:
+The R30 dome connects GPIO5 to ground. The shared GPIO driver records both
+edges and accepts a state after 5 ms of stability. A tap that fits between
+sensor polls is reported over two polls. Queue overflow releases the affected
+button and discards ambiguous history. A switch held at connection must
+return to a stable release before it can click.
 
-- **Dead zone during click.** Pressing the finger down causes micro-movement of
-  the sensor. Suppress X/Y deltas while the dome is actuated to prevent
-  click-drag artifacts. Dead zone exit requires BOTH conditions:
-  (a) at least `DEAD_ZONE_TIME_MS` (default 50ms) since click actuation, AND
-  (b) accumulated sensor deltas exceed `DEAD_ZONE_DISTANCE` (default 10 counts)
-  since click actuation. For Pro tier piezo+LRA click, add an additional
-  `HAPTIC_SUPPRESS_MS` (default 20ms) of delta suppression during the haptic
-  pulse to prevent cursor jump from motor vibration. All thresholds are named
-  constants, not magic numbers.
-- **Calibration on boot.** Require a complete, stable window before enabling
-  motion. Bound startup retries by the calibration deadline. If the sensor
-  fails or moves, keep clicks available and sample incrementally after
-  recovery, including during a BLE connection. Discard interrupted windows.
-- **Click-and-drag.** When dome is held and finger moves beyond dead zone exit
-  conditions above, re-enable delta reporting for intentional drag.
-
-**Why:** This is where "it moves a cursor" becomes "it's usable as a mouse."
-Without the dead zone, every click drags the cursor a few pixels.
+- **Click and drag.** Withhold movement while the dome settles. Ignore the
+  actuation sample, then track net displacement as `abs(sum dx) + abs(sum dy)`.
+  Drag begins once the hold reaches 50 ms and displacement reaches 10 sensor
+  counts by default. Reversals cancel. Only the threshold-crossing sample
+  and subsequent motion pass through. Apply the speed multiplier afterward.
+  Setting both thresholds to zero disables suppression.
+- **Startup and recovery.** Require a full window of successful reads. Optical
+  deltas retain zero offset even when the user is moving during startup.
+  Hall readings also require a stable window for offset estimation. Bound
+  startup retries and discard interrupted windows. During recovery, process
+  one sample per poll so a connected user can still click and release.
 
 **Validate:** Click dome on breadboard — cursor doesn't jump. Click-and-drag
 works (hold dome, move finger, release). Double-click works.
@@ -105,24 +102,13 @@ Open links, close tabs, select text.
   at each connection interval. Verify that light sleep actually engages at 15ms
   intervals (community measurements suggest 7.5ms is too fast for the ESP32-C3
   to sleep between events).
-- **Sensor noise threshold.** Sensor deltas below `NOISE_THRESHOLD` (default:
-  2 counts for optical, TBD for Hall after calibration) do not count as motion
-  and do not reset the idle timer. Without this, sensor jitter prevents the
-  device from ever entering idle or deep sleep.
-- **Deep sleep** after inactivity timeout (configurable, ~30–60 seconds of no
-  motion above noise threshold and no click). Full power-down, wake on GPIO
-  interrupt (dome press or sensor motion detect pin). With RT9080 LDO (0.5µA
-  Iq), system deep sleep should be ~16–21µA total. **Pro tier wake:** the piezo
-  click uses ADC threshold detection, not GPIO — it cannot wake from deep sleep
-  directly. Pro tier must wake on the sensor motion detect pin only (user moves
-  finger to wake, then clicks). Alternatively, use the ESP32-C3 ULP coprocessor
-  to poll the piezo ADC during deep sleep (~100–150µA — significantly more than
-  GPIO wake, evaluate whether this is acceptable).
-- **Battery low-voltage cutoff.** Monitor VBAT via ADC every 60 seconds during
-  connected states. If VBAT drops below `LOW_VOLTAGE_CUTOFF` (default 3.2V —
-  above the LiPo knee at ~3.0V), immediately enter deep sleep and do not wake
-  until USB charging voltage is detected. LiPo cells suffer permanent damage
-  below ~3.0V.
+- **Sensor activity.** The R30 uses the PAW3204 motion flag for activity.
+  Check idle entry and jitter on each surface before tuning the noise floor.
+- **Deep sleep.** The R30 idle timeout is 45 seconds. Verify normal wake
+  through the GPIO5 dome. The sensor motion pad has no MCU connection.
+- **Battery cutoff.** The R30 checks battery voltage at boot and periodically
+  during use. At low voltage the preferred wake source is VBUS on GPIO3.
+  A timer provides recovery if the wake input cannot be armed.
 - **Runtime fault policy.** Repeated sensor read failures should degrade to a
   click-only mode until the sensor recovers instead of forcing deep sleep
   during normal use. When motion input is unavailable at boot or after runtime
@@ -131,10 +117,8 @@ Open links, close tabs, select text.
   HID notify failures should trigger a restart after a bounded window of
   continuous failure so the ring does not stay connected-but-dead.
   `HAL_ERR_BUSY` is treated as transient and does not count toward that
-  restart window. If motion input comes back without a valid calibration
-  baseline, keep cursor motion disabled and retry one-shot calibration while
-  disconnected rather than blocking the connected hot path for a full
-  multi-retry calibration cycle.
+  restart window. Keep motion disabled until the recovered sensor passes
+  the incremental startup checks.
 - **Bring-up diagnostics snapshot.** Keep one in-memory status surface with the
   current ring state, sensor path status (`unavailable`, `calibration_pending`,
   `ready`), calibration validity, battery estimate, bond result, current BLE

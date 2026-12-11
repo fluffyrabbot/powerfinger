@@ -19,7 +19,8 @@ static void dead_zone_reset_state(dead_zone_ctx_t *ctx)
 
     ctx->state = (uint8_t)DZ_IDLE;
     ctx->click_start_ms = 0;
-    ctx->accumulated_distance = 0;
+    ctx->displacement_x = 0;
+    ctx->displacement_y = 0;
 }
 
 void dead_zone_init(dead_zone_ctx_t *ctx)
@@ -46,6 +47,11 @@ bool dead_zone_update_with_config(dead_zone_ctx_t *ctx, bool click_pressed,
 {
     if (!ctx || !dx || !dy) return false;
 
+    if (!dead_zone_time_ms && !dead_zone_distance) {
+        dead_zone_reset_state(ctx);
+        return false;
+    }
+
     dz_state_t state = (dz_state_t)ctx->state;
 
     switch (state) {
@@ -53,7 +59,8 @@ bool dead_zone_update_with_config(dead_zone_ctx_t *ctx, bool click_pressed,
         if (click_pressed) {
             ctx->state = (uint8_t)DZ_ACTIVE;
             ctx->click_start_ms = now_ms;
-            ctx->accumulated_distance = 0;
+            ctx->displacement_x = 0;
+            ctx->displacement_y = 0;
             // Suppress this tick's deltas
             *dx = 0;
             *dy = 0;
@@ -70,12 +77,16 @@ bool dead_zone_update_with_config(dead_zone_ctx_t *ctx, bool click_pressed,
             return false;
         }
 
-        // Accumulate distance
-        ctx->accumulated_distance += (uint32_t)(abs(*dx) + abs(*dy));
+        // Reversals during a hold cancel. Path length would convert small
+        // repeated oscillations into a drag even on a stationary target.
+        // The maximum configured hold is 2000 ms at most one sample per ms.
+        ctx->displacement_x += *dx;
+        ctx->displacement_y += *dy;
+        uint32_t distance = abs(ctx->displacement_x) + abs(ctx->displacement_y);
 
         uint32_t elapsed = now_ms - ctx->click_start_ms;
         bool time_met = (elapsed >= dead_zone_time_ms);
-        bool distance_met = (ctx->accumulated_distance >= dead_zone_distance);
+        bool distance_met = (distance >= dead_zone_distance);
 
         if (time_met && distance_met) {
             // Both exit conditions met — transition to drag mode

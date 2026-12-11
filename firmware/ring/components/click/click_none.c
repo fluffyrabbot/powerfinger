@@ -8,10 +8,14 @@ hal_status_t click_init(void)
     return HAL_OK;
 }
 
-bool click_is_pressed(click_source_t source)
+void click_reset(void)
+{
+}
+
+click_sample_t click_read(click_source_t source)
 {
     (void)source;
-    return false;
+    return (click_sample_t){0};
 }
 
 hal_status_t click_deinit(void)

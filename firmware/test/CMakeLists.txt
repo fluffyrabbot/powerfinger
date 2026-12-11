@@ -278,14 +278,15 @@ powerfinger_host_target(usb_hid)
 
 # Sensor driver tests: compiled as separate executables to avoid
 # symbol conflicts (all drivers define sensor_init/read/power_down/wake).
-# The main test suite uses sensor_none via the calibration component.
+# The main test suite uses a scripted sensor for calibration.
 
 add_executable(test_click_pen
     test_click_pen.c
-    ../ring/components/click/click_pen.c
+    ../ring/components/click/click_gpio.c
 )
 powerfinger_host_target(test_click_pen)
 target_compile_definitions(test_click_pen PRIVATE
+    CONFIG_POWERFINGER_FORM_FACTOR_PEN=1
     CONFIG_POWERFINGER_BARREL_PIN=4
     CONFIG_POWERFINGER_TIP_DOME_PIN=5
 )
@@ -370,13 +371,14 @@ target_include_directories(test_paw3204 PRIVATE
     ../ring/components/pf_hal/include
     mocks
 )
-target_link_libraries(test_paw3204 unity mock_hal)
+target_link_libraries(test_paw3204 unity mock_hal calibration)
 add_test(NAME test_paw3204 COMMAND test_paw3204)
 powerfinger_host_target(test_paw3204)
 set_tests_properties(test_paw3204 PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})
 
-# Test executable (main suite — uses sensor_none via calibration)
+# Test executable (main suite — uses a scripted sensor for calibration)
 add_executable(powerfinger_tests
+    ../ring/components/click/click_gpio.c
     test_state_machine.c
     test_dead_zone.c
     test_ring_diagnostics.c
@@ -398,6 +400,7 @@ add_executable(powerfinger_tests
     test_main.c
 )
 powerfinger_host_target(powerfinger_tests)
+target_compile_definitions(powerfinger_tests PRIVATE CONFIG_POWERFINGER_DOME_PIN=5)
 target_link_libraries(powerfinger_tests
     unity
     mock_hal

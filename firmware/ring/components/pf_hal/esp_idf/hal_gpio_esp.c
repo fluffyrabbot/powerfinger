@@ -87,7 +87,8 @@ hal_status_t hal_gpio_set_interrupt(hal_pin_t pin, hal_gpio_intr_t edge,
     if (ret != ESP_OK) return HAL_ERR_IO;
 
     if (edge == HAL_GPIO_INTR_NONE) {
-        gpio_isr_handler_remove((gpio_num_t)pin);
+        ret = gpio_isr_handler_remove((gpio_num_t)pin);
+        if (ret != ESP_OK) return HAL_ERR_IO;
     } else {
         ret = gpio_isr_handler_add((gpio_num_t)pin, cb, arg);
         if (ret != ESP_OK) return HAL_ERR_IO;

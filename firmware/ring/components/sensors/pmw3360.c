@@ -325,3 +325,8 @@ hal_status_t sensor_wake(void)
     LOG_I("PMW3360 wake complete");
     return HAL_OK;
 }
+
+bool sensor_needs_bias_calibration(void)
+{
+    return false;
+}

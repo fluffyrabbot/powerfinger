@@ -18,6 +18,10 @@ typedef struct {
 // Initialize the sensor. Called once at boot after HAL init.
 hal_status_t sensor_init(void);
 
+// Relative optical counts already have a zero point. Only drivers with an
+// additive bias need a stationary window to estimate a correction.
+bool sensor_needs_bias_calibration(void);
+
 // Read accumulated deltas since last read.
 // For optical sensors, the sensor accumulates internally.
 // For Hall/IMU, the driver accumulates in a buffer.

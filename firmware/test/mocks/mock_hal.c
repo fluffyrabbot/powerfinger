@@ -32,6 +32,8 @@ static hal_status_t s_spi_status = HAL_OK;
 static int s_spi_fail_count = 0;
 static hal_status_t s_ble_send_status = HAL_OK;
 static int s_ble_send_fail_count = 0;
+static unsigned s_ble_report_count;
+static hal_hid_mouse_report_t s_last_ble_report;
 static hal_status_t s_ble_conn_param_status = HAL_OK;
 static int s_ble_conn_param_request_count = 0;
 static uint16_t s_ble_conn_param_min = 0;
@@ -43,6 +45,7 @@ static uint32_t s_ble_last_adv_timeout_ms = 0;
 static hal_pin_t s_last_gpio_set_pin = HAL_PIN_NONE;
 static bool s_last_gpio_set_level = false;
 static int s_gpio_set_count = 0;
+static uint64_t s_supported_wake_pins = UINT64_MAX;
 static uint64_t s_last_wake_gpio_mask = 0;
 static bool s_last_wake_gpio_level = false;
 static int s_wake_gpio_config_count = 0;
@@ -113,6 +116,8 @@ void mock_hal_reset(void)
     s_adc_status = HAL_OK;
     s_ble_send_status = HAL_OK;
     s_ble_send_fail_count = 0;
+    s_ble_report_count = 0;
+    s_last_ble_report = (hal_hid_mouse_report_t){0};
     s_ble_conn_param_status = HAL_OK;
     s_ble_conn_param_request_count = 0;
     s_ble_conn_param_min = 0;
@@ -124,6 +129,7 @@ void mock_hal_reset(void)
     s_last_gpio_set_pin = HAL_PIN_NONE;
     s_last_gpio_set_level = false;
     s_gpio_set_count = 0;
+    s_supported_wake_pins = UINT64_MAX;
     s_last_wake_gpio_mask = 0;
     s_last_wake_gpio_level = false;
     s_wake_gpio_config_count = 0;
@@ -548,6 +554,11 @@ hal_status_t hal_sleep_enter(hal_sleep_mode_t m)
     s_sleep_enter_count++;
     return HAL_OK;
 }
+void mock_hal_set_supported_wake_pins(uint64_t mask) { s_supported_wake_pins = mask; }
+bool hal_sleep_gpio_can_wake(hal_pin_t pin)
+{
+    return pin < 64 && (s_supported_wake_pins & (1ULL << pin)) != 0;
+}
 hal_status_t hal_sleep_configure_wake_gpio(hal_pin_t p, bool l)
 {
     return hal_sleep_configure_wake_gpio_mask((1ULL << p), l);
@@ -696,13 +707,16 @@ hal_status_t hal_ble_stop_advertising(void)
     return HAL_OK;
 }
 hal_status_t hal_ble_send_mouse_report(const hal_hid_mouse_report_t *r) {
-    (void)r;
     if (s_ble_send_fail_count > 0) {
         s_ble_send_fail_count--;
         return s_ble_send_status;
     }
+    s_last_ble_report = *r;
+    ++s_ble_report_count;
     return HAL_OK;
 }
+unsigned mock_hal_get_ble_report_count(void) { return s_ble_report_count; }
+hal_hid_mouse_report_t mock_hal_get_last_ble_report(void) { return s_last_ble_report; }
 hal_status_t hal_ble_request_conn_params(uint16_t mn, uint16_t mx) {
     s_ble_conn_param_request_count++;
     s_ble_conn_param_min = mn;

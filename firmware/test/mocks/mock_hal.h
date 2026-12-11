@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "hal_ble.h"
 #include "hal_types.h"
 #include "hal_sleep.h"
 #include <stdint.h>
@@ -31,6 +32,7 @@ int mock_hal_get_wake_gpio_config_count(void);
 uint32_t mock_hal_get_last_wake_timer_us(void);
 int mock_hal_get_wake_timer_config_count(void);
 void mock_hal_set_gpio_input(hal_pin_t pin, bool level);
+void mock_hal_set_supported_wake_pins(uint64_t mask);
 void mock_hal_set_wake_cause(hal_wake_cause_t cause);
 
 // --- GPIO read sequence (for bit-banged protocol tests, e.g., PAW3204) ---
@@ -70,6 +72,8 @@ void mock_hal_inject_spi_failure(hal_status_t status, int count);
 // --- Failure injection ---
 // Set the return value for a specific HAL module's next N calls.
 // After N calls, reverts to HAL_OK.
+unsigned mock_hal_get_ble_report_count(void);
+hal_hid_mouse_report_t mock_hal_get_last_ble_report(void);
 void mock_hal_inject_ble_send_failure(hal_status_t status, int count);
 void mock_hal_set_ble_conn_param_status(hal_status_t status);
 int mock_hal_get_ble_conn_param_request_count(void);

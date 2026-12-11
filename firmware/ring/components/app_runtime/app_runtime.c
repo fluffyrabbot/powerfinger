@@ -23,7 +23,6 @@
 #include "ble_hid_mouse.h"
 #include "calibration.h"
 #include "click_interface.h"
-#include "dead_zone.h"
 #include "hal_ble.h"
 #include "hal_timer.h"
 #include "power_manager.h"
@@ -59,13 +58,6 @@ static const char *s_firmware_name = DEFAULT_POWERFINGER_APP_FIRMWARE_NAME;
 
 static QueueHandle_t s_evt_queue = NULL;
 static atomic_uint s_evt_queue_dropped = ATOMIC_VAR_INIT(0);
-
-static inline int8_t clamp_i8(int16_t v)
-{
-    if (v > 127) return 127;
-    if (v < -127) return -127;
-    return (int8_t)v;
-}
 
 static void sync_sensor_diagnostics(ring_diagnostics_t *diagnostics,
                                     bool sensor_ok,
@@ -201,7 +193,7 @@ static void phase0_fake_motion_loop(void)
     ring_diagnostics_init(&diagnostics);
     ring_diagnostics_note_ring_state(&diagnostics, ring_state_get());
     app_controller_t controller;
-    app_controller_init(&controller, &diagnostics, &runtime_health, NULL, NULL);
+    app_controller_init(&controller, &diagnostics, &runtime_health);
     controller.advertising_started_ms = hal_timer_get_ms();
     sync_battery_diagnostics(&diagnostics);
     publish_ble_diagnostics(&diagnostics);
@@ -313,20 +305,11 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
     sync_sensor_diagnostics(&diagnostics, sensor_ok, sensor_calibrated);
     sync_pen_wake_diagnostics(&diagnostics);
 
-    bool click_ok = (click_init() == HAL_OK);
-    if (!click_ok) {
+    if (click_init() != HAL_OK) {
         ESP_LOGW(TAG, "click init failed -- buttons disabled");
     }
-    dead_zone_ctx_t dead_zone;
-    dead_zone_ctx_t secondary_dead_zone;
-    dead_zone_init(&dead_zone);
-    dead_zone_init(&secondary_dead_zone);
     app_controller_t controller;
-    app_controller_init(&controller,
-                        &diagnostics,
-                        &runtime_health,
-                        &dead_zone,
-                        &secondary_dead_zone);
+    app_controller_init(&controller, &diagnostics, &runtime_health);
 
     hal_status_t cal_ret = HAL_ERR_TIMEOUT;
     if (sensor_ok) {
@@ -379,7 +362,6 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 
     while (1) {
         uint32_t now = hal_timer_get_ms();
-        ring_settings_snapshot_t settings = ring_settings_snapshot();
 
         app_controller_event_t queued_evt;
         while (xQueueReceive(s_evt_queue, &queued_evt, 0) == pdTRUE) {
@@ -401,7 +383,7 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
             if (recovery_rc == HAL_OK) {
                 sensor_ok = true;
                 next_calibration_attempt_ms = now;
-                ESP_LOGI(TAG, "sensor recovered, collecting a new baseline");
+                ESP_LOGI(TAG, "sensor recovered, validating readings");
                 sync_sensor_diagnostics(&diagnostics, sensor_ok, sensor_calibrated);
                 app_controller_log_diagnostics_snapshot("sensor-recovered", &diagnostics);
             } else {
@@ -411,15 +393,14 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
             }
         }
 
-        // One read per tick allows click-only operation while collecting
-        // a new baseline, even if a host reconnects immediately after boot.
+        // One read per tick keeps clicks available while validating the
+        // sensor, even if a host reconnects immediately after boot.
         if (sensor_ok && !sensor_calibrated &&
             (int32_t)(now - next_calibration_attempt_ms) >= 0) {
             hal_status_t status = calibration_sample();
             if (status == HAL_OK) {
                 sensor_calibrated = true;
-                dead_zone_reset(&dead_zone);
-                dead_zone_reset(&secondary_dead_zone);
+                app_controller_reset_motion(&controller);
                 sync_sensor_diagnostics(&diagnostics, true, true);
                 app_controller_log_diagnostics_snapshot("late-calibration", &diagnostics);
             } else if (status != HAL_ERR_BUSY) {
@@ -442,8 +423,6 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
                 }
 
                 calibration_apply(&reading.dx, &reading.dy);
-                ring_scale_motion(&controller.scale, settings.dpi_multiplier,
-                                  &reading.dx, &reading.dy);
                 sensor_valid = true;
 
                 if (reading.motion_detected) {
@@ -466,73 +445,26 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
                     ESP_LOGE(TAG,
                              "sensor read failed %u consecutive times -- degrading to click-only until recovery",
                              sensor_update.consecutive_failures);
-                    dead_zone_reset(&dead_zone);
-                    dead_zone_reset(&secondary_dead_zone);
+                    app_controller_reset_motion(&controller);
                     sensor_ok = false;
                     sensor_calibrated = false;
                     calibration_reset();
-                    controller.scale = (ring_motion_scale_t){0};
                     sync_sensor_diagnostics(&diagnostics, sensor_ok, sensor_calibrated);
                     app_controller_log_diagnostics_snapshot("sensor-degraded", &diagnostics);
                 }
             }
         }
 
-        bool primary_clicked = click_ok ? click_is_pressed(CLICK_SOURCE_PRIMARY) : false;
-        bool secondary_clicked = click_ok ? click_is_pressed(CLICK_SOURCE_SECONDARY) : false;
-        bool clicked = primary_clicked || secondary_clicked;
-        uint8_t buttons = 0;
-        if (primary_clicked) {
-            buttons |= 0x01;
-        }
+        click_sample_t primary = click_read(CLICK_SOURCE_PRIMARY);
+        click_sample_t secondary = click_read(CLICK_SOURCE_SECONDARY);
 #ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-        if (secondary_clicked) {
-            buttons |= 0x02;
-        }
+        if (primary.pressed) pen_wake_debounce_note_barrel_press();
 #endif
-
-        if (clicked) {
-            power_manager_on_click();
-#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-            if (primary_clicked) {
-                pen_wake_debounce_note_barrel_press();
-                sync_pen_wake_diagnostics(&diagnostics);
-            }
-#endif
-            if (ring_state_get() == RING_STATE_CONNECTED_IDLE) {
-                app_controller_dispatch_ring_event(&controller,
-                                                   RING_EVT_CLICK_ACTIVITY,
-                                                   0,
-                                                   now,
-                                                   NULL);
-            }
-        }
-
-        if (sensor_valid) {
-#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-            dead_zone_update_with_config(&secondary_dead_zone,
-                                         secondary_clicked,
-                                         &reading.dx,
-                                         &reading.dy,
-                                         now,
-                                         settings.dead_zone_time_ms,
-                                         settings.dead_zone_distance);
-#else
-            dead_zone_update_with_config(&dead_zone,
-                                         primary_clicked,
-                                         &reading.dx,
-                                         &reading.dy,
-                                         now,
-                                         settings.dead_zone_time_ms,
-                                         settings.dead_zone_distance);
-#endif
-        }
-
+        hal_status_t input_status = app_controller_process_input(
+            &controller, primary, secondary,
+            sensor_valid ? reading.dx : 0, sensor_valid ? reading.dy : 0, now);
         if (ring_state_get() == RING_STATE_CONNECTED_ACTIVE) {
-            hal_status_t status = app_controller_send_input(&controller, buttons,
-                sensor_valid ? clamp_i8(reading.dx) : 0,
-                sensor_valid ? clamp_i8(reading.dy) : 0);
-            handle_hid_send_result(&runtime_health, status, now);
+            handle_hid_send_result(&runtime_health, input_status, now);
         }
 
 #ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN

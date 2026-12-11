@@ -28,3 +28,8 @@ hal_status_t sensor_wake(void)
 {
     return HAL_OK;
 }
+
+bool sensor_needs_bias_calibration(void)
+{
+    return false;
+}
