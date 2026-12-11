@@ -107,7 +107,7 @@ bool ring_runtime_health_sensor_recovery_due(
     }
 
     return (state->sensor_unavailable || state->sensor_degraded) &&
-           now_ms >= state->next_sensor_recovery_attempt_ms;
+           (int32_t)(now_ms - state->next_sensor_recovery_attempt_ms) >= 0;
 }
 
 ring_hid_health_update_t ring_runtime_health_note_hid_send_result(

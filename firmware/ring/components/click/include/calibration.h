@@ -10,15 +10,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Run calibration. Blocks until complete or failed.
-// On success, stores offsets internally. On failure (device was moving),
-// uses zero offset and returns HAL_ERR_TIMEOUT after max retries.
+// Boot only. A failed pass leaves motion disabled.
 hal_status_t calibration_run(void);
 
-// Run one calibration sampling pass with no built-in retries.
-// Used for late calibration attempts after sensor recovery so the main loop
-// can bound the amount of blocking work per retry.
-hal_status_t calibration_attempt_once(void);
+// Consume one sample per runtime tick. HAL_ERR_BUSY means more samples
+// are needed. A failed read or unstable window clears all partial results.
+hal_status_t calibration_sample(void);
 
 // Clear stored offsets and mark calibration invalid.
 void calibration_reset(void);

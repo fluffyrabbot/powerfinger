@@ -8,6 +8,7 @@
 #include "ble_config.h"
 #include "hal_ble.h"
 #include "ring_config.h"
+#include "sensor_interface.h"
 
 #ifdef ESP_PLATFORM
 #include "esp_log.h"
@@ -21,34 +22,48 @@ static const char *TAG = "app_ctrl";
 #define APP_CTRL_LOGE(...) (void)0
 #endif
 
+void app_controller_enter_deep_sleep(void)
+{
+    // The optical sensor is on the unswitched rail. Ask the driver to stop
+    // before sleep, but a failed sensor must never prevent a low-cell cutoff.
+    hal_status_t status = sensor_power_down();
+    if (status != HAL_OK) {
+        APP_CTRL_LOGW("sensor shutdown failed: %d", status);
+    }
+    power_manager_enter_sleep(true);
+}
+
 static void execute_actions(app_controller_t *controller,
                             const ring_actions_t *actions,
+                            ring_state_t previous_state,
                             uint32_t now_ms)
 {
     if (!controller || !actions) {
         return;
     }
 
-    if (actions->stop_advertising || actions->enter_deep_sleep) {
-        controller->advertising_started_ms = 0;
+    if (actions->stop_advertising && hal_ble_stop_advertising() != HAL_OK) {
+        APP_CTRL_LOGW("failed to stop advertising");
     }
     if (actions->start_advertising) {
-        controller->advertising_started_ms = now_ms;
-    }
-
-    if (actions->stop_advertising) {
-        hal_ble_stop_advertising();
-    }
-    if (actions->start_advertising) {
-        if (hal_ble_start_advertising(BLE_ADVERTISE_TIMEOUT_MS) != HAL_OK) {
-            controller->advertising_started_ms = 0;
+        // A failed connection ends the GAP procedure without establishing a
+        // link. Resume only the unused part of the original discovery window.
+        if (previous_state != RING_STATE_ADVERTISING) {
+            controller->advertising_started_ms = now_ms;
+        }
+        uint32_t elapsed = now_ms - controller->advertising_started_ms;
+        if (elapsed >= BLE_ADVERTISE_TIMEOUT_MS) {
+            app_controller_check_advertising_timeout(controller, now_ms);
+            return;
+        }
+        if (hal_ble_start_advertising(BLE_ADVERTISE_TIMEOUT_MS - elapsed) != HAL_OK) {
             APP_CTRL_LOGE("advertising start failed — entering deep sleep");
-            power_manager_enter_sleep(true);
+            app_controller_enter_deep_sleep();
             return;
         }
     }
     if (actions->enter_deep_sleep) {
-        power_manager_enter_sleep(true);
+        app_controller_enter_deep_sleep();
     }
 }
 
@@ -72,7 +87,9 @@ static void note_connected_transition(app_controller_t *controller,
         app_controller_log_diagnostics_snapshot(reason, controller->diagnostics);
     }
 
-    controller->previous_buttons = 0;
+    controller->accepted_buttons = 0;
+    controller->pending_releases = 0;
+    controller->scale = (ring_motion_scale_t){0};
 }
 
 static void note_disconnected_transition(app_controller_t *controller,
@@ -100,7 +117,9 @@ static void note_disconnected_transition(app_controller_t *controller,
         app_controller_log_diagnostics_snapshot(reason, controller->diagnostics);
     }
 
-    controller->previous_buttons = 0;
+    controller->accepted_buttons = 0;
+    controller->pending_releases = 0;
+    controller->scale = (ring_motion_scale_t){0};
 }
 
 void app_controller_init(app_controller_t *controller,
@@ -127,57 +146,24 @@ void app_controller_log_diagnostics_snapshot(const char *reason,
         return;
     }
 
+#ifdef ESP_PLATFORM
     ring_diag_snapshot_t snapshot = ring_diagnostics_snapshot(diagnostics);
-    uint32_t interval_centims = (uint32_t)snapshot.conn_interval_1_25ms * 125U;
-    uint32_t interval_ms_whole = interval_centims / 100U;
-    uint32_t interval_ms_frac = interval_centims % 100U;
-
-    if (snapshot.conn_interval_1_25ms == 0) {
-        APP_CTRL_LOGI(
-            "diag[%s]: state=%s sensor=%s cal=%s bond=%s conn=unknown rejected=%s batt=%u%% (%lumV)"
+    // Raw interval units match the diagnostics payload. Zero means unknown.
+    APP_CTRL_LOGI("diag[%s]: state=%s sensor=%s cal=%s bond=%s interval_1_25ms=%u "
+                  "rejected=%s batt=%u%% (%lumV)",
+                  reason, ring_state_name(snapshot.ring_state),
+                  ring_diag_sensor_state_name(snapshot.sensor_state),
+                  snapshot.calibration_valid ? "valid" : "pending",
+                  ring_diag_bond_state_name(snapshot.bond_state),
+                  snapshot.conn_interval_1_25ms,
+                  snapshot.conn_param_rejected ? "yes" : "no",
+                  snapshot.battery_pct, (unsigned long)snapshot.battery_mv);
 #ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-            " drv5032=%s spur=%u"
+    APP_CTRL_LOGI("diag[%s]: drv5032=%s spur=%u", reason,
+                  snapshot.drv5032_wake_enabled ? "enabled" : "disabled",
+                  snapshot.spurious_wake_count);
 #endif
-            ,
-            reason,
-            ring_state_name(snapshot.ring_state),
-            ring_diag_sensor_state_name(snapshot.sensor_state),
-            snapshot.calibration_valid ? "valid" : "pending",
-            ring_diag_bond_state_name(snapshot.bond_state),
-            snapshot.conn_param_rejected ? "yes" : "no",
-            snapshot.battery_pct,
-            (unsigned long)snapshot.battery_mv
-#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-            ,
-            snapshot.drv5032_wake_enabled ? "enabled" : "disabled",
-            snapshot.spurious_wake_count
 #endif
-        );
-        return;
-    }
-
-    APP_CTRL_LOGI(
-        "diag[%s]: state=%s sensor=%s cal=%s bond=%s conn=%lu.%02lums rejected=%s batt=%u%% (%lumV)"
-#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-        " drv5032=%s spur=%u"
-#endif
-        ,
-        reason,
-        ring_state_name(snapshot.ring_state),
-        ring_diag_sensor_state_name(snapshot.sensor_state),
-        snapshot.calibration_valid ? "valid" : "pending",
-        ring_diag_bond_state_name(snapshot.bond_state),
-        (unsigned long)interval_ms_whole,
-        (unsigned long)interval_ms_frac,
-        snapshot.conn_param_rejected ? "yes" : "no",
-        snapshot.battery_pct,
-        (unsigned long)snapshot.battery_mv
-#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
-        ,
-        snapshot.drv5032_wake_enabled ? "enabled" : "disabled",
-        snapshot.spurious_wake_count
-#endif
-    );
 }
 
 void app_controller_dispatch_ring_event(app_controller_t *controller,
@@ -193,6 +179,7 @@ void app_controller_dispatch_ring_event(app_controller_t *controller,
     ring_actions_t actions;
     memset(&actions, 0, sizeof(actions));
 
+    ring_state_t previous_state = ring_state_get();
     ring_state_dispatch(event, &actions);
     if (controller->diagnostics) {
         ring_diagnostics_note_ring_state(controller->diagnostics, ring_state_get());
@@ -208,7 +195,7 @@ void app_controller_dispatch_ring_event(app_controller_t *controller,
         app_controller_log_diagnostics_snapshot(reason, controller->diagnostics);
     }
 
-    execute_actions(controller, &actions, now_ms);
+    execute_actions(controller, &actions, previous_state, now_ms);
 
     if (event == RING_EVT_BLE_CONNECTED) {
         note_connected_transition(controller,
@@ -217,7 +204,7 @@ void app_controller_dispatch_ring_event(app_controller_t *controller,
         return;
     }
 
-    if (event == RING_EVT_BLE_DISCONNECTED) {
+    if (event == RING_EVT_BLE_DISCONNECTED && previous_state != RING_STATE_ADVERTISING) {
         note_disconnected_transition(controller,
                                      reason ? reason : "disconnect");
         return;
@@ -327,12 +314,12 @@ void app_controller_reconcile_ble_event_drops(app_controller_t *controller,
 void app_controller_check_advertising_timeout(app_controller_t *controller,
                                               uint32_t now_ms)
 {
-    if (!controller || controller->advertising_started_ms == 0) {
+    if (!controller) {
         return;
     }
 
     if (ring_state_get() == RING_STATE_ADVERTISING &&
-        (now_ms - controller->advertising_started_ms) >= RECONNECT_TIMEOUT_MS) {
+        (now_ms - controller->advertising_started_ms) >= BLE_ADVERTISE_TIMEOUT_MS) {
         app_controller_dispatch_ring_event(controller,
                                            RING_EVT_BLE_ADV_TIMEOUT,
                                            0,
@@ -372,17 +359,21 @@ void app_controller_handle_power_event(app_controller_t *controller,
     }
 }
 
-uint8_t app_controller_previous_buttons(const app_controller_t *controller)
+hal_status_t app_controller_send_input(app_controller_t *controller,
+                                       uint8_t buttons, int8_t dx, int8_t dy)
 {
-    return controller ? controller->previous_buttons : 0;
-}
-
-void app_controller_set_previous_buttons(app_controller_t *controller,
-                                         uint8_t buttons)
-{
-    if (!controller) {
-        return;
+    if (ring_state_get() != RING_STATE_CONNECTED_ACTIVE) return HAL_ERR_BUSY;
+    controller->pending_releases |= controller->accepted_buttons & ~buttons;
+    buttons &= ~controller->pending_releases;
+    if (buttons == controller->accepted_buttons && !dx && !dy) return HAL_OK;
+    hal_hid_mouse_report_t report = { .buttons = buttons, .dx = dx, .dy = dy };
+    hal_status_t status = hal_ble_send_mouse_report(&report);
+    if (status == HAL_OK) {
+        controller->accepted_buttons = buttons;
+        controller->pending_releases = 0;
+    } else if (controller->pending_releases) {
+        // Keep retrying in ACTIVE even if the motion sensor has failed.
+        power_manager_on_click();
     }
-
-    controller->previous_buttons = buttons;
+    return status;
 }

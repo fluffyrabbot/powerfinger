@@ -14,6 +14,7 @@
 #include "ring_diagnostics.h"
 #include "ring_runtime_health.h"
 #include "ring_state.h"
+#include "ring_settings.h"
 
 typedef enum {
     APP_CONTROLLER_EVT_RING_STATE = 0,
@@ -35,8 +36,13 @@ typedef struct {
     dead_zone_ctx_t *primary_dead_zone;
     dead_zone_ctx_t *secondary_dead_zone;
     uint32_t advertising_started_ms;
-    uint8_t previous_buttons;
+    ring_motion_scale_t scale;
+    uint8_t accepted_buttons;
+    uint8_t pending_releases;
 } app_controller_t;
+
+// Called after sensor initialization has been attempted.
+void app_controller_enter_deep_sleep(void);
 
 void app_controller_init(app_controller_t *controller,
                          ring_diagnostics_t *diagnostics,
@@ -69,6 +75,7 @@ void app_controller_handle_power_event(app_controller_t *controller,
                                        power_event_t event,
                                        uint32_t now_ms);
 
-uint8_t app_controller_previous_buttons(const app_controller_t *controller);
-void app_controller_set_previous_buttons(app_controller_t *controller,
-                                         uint8_t buttons);
+// Publish motion and button changes. Only advance button state after the
+// transport accepts the report, including while running click-only.
+hal_status_t app_controller_send_input(app_controller_t *controller,
+                                       uint8_t buttons, int8_t dx, int8_t dy);

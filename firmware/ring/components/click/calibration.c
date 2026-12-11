@@ -16,17 +16,23 @@ static const char *TAG = "calibration";
 #define LOG_W(...) (void)0
 #endif
 
-#include <string.h>
-#include <math.h>
+#include <limits.h>
 
-static int16_t s_offset_x = 0;
-static int16_t s_offset_y = 0;
-static bool s_calibration_valid = false;
+typedef struct {
+    int64_t sum;
+    int64_t squares;
+    int16_t offset;
+} calibration_axis_t;
+
+static calibration_axis_t s_x, s_y;
+static unsigned s_samples;
+static bool s_calibration_valid;
 
 void calibration_reset(void)
 {
-    s_offset_x = 0;
-    s_offset_y = 0;
+    s_x = (calibration_axis_t){0};
+    s_y = (calibration_axis_t){0};
+    s_samples = 0;
     s_calibration_valid = false;
 }
 
@@ -35,104 +41,81 @@ bool calibration_is_valid(void)
     return s_calibration_valid;
 }
 
-hal_status_t calibration_attempt_once(void)
+static void accumulate(calibration_axis_t *axis, int16_t value)
 {
-    int32_t sum_x = 0, sum_y = 0;
-    int32_t sum_x2 = 0, sum_y2 = 0;
-    int valid_samples = 0;
+    axis->sum += value;
+    axis->squares += (int32_t)value * value;
+}
 
-    for (int i = 0; i < CALIBRATION_SAMPLE_COUNT; i++) {
-        sensor_reading_t reading;
-        if (sensor_read(&reading) == HAL_OK) {
-            sum_x += reading.dx;
-            sum_y += reading.dy;
-            sum_x2 += (int32_t)reading.dx * reading.dx;
-            sum_y2 += (int32_t)reading.dy * reading.dy;
-            valid_samples++;
-        }
-        hal_timer_delay_ms(CALIBRATION_SAMPLE_PERIOD_MS);
+hal_status_t calibration_sample(void)
+{
+    if (s_calibration_valid) return HAL_OK;
+    sensor_reading_t reading;
+    hal_status_t status = sensor_read(&reading);
+    if (status != HAL_OK) {
+        calibration_reset();
+        return status;
     }
+    accumulate(&s_x, reading.dx);
+    accumulate(&s_y, reading.dy);
+    if (++s_samples < CALIBRATION_SAMPLE_COUNT) return HAL_ERR_BUSY;
 
-    if (valid_samples == 0) {
-        LOG_W("no valid sensor readings during calibration");
+    // Compare variance scaled by n² to avoid rounding the means first.
+    const int64_t count = CALIBRATION_SAMPLE_COUNT;
+    int64_t variance = count * (s_x.squares + s_y.squares)
+                     - s_x.sum * s_x.sum - s_y.sum * s_y.sum;
+    int64_t limit = count * CALIBRATION_MOTION_THRESHOLD;
+    if (variance > limit * limit) {
         calibration_reset();
         return HAL_ERR_TIMEOUT;
     }
-
-    // Compute mean
-    int16_t mean_x = (int16_t)(sum_x / valid_samples);
-    int16_t mean_y = (int16_t)(sum_y / valid_samples);
-
-    // Compute variance (integer approximation)
-    int32_t var_x = (sum_x2 / valid_samples) - ((int32_t)mean_x * mean_x);
-    int32_t var_y = (sum_y2 / valid_samples) - ((int32_t)mean_y * mean_y);
-
-    // Check if device was moving during calibration
-    // Use sum of variances as a simple motion metric
-    int32_t total_var = var_x + var_y;
-    int32_t threshold_sq = (int32_t)CALIBRATION_MOTION_THRESHOLD *
-                           CALIBRATION_MOTION_THRESHOLD;
-
-    if (total_var > threshold_sq) {
-        LOG_W("motion detected during calibration (var=%ld)", (long)total_var);
-        calibration_reset();
-        return HAL_ERR_TIMEOUT;
-    }
-
-    // Calibration succeeded
-    s_offset_x = mean_x;
-    s_offset_y = mean_y;
+    s_x.offset = (int16_t)(s_x.sum / count);
+    s_y.offset = (int16_t)(s_y.sum / count);
     s_calibration_valid = true;
-    LOG_I("calibration complete: offset_x=%d, offset_y=%d", s_offset_x, s_offset_y);
     return HAL_OK;
 }
 
 hal_status_t calibration_run(void)
 {
     calibration_reset();
-
-    uint32_t start_ms = hal_timer_get_ms();
-
-    for (int attempt = 0; attempt <= CALIBRATION_MAX_RETRIES; attempt++) {
-        // Guard: abort if wall-clock time exceeds CALIBRATION_TIMEOUT_MS.
-        // This prevents infinite hang if sensor_read() blocks or returns
-        // stale data that always fails the motion check.
-        if ((hal_timer_get_ms() - start_ms) >= CALIBRATION_TIMEOUT_MS) {
-            LOG_W("calibration timed out after %lu ms",
-                  (unsigned long)(hal_timer_get_ms() - start_ms));
-            calibration_reset();
-            return HAL_ERR_TIMEOUT;
+    uint32_t start = hal_timer_get_ms();
+    for (unsigned attempt = 0; attempt <= CALIBRATION_MAX_RETRIES; ++attempt) {
+        for (unsigned i = 0; i < CALIBRATION_SAMPLE_COUNT; ++i) {
+            if (hal_timer_get_ms() - start >= CALIBRATION_TIMEOUT_MS) goto timeout;
+            hal_status_t status = calibration_sample();
+            if (hal_timer_get_ms() - start >= CALIBRATION_TIMEOUT_MS) goto timeout;
+            if (status == HAL_OK) return HAL_OK;
+            if (status != HAL_ERR_BUSY || !s_samples) break;
+            hal_timer_delay_ms(CALIBRATION_SAMPLE_PERIOD_MS);
         }
-
-        hal_status_t rc = calibration_attempt_once();
-        if (rc == HAL_OK) {
-            return HAL_OK;
-        }
-
-        if (attempt < CALIBRATION_MAX_RETRIES) {
-            LOG_W("calibration attempt %d/%d failed, retrying",
-                  attempt + 1, CALIBRATION_MAX_RETRIES + 1);
-            hal_timer_delay_ms(CALIBRATION_RETRY_DELAY_MS);
-        }
+        uint32_t elapsed = hal_timer_get_ms() - start;
+        if (attempt == CALIBRATION_MAX_RETRIES ||
+            elapsed >= CALIBRATION_TIMEOUT_MS - CALIBRATION_RETRY_DELAY_MS) break;
+        hal_timer_delay_ms(CALIBRATION_RETRY_DELAY_MS);
     }
-
-    LOG_W("calibration failed after %d attempts, using zero offset fallback",
-          CALIBRATION_MAX_RETRIES + 1);
+timeout:
+    LOG_W("calibration incomplete, deferring motion until a stable sample window");
     calibration_reset();
     return HAL_ERR_TIMEOUT;
 }
 
+static int16_t subtract_offset(int16_t delta, int16_t offset)
+{
+    int32_t result = (int32_t)delta - offset;
+    if (result < INT16_MIN) return INT16_MIN;
+    if (result > INT16_MAX) return INT16_MAX;
+    return (int16_t)result;
+}
+
 void calibration_apply(int16_t *dx, int16_t *dy)
 {
-    if (!s_calibration_valid) {
-        return;
-    }
-    if (dx) *dx -= s_offset_x;
-    if (dy) *dy -= s_offset_y;
+    if (!s_calibration_valid) return;
+    if (dx) *dx = subtract_offset(*dx, s_x.offset);
+    if (dy) *dy = subtract_offset(*dy, s_y.offset);
 }
 
 void calibration_get_offsets(int16_t *out_offset_x, int16_t *out_offset_y)
 {
-    if (out_offset_x) *out_offset_x = s_offset_x;
-    if (out_offset_y) *out_offset_y = s_offset_y;
+    if (out_offset_x) *out_offset_x = s_x.offset;
+    if (out_offset_y) *out_offset_y = s_y.offset;
 }

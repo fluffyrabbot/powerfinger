@@ -107,24 +107,13 @@ static void publish_ble_diagnostics(const ring_diagnostics_t *diagnostics)
     hal_ble_set_diagnostic_payload(payload, payload_len);
 }
 
-static hal_status_t attempt_sensor_recovery(bool had_working_sensor)
+#if !defined(CONFIG_SENSOR_NONE) || !defined(CONFIG_CLICK_NONE)
+static hal_status_t attempt_sensor_recovery(void)
 {
-    hal_status_t power_rc = power_manager_set_sensor_power(true);
-    if (power_rc != HAL_OK) {
-        return power_rc;
-    }
+    hal_status_t rc = power_manager_set_sensor_power(true);
+    if (rc != HAL_OK) return rc;
 
-    hal_status_t rc = had_working_sensor ? sensor_wake() : sensor_init();
-    if (rc == HAL_OK) {
-        return rc;
-    }
-
-    if (had_working_sensor) {
-        // If the sensor stopped responding after a previously healthy session,
-        // fall back to a full re-init before giving up.
-        rc = sensor_init();
-    }
-
+    rc = sensor_init();
     if (rc != HAL_OK) {
         hal_status_t gate_rc = power_manager_set_sensor_power(false);
         if (gate_rc != HAL_OK) {
@@ -135,37 +124,7 @@ static hal_status_t attempt_sensor_recovery(bool had_working_sensor)
     return rc;
 }
 
-static bool try_late_calibration(bool sensor_ok,
-                                 bool *sensor_calibrated,
-                                 uint32_t *next_calibration_attempt_ms,
-                                 uint32_t now_ms)
-{
-    if (!sensor_ok || !sensor_calibrated || !next_calibration_attempt_ms) {
-        return false;
-    }
-    if (*sensor_calibrated || hal_ble_is_connected() ||
-        now_ms < *next_calibration_attempt_ms) {
-        return false;
-    }
-
-    hal_status_t cal_rc = calibration_attempt_once();
-    if (cal_rc == HAL_OK) {
-        *sensor_calibrated = calibration_is_valid();
-        *next_calibration_attempt_ms = 0;
-        ESP_LOGI(TAG, "late calibration succeeded -- motion input ready");
-        return *sensor_calibrated;
-    }
-
-    calibration_reset();
-    *next_calibration_attempt_ms = now_ms + CALIBRATION_RETRY_DELAY_MS;
-    hal_status_t gate_rc = power_manager_set_sensor_power(false);
-    if (gate_rc != HAL_OK) {
-        ESP_LOGW(TAG, "failed to gate sensor power after calibration error: %d", gate_rc);
-    }
-    ESP_LOGW(TAG, "late calibration failed -- retrying in %d ms while disconnected",
-             CALIBRATION_RETRY_DELAY_MS);
-    return false;
-}
+#endif
 
 static void handle_hid_send_result(ring_runtime_health_t *runtime_health,
                                    hal_status_t send_rc,
@@ -347,7 +306,6 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 
     bool sensor_ok = (sensor_init() == HAL_OK);
     bool sensor_calibrated = false;
-    uint32_t next_calibration_attempt_ms = 0;
     if (!sensor_ok) {
         ESP_LOGE(TAG, "sensor init failed -- motion input disabled, click path still available");
         ring_runtime_health_mark_sensor_unavailable(&runtime_health, hal_timer_get_ms());
@@ -374,14 +332,6 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
     if (sensor_ok) {
         cal_ret = calibration_run();
         sensor_calibrated = calibration_is_valid();
-        if (!sensor_calibrated) {
-            next_calibration_attempt_ms = hal_timer_get_ms() + CALIBRATION_RETRY_DELAY_MS;
-            hal_status_t gate_rc = power_manager_set_sensor_power(false);
-            if (gate_rc != HAL_OK) {
-                ESP_LOGW(TAG, "failed to gate sensor power after boot calibration error: %d",
-                         gate_rc);
-            }
-        }
     } else {
         ESP_LOGW(TAG, "skipping calibration until sensor recovers");
         hal_status_t gate_rc = power_manager_set_sensor_power(false);
@@ -399,7 +349,7 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 
     if (ble_hid_mouse_init(ble_event_callback, NULL) != HAL_OK) {
         ESP_LOGE(TAG, "BLE init failed -- entering deep sleep");
-        power_manager_enter_sleep(true);
+        app_controller_enter_deep_sleep();
         return;
     }
     app_controller_dispatch_ring_event(&controller,
@@ -423,7 +373,9 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 #if defined(CONFIG_SENSOR_NONE) && defined(CONFIG_CLICK_NONE)
     phase0_fake_motion_loop();
 #else
-    uint32_t next_settings_flush_ms = 0;
+    uint32_t next_calibration_attempt_ms = hal_timer_get_ms() + CALIBRATION_RETRY_DELAY_MS;
+    uint32_t last_flush_failure_ms = 0;
+    bool retry_flush = false;
 
     while (1) {
         uint32_t now = hal_timer_get_ms();
@@ -444,19 +396,12 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
         sensor_reading_t reading = {0};
         bool sensor_valid = false;
         if (ring_runtime_health_sensor_recovery_due(&runtime_health, now)) {
-            hal_status_t recovery_rc = attempt_sensor_recovery(sensor_ok);
-            ring_sensor_health_update_t recovery_update =
-                ring_runtime_health_note_sensor_recovery_attempt(
-                    &runtime_health, recovery_rc, now);
-
+            hal_status_t recovery_rc = attempt_sensor_recovery();
+            ring_runtime_health_note_sensor_recovery_attempt(&runtime_health, recovery_rc, now);
             if (recovery_rc == HAL_OK) {
                 sensor_ok = true;
-                if (!sensor_calibrated) {
-                    next_calibration_attempt_ms = now;
-                    ESP_LOGI(TAG, "sensor recovered -- waiting for late calibration before motion resumes");
-                } else if (recovery_update.event == RING_SENSOR_HEALTH_RECOVERED) {
-                    ESP_LOGI(TAG, "sensor recovery succeeded -- motion input restored");
-                }
+                next_calibration_attempt_ms = now;
+                ESP_LOGI(TAG, "sensor recovered, collecting a new baseline");
                 sync_sensor_diagnostics(&diagnostics, sensor_ok, sensor_calibrated);
                 app_controller_log_diagnostics_snapshot("sensor-recovered", &diagnostics);
             } else {
@@ -466,17 +411,27 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
             }
         }
 
-        if (try_late_calibration(sensor_ok,
-                                 &sensor_calibrated,
-                                 &next_calibration_attempt_ms,
-                                 now)) {
-            dead_zone_reset(&dead_zone);
-            dead_zone_reset(&secondary_dead_zone);
-            sync_sensor_diagnostics(&diagnostics, sensor_ok, sensor_calibrated);
-            app_controller_log_diagnostics_snapshot("late-calibration", &diagnostics);
-        }
-
-        if (sensor_ok && sensor_calibrated) {
+        // One read per tick allows click-only operation while collecting
+        // a new baseline, even if a host reconnects immediately after boot.
+        if (sensor_ok && !sensor_calibrated &&
+            (int32_t)(now - next_calibration_attempt_ms) >= 0) {
+            hal_status_t status = calibration_sample();
+            if (status == HAL_OK) {
+                sensor_calibrated = true;
+                dead_zone_reset(&dead_zone);
+                dead_zone_reset(&secondary_dead_zone);
+                sync_sensor_diagnostics(&diagnostics, true, true);
+                app_controller_log_diagnostics_snapshot("late-calibration", &diagnostics);
+            } else if (status != HAL_ERR_BUSY) {
+                next_calibration_attempt_ms = now + CALIBRATION_RETRY_DELAY_MS;
+                if (status != HAL_ERR_TIMEOUT) {
+                    sensor_ok = false;
+                    ring_runtime_health_note_sensor_recovery_attempt(&runtime_health, status, now);
+                    sync_sensor_diagnostics(&diagnostics, false, false);
+                    ESP_LOGW(TAG, "sensor failed during calibration: %d", status);
+                }
+            }
+        } else if (sensor_ok && sensor_calibrated) {
             hal_status_t sensor_rc = sensor_read(&reading);
             ring_sensor_health_update_t sensor_update =
                 ring_runtime_health_note_sensor_result(&runtime_health, sensor_rc, now);
@@ -487,8 +442,8 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
                 }
 
                 calibration_apply(&reading.dx, &reading.dy);
-                reading.dx = ring_settings_scale_delta(reading.dx);
-                reading.dy = ring_settings_scale_delta(reading.dy);
+                ring_scale_motion(&controller.scale, settings.dpi_multiplier,
+                                  &reading.dx, &reading.dy);
                 sensor_valid = true;
 
                 if (reading.motion_detected) {
@@ -514,6 +469,9 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
                     dead_zone_reset(&dead_zone);
                     dead_zone_reset(&secondary_dead_zone);
                     sensor_ok = false;
+                    sensor_calibrated = false;
+                    calibration_reset();
+                    controller.scale = (ring_motion_scale_t){0};
                     sync_sensor_diagnostics(&diagnostics, sensor_ok, sensor_calibrated);
                     app_controller_log_diagnostics_snapshot("sensor-degraded", &diagnostics);
                 }
@@ -570,23 +528,21 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 #endif
         }
 
-        bool button_changed = (buttons != app_controller_previous_buttons(&controller));
-        if (ring_state_get() == RING_STATE_CONNECTED_ACTIVE &&
-            (sensor_valid || button_changed)) {
-            handle_hid_send_result(&runtime_health,
-                                   ble_hid_mouse_send(buttons,
-                                                      sensor_valid ? clamp_i8(reading.dx) : 0,
-                                                      sensor_valid ? clamp_i8(reading.dy) : 0,
-                                                      0),
-                                   now);
+        if (ring_state_get() == RING_STATE_CONNECTED_ACTIVE) {
+            hal_status_t status = app_controller_send_input(&controller, buttons,
+                sensor_valid ? clamp_i8(reading.dx) : 0,
+                sensor_valid ? clamp_i8(reading.dy) : 0);
+            handle_hid_send_result(&runtime_health, status, now);
         }
-        app_controller_set_previous_buttons(&controller, buttons);
 
 #ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
         pen_wake_debounce_tick(now);
         sync_pen_wake_diagnostics(&diagnostics);
 #endif
 
+        // Activity callbacks timestamp after sensor I/O. An earlier clock
+        // sample would turn that elapsed interval into an unsigned underflow.
+        now = hal_timer_get_ms();
         power_event_t pwr_evt = power_manager_tick(now);
         if (pwr_evt != POWER_EVT_NONE) {
             app_controller_handle_power_event(&controller, pwr_evt, now);
@@ -598,12 +554,13 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 
         if (ring_settings_needs_flush() &&
             ring_state_get() != RING_STATE_CONNECTED_ACTIVE &&
-            now >= next_settings_flush_ms) {
+            (!retry_flush || now - last_flush_failure_ms >= SETTINGS_FLUSH_RETRY_MS)) {
             hal_status_t flush_rc = ring_settings_flush();
             if (flush_rc == HAL_OK) {
-                next_settings_flush_ms = 0;
+                retry_flush = false;
             } else {
-                next_settings_flush_ms = now + SETTINGS_FLUSH_RETRY_MS;
+                last_flush_failure_ms = now;
+                retry_flush = true;
                 ESP_LOGW(TAG, "ring settings flush failed (%d) -- retrying in %d ms",
                          flush_rc, SETTINGS_FLUSH_RETRY_MS);
             }

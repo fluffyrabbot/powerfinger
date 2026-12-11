@@ -72,12 +72,12 @@ hal_status_t sensor_read(sensor_reading_t *out)
     return status;
 }
 
-void test_calibration_attempt_once_sets_offsets_and_validity(void)
+void test_calibration_sets_offsets_and_validity(void)
 {
     reset();
     script_push_many_ok(CALIBRATION_SAMPLE_COUNT, 5, -3);
 
-    TEST_ASSERT_EQUAL(HAL_OK, calibration_attempt_once());
+    TEST_ASSERT_EQUAL(HAL_OK, calibration_run());
     TEST_ASSERT_TRUE(calibration_is_valid());
 
     int16_t offset_x = 0;
@@ -97,11 +97,11 @@ void test_calibration_failure_clears_previous_offsets(void)
 {
     reset();
     script_push_many_ok(CALIBRATION_SAMPLE_COUNT, 4, 1);
-    TEST_ASSERT_EQUAL(HAL_OK, calibration_attempt_once());
+    TEST_ASSERT_EQUAL(HAL_OK, calibration_run());
     TEST_ASSERT_TRUE(calibration_is_valid());
 
     script_push_many_error(CALIBRATION_SAMPLE_COUNT, HAL_ERR_IO);
-    TEST_ASSERT_EQUAL(HAL_ERR_TIMEOUT, calibration_attempt_once());
+    TEST_ASSERT_EQUAL(HAL_ERR_TIMEOUT, calibration_run());
     TEST_ASSERT_FALSE(calibration_is_valid());
 
     int16_t offset_x = 123;
@@ -117,7 +117,7 @@ void test_calibration_failure_clears_previous_offsets(void)
     TEST_ASSERT_EQUAL(-1, dy);
 }
 
-void test_calibration_attempt_once_rejects_motion_during_sampling(void)
+void test_calibration_rejects_motion_during_sampling(void)
 {
     reset();
     for (int i = 0; i < (CALIBRATION_SAMPLE_COUNT / 2); i++) {
@@ -127,19 +127,19 @@ void test_calibration_attempt_once_rejects_motion_during_sampling(void)
         script_push(HAL_OK, 12, 0);
     }
 
-    TEST_ASSERT_EQUAL(HAL_ERR_TIMEOUT, calibration_attempt_once());
+    TEST_ASSERT_EQUAL(HAL_ERR_TIMEOUT, calibration_run());
     TEST_ASSERT_FALSE(calibration_is_valid());
 }
 
 void test_calibration_run_retries_until_success(void)
 {
     reset();
-    script_push_many_error(CALIBRATION_SAMPLE_COUNT, HAL_ERR_IO);
+    script_push(HAL_ERR_IO, 0, 0);
     script_push_many_ok(CALIBRATION_SAMPLE_COUNT, 2, 2);
 
     TEST_ASSERT_EQUAL(HAL_OK, calibration_run());
     TEST_ASSERT_TRUE(calibration_is_valid());
-    TEST_ASSERT_EQUAL((CALIBRATION_SAMPLE_COUNT * CALIBRATION_SAMPLE_PERIOD_MS * 2) +
+    TEST_ASSERT_EQUAL(((CALIBRATION_SAMPLE_COUNT - 1) * CALIBRATION_SAMPLE_PERIOD_MS) +
                           CALIBRATION_RETRY_DELAY_MS,
                       hal_timer_get_ms());
 }
@@ -147,33 +147,43 @@ void test_calibration_run_retries_until_success(void)
 void test_calibration_run_aborts_on_overall_timeout(void)
 {
     reset();
-    // Fill script with enough failing reads for all retries.
-    // Failing reads cause calibration_attempt_once to fail, triggering retries.
-    int total_reads = (CALIBRATION_MAX_RETRIES + 1) * CALIBRATION_SAMPLE_COUNT;
-    script_push_many_error(total_reads, HAL_ERR_IO);
-
-    // Simulate a blocking sensor (each read takes 200ms).
-    // One attempt = 50 reads × (200ms read + 2ms poll delay) = ~10100ms
-    // >> CALIBRATION_TIMEOUT_MS (5000ms). The timeout should fire
-    // at the start of the second attempt loop iteration.
+    // A slow read can overrun the deadline even on a stable surface.
+    script_push_many_ok(CALIBRATION_SAMPLE_COUNT, 0, 0);
     s_sensor_read_delay_ms = 200;
 
     hal_status_t rc = calibration_run();
     TEST_ASSERT_EQUAL(HAL_ERR_TIMEOUT, rc);
     TEST_ASSERT_FALSE(calibration_is_valid());
 
-    // Verify that we didn't consume all reads — timeout stopped us early.
-    // Without timeout, would consume all total_reads. With timeout,
-    // should stop after 1-2 attempts.
-    TEST_ASSERT_TRUE(s_script_pos < total_reads);
+    TEST_ASSERT_TRUE(s_script_pos < CALIBRATION_SAMPLE_COUNT);
+}
+
+static void test_partial_calibration_resets_after_read_error(void)
+{
+    reset();
+    script_push(HAL_OK, 1, 0);
+    script_push(HAL_ERR_IO, 0, 0);
+    script_push_many_ok(CALIBRATION_SAMPLE_COUNT, INT16_MAX, INT16_MIN);
+    TEST_ASSERT_EQUAL(HAL_ERR_BUSY, calibration_sample());
+    TEST_ASSERT_EQUAL(HAL_ERR_IO, calibration_sample());
+    TEST_ASSERT_FALSE(calibration_is_valid());
+    for (int i = 1; i < CALIBRATION_SAMPLE_COUNT; i++) {
+        TEST_ASSERT_EQUAL(HAL_ERR_BUSY, calibration_sample());
+    }
+    TEST_ASSERT_EQUAL(HAL_OK, calibration_sample());
+    int16_t dx = INT16_MIN, dy = INT16_MAX;
+    calibration_apply(&dx, &dy);
+    TEST_ASSERT_EQUAL(INT16_MIN, dx);
+    TEST_ASSERT_EQUAL(INT16_MAX, dy);
 }
 
 void run_calibration_tests(void)
 {
     printf("Calibration tests:\n");
-    RUN_TEST(test_calibration_attempt_once_sets_offsets_and_validity);
+    RUN_TEST(test_partial_calibration_resets_after_read_error);
+    RUN_TEST(test_calibration_sets_offsets_and_validity);
     RUN_TEST(test_calibration_failure_clears_previous_offsets);
-    RUN_TEST(test_calibration_attempt_once_rejects_motion_during_sampling);
+    RUN_TEST(test_calibration_rejects_motion_during_sampling);
     RUN_TEST(test_calibration_run_retries_until_success);
     RUN_TEST(test_calibration_run_aborts_on_overall_timeout);
 }

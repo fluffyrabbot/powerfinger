@@ -70,13 +70,10 @@ perceptible threshold (~20ms end-to-end). Drift at rest < 1 pixel per 10 seconds
   `HAPTIC_SUPPRESS_MS` (default 20ms) of delta suppression during the haptic
   pulse to prevent cursor jump from motor vibration. All thresholds are named
   constants, not magic numbers.
-- **Calibration on boot.** Capture zero-offset from sensor at startup so drift
-  from mounting angle doesn't bias the cursor. If standard deviation of sensor
-  readings during calibration exceeds `CALIBRATION_MOTION_THRESHOLD`, re-run
-  calibration after 500ms (device was moving during boot). Max 3 retries; on
-  failure, use zero offset and log a warning. If the sensor later recovers
-  after a boot-time fault or failed motiony startup, retry single calibration
-  passes while disconnected until a valid baseline is captured.
+- **Calibration on boot.** Require a complete, stable window before enabling
+  motion. Bound startup retries by the calibration deadline. If the sensor
+  fails or moves, keep clicks available and sample incrementally after
+  recovery, including during a BLE connection. Discard interrupted windows.
 - **Click-and-drag.** When dome is held and finger moves beyond dead zone exit
   conditions above, re-enable delta reporting for intentional drag.
 
@@ -530,7 +527,7 @@ Every ring device has exactly one active state at any time:
 - `BOOTING → ADVERTISING`: after calibration completes and passes sanity check.
   HID reports are not enabled until calibration is complete.
 - `ADVERTISING → CONNECTED_IDLE`: BLE connection established.
-- `ADVERTISING → DEEP_SLEEP`: if no connection within `RECONNECT_TIMEOUT`
+- `ADVERTISING → DEEP_SLEEP`: if no connection within `BLE_ADVERTISE_TIMEOUT_MS`
   (default 60s). Prevents battery drain from indefinite advertising.
 - `CONNECTED_IDLE → CONNECTED_ACTIVE`: sensor delta exceeds `NOISE_THRESHOLD`
   or a click occurs while stationary. This keeps press/release usable even
@@ -538,7 +535,7 @@ Every ring device has exactly one active state at any time:
 - `CONNECTED_ACTIVE → CONNECTED_IDLE`: no activity for 250ms.
 - `CONNECTED_IDLE → DEEP_SLEEP`: no activity for `SLEEP_TIMEOUT` (30–60s).
 - `CONNECTED_* → ADVERTISING`: BLE disconnected. Advertise for
-  `RECONNECT_TIMEOUT`, then deep sleep.
+  `BLE_ADVERTISE_TIMEOUT_MS`, then deep sleep.
 - `* → DEEP_SLEEP`: VBAT < `LOW_VOLTAGE_CUTOFF`. Forced, non-negotiable.
 
 **Invariants:**
@@ -546,7 +543,7 @@ Every ring device has exactly one active state at any time:
 - `power_manager` owns active/idle timeout generation and BLE connection
   parameter requests so those policy decisions stay out of the pure state
   machine.
-- Advertising never runs indefinitely (bounded by `RECONNECT_TIMEOUT`).
+- Advertising never runs indefinitely (bounded by `BLE_ADVERTISE_TIMEOUT_MS`).
 - VBAT < `LOW_VOLTAGE_CUTOFF` always results in deep sleep, from any state.
 
 ---

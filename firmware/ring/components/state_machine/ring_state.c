@@ -71,16 +71,9 @@ static ring_state_t h_deep_sleep_wake(ring_actions_t *a)
     return RING_STATE_BOOTING;
 }
 
-static ring_state_t h_boot_cal_done(ring_actions_t *a)
+static ring_state_t start_advertising(ring_actions_t *actions)
 {
-    a->start_advertising = true;
-    return RING_STATE_ADVERTISING;
-}
-
-static ring_state_t h_boot_cal_failed(ring_actions_t *a)
-{
-    // Calibration failed but we proceed anyway with zero offset
-    a->start_advertising = true;
+    actions->start_advertising = true;
     return RING_STATE_ADVERTISING;
 }
 
@@ -102,12 +95,6 @@ static ring_state_t h_active_idle_timeout(ring_actions_t *a)
     return RING_STATE_CONNECTED_IDLE;
 }
 
-static ring_state_t h_active_disconnected(ring_actions_t *a)
-{
-    a->start_advertising = true;
-    return RING_STATE_ADVERTISING;
-}
-
 static ring_state_t h_idle_motion(ring_actions_t *a)
 {
     return RING_STATE_CONNECTED_ACTIVE;
@@ -117,12 +104,6 @@ static ring_state_t h_idle_sleep_timeout(ring_actions_t *a)
 {
     a->enter_deep_sleep = true;
     return RING_STATE_DEEP_SLEEP;
-}
-
-static ring_state_t h_idle_disconnected(ring_actions_t *a)
-{
-    a->start_advertising = true;
-    return RING_STATE_ADVERTISING;
 }
 
 static ring_state_t h_force_deep_sleep(ring_actions_t *a)
@@ -142,25 +123,26 @@ static const handler_t s_table[RING_STATE_COUNT][RING_EVT_COUNT] = {
     },
     // BOOTING
     [RING_STATE_BOOTING] = {
-        [RING_EVT_CALIBRATION_DONE]   = h_boot_cal_done,
-        [RING_EVT_CALIBRATION_FAILED] = h_boot_cal_failed,
+        [RING_EVT_CALIBRATION_DONE]   = start_advertising,
+        [RING_EVT_CALIBRATION_FAILED] = start_advertising,
     },
     // ADVERTISING
     [RING_STATE_ADVERTISING] = {
+        [RING_EVT_BLE_DISCONNECTED] = start_advertising,
         [RING_EVT_BLE_CONNECTED]    = h_adv_connected,
         [RING_EVT_BLE_ADV_TIMEOUT]  = h_adv_timeout,
     },
     // CONNECTED_ACTIVE
     [RING_STATE_CONNECTED_ACTIVE] = {
         [RING_EVT_IDLE_TIMEOUT]     = h_active_idle_timeout,
-        [RING_EVT_BLE_DISCONNECTED] = h_active_disconnected,
+        [RING_EVT_BLE_DISCONNECTED] = start_advertising,
     },
     // CONNECTED_IDLE
     [RING_STATE_CONNECTED_IDLE] = {
         [RING_EVT_MOTION_DETECTED]  = h_idle_motion,
         [RING_EVT_CLICK_ACTIVITY]   = h_idle_motion,
         [RING_EVT_SLEEP_TIMEOUT]    = h_idle_sleep_timeout,
-        [RING_EVT_BLE_DISCONNECTED] = h_idle_disconnected,
+        [RING_EVT_BLE_DISCONNECTED] = start_advertising,
     },
 };
 

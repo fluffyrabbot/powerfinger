@@ -82,9 +82,16 @@ void test_setters_validate_input_and_scale_deltas(void)
     TEST_ASSERT_EQUAL(HAL_OK, ring_settings_set_dead_zone_time_ms(200));
     TEST_ASSERT_EQUAL(HAL_OK, ring_settings_set_dead_zone_distance(40));
 
-    TEST_ASSERT_EQUAL(10, ring_settings_scale_delta(4));
-    TEST_ASSERT_EQUAL(-15, ring_settings_scale_delta(-6));
-    TEST_ASSERT_EQUAL(INT16_MAX, ring_settings_scale_delta(INT16_MAX));
+    ring_motion_scale_t scale = {0};
+    int16_t dx = 4, dy = -6;
+    ring_scale_motion(&scale, ring_settings_get_dpi_multiplier(), &dx, &dy);
+    TEST_ASSERT_EQUAL(10, dx);
+    TEST_ASSERT_EQUAL(-15, dy);
+    dx = INT16_MAX;
+    dy = INT16_MIN;
+    ring_scale_motion(&scale, ring_settings_get_dpi_multiplier(), &dx, &dy);
+    TEST_ASSERT_EQUAL(INT16_MAX, dx);
+    TEST_ASSERT_EQUAL(INT16_MIN, dy);
 }
 
 void test_flush_persists_dirty_settings(void)
@@ -121,9 +128,26 @@ void test_commit_failure_keeps_settings_dirty_for_retry(void)
     TEST_ASSERT_FALSE(ring_settings_needs_flush());
 }
 
+static void test_slow_motion_survives_low_sensitivity(void)
+{
+    reset();
+    TEST_ASSERT_EQUAL(HAL_OK, ring_settings_init());
+    TEST_ASSERT_EQUAL(HAL_OK, ring_settings_set_dpi_multiplier(1));
+    int total = 0;
+    ring_motion_scale_t scale = {0};
+    for (int i = 0; i < 10; ++i) {
+        int16_t dx = 1, dy = -1;
+        ring_scale_motion(&scale, ring_settings_get_dpi_multiplier(), &dx, &dy);
+        TEST_ASSERT_EQUAL(-dx, dy);
+        total += dx;
+    }
+    TEST_ASSERT_EQUAL(1, total);
+}
+
 void run_ring_settings_tests(void)
 {
     printf("Ring settings tests:\n");
+    RUN_TEST(test_slow_motion_survives_low_sensitivity);
     RUN_TEST(test_defaults_loaded_when_storage_empty);
     RUN_TEST(test_persisted_blob_loads_successfully);
     RUN_TEST(test_invalid_blob_falls_back_to_defaults_and_marks_dirty);

@@ -33,5 +33,12 @@ hal_status_t ring_settings_set_dead_zone_distance(uint8_t value);
 bool ring_settings_needs_flush(void);
 hal_status_t ring_settings_flush(void);
 
-// Apply the current DPI multiplier to a raw sensor delta.
-int16_t ring_settings_scale_delta(int16_t raw_delta);
+// Remainders are independent for each axis and reset with the link.
+typedef struct {
+    int8_t x_remainder;
+    int8_t y_remainder;
+    uint8_t multiplier;
+} ring_motion_scale_t;
+
+void ring_scale_motion(ring_motion_scale_t *scale, uint8_t multiplier,
+                       int16_t *dx, int16_t *dy);

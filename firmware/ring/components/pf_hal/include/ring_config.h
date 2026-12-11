@@ -7,6 +7,9 @@
 #pragma once
 
 #include <stdint.h>
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
 
 // --- Sensor noise ---
 // Sensor deltas below this do not count as motion and do not reset the idle timer.
@@ -46,10 +49,6 @@
 #define SLEEP_TIMEOUT_MS            45000  // 45 seconds
 #endif
 
-// Maximum time to advertise before giving up and entering deep sleep.
-// Prevents battery drain from indefinite advertising.
-#define RECONNECT_TIMEOUT_MS        60000  // 60 seconds
-
 // --- Battery ---
 // LiPo cells suffer permanent damage below ~3.0V. Cut off above the knee.
 #define LOW_VOLTAGE_CUTOFF_MV       3200
@@ -88,12 +87,12 @@
 // Delay between calibration retries
 #define CALIBRATION_RETRY_DELAY_MS  500
 
-// Maximum calibration attempts before using zero offset
+// Boot retries before switching to incremental sampling
 #define CALIBRATION_MAX_RETRIES     3
 
 // Overall calibration timeout. If calibration_run() exceeds this wall-clock
-// duration, it aborts regardless of retry count. Prevents infinite hang if
-// sensor_read() blocks. Conservative: 2× worst-case normal duration.
+// duration, it aborts at the next sample boundary. A stalled driver still
+// requires the task watchdog.
 #define CALIBRATION_TIMEOUT_MS      5000
 
 // --- Runtime settings ---

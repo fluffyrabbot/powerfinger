@@ -175,9 +175,20 @@ void test_reset_hid_send_clears_fault_window(void)
     TEST_ASSERT_EQUAL(0, update.fault_elapsed_ms);
 }
 
+static void test_sensor_retry_crosses_counter_wrap(void)
+{
+    ring_runtime_health_t state;
+    ring_runtime_health_init(&state);
+    uint32_t now = UINT32_MAX - 100;
+    ring_runtime_health_note_sensor_recovery_attempt(&state, HAL_ERR_IO, now);
+    TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(&state, now + 1));
+    TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(&state, now + SENSOR_RECOVERY_ATTEMPT_MS));
+}
+
 void run_ring_runtime_health_tests(void)
 {
     printf("Ring runtime health tests:\n");
+    RUN_TEST(test_sensor_retry_crosses_counter_wrap);
     RUN_TEST(test_sensor_degrades_after_threshold_failures);
     RUN_TEST(test_sensor_success_resets_failure_count_before_degrade);
     RUN_TEST(test_sensor_success_recovers_after_degrade);

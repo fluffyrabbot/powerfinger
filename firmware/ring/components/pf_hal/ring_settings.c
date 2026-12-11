@@ -231,15 +231,22 @@ hal_status_t ring_settings_flush(void)
     return HAL_OK;
 }
 
-int16_t ring_settings_scale_delta(int16_t raw_delta)
+static int16_t scale_axis(int16_t delta, uint8_t multiplier, int8_t *remainder)
 {
-    int32_t scaled = ((int32_t)raw_delta * (int32_t)ring_settings_get_dpi_multiplier()) / 10;
+    int32_t tenths = (int32_t)delta * multiplier + *remainder;
+    int32_t counts = tenths / 10;
+    *remainder = (int8_t)(tenths % 10);
+    if (counts > INT16_MAX) return INT16_MAX;
+    if (counts < INT16_MIN) return INT16_MIN;
+    return (int16_t)counts;
+}
 
-    if (scaled > INT16_MAX) {
-        return INT16_MAX;
+void ring_scale_motion(ring_motion_scale_t *scale, uint8_t multiplier,
+                       int16_t *dx, int16_t *dy)
+{
+    if (scale->multiplier != multiplier) {
+        *scale = (ring_motion_scale_t){ .multiplier = multiplier };
     }
-    if (scaled < INT16_MIN) {
-        return INT16_MIN;
-    }
-    return (int16_t)scaled;
+    *dx = scale_axis(*dx, multiplier, &scale->x_remainder);
+    *dy = scale_axis(*dy, multiplier, &scale->y_remainder);
 }
