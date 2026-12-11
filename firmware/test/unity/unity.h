@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,8 +27,10 @@ extern int unity_tests;
 
 #define TEST_ASSERT_EQUAL(expected, actual) do { \
     unity_tests++; \
-    if ((expected) != (actual)) { \
-        printf("  FAIL: %s:%d: expected %d, got %d\n", __FILE__, __LINE__, (int)(expected), (int)(actual)); \
+    const intmax_t unity_expected = (expected); \
+    const intmax_t unity_actual = (actual); \
+    if (unity_expected != unity_actual) { \
+        printf("  FAIL: %s:%d: expected %jd, got %jd\n", __FILE__, __LINE__, unity_expected, unity_actual); \
         unity_failures++; \
     } \
 } while(0)
@@ -36,8 +39,10 @@ extern int unity_tests;
 
 #define TEST_ASSERT_NOT_EQUAL(expected, actual) do { \
     unity_tests++; \
-    if ((expected) == (actual)) { \
-        printf("  FAIL: %s:%d: values should differ, both are %d\n", __FILE__, __LINE__, (int)(expected)); \
+    const intmax_t unity_expected = (expected); \
+    const intmax_t unity_actual = (actual); \
+    if (unity_expected == unity_actual) { \
+        printf("  FAIL: %s:%d: values should differ, both are %jd\n", __FILE__, __LINE__, unity_expected); \
         unity_failures++; \
     } \
 } while(0)
