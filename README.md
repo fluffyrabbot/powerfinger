@@ -1,275 +1,88 @@
 # PowerFinger
 
-**Open-source assistive input devices. Under $25 BOM. Build one for anyone who
-needs it.**
+PowerFinger is an open hardware project for people who find a conventional
+mouse difficult to grip or move. The first design uses a fingertip ring to
+point, click and drag. A second ring can control scrolling through a USB hub.
+The goal is everyday computer use with limited wrist movement and no host
+remapping software. That goal still needs user testing.
 
-PowerFinger is a family of wearable and handheld pointing devices designed for
-accessibility, repairability, and surface agnosticism. Hardware design files —
-schematics, PCB layouts, 3D models, BOMs, and assembly docs — are published
-under CERN-OHL-S 2.0. Firmware and software, including the companion app, are
-published under MIT.
+**Pre-prototype.** The [R30 optical ring](hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md)
+and [USB hub](hardware/shared/USB-HUB/MANIFEST.md) have routed boards, editable
+enclosures and firmware. The R30 is an off-body engineering fixture. Its optics,
+wake behavior, click force, fit and battery safety require physical evidence.
+Use the [first-test equipment guide](docs/FIRST-TEST-SHOPPING-LIST.md) and
+[bench comparison](docs/BENCH-INPUT-COMPARISON.md) before ordering boards.
 
-**Primary validation claim:** a user with limited wrist mobility can browse,
-click, drag, and scroll on everyday surfaces without host-side remapping
-software.
+## How input reaches the computer
 
-## Philosophy
+1. The ESP32-C3 ring reads relative motion from a PAW3204 optical sensor and an
+   active-low snap dome. During sensor recovery the dome can still send clicks.
+   The ring presents a Bluetooth Low Energy HID mouse.
+2. The ESP32-S3 hub assigns each connected ring a cursor, scroll or modifier
+   role and combines their input into one USB mouse. The host uses standard HID.
+3. The optional [companion](companion/README.md) uses the hub's USB serial
+   interface to change roles, pointer speed and click filtering, or read battery
+   and sensor diagnostics. Input works independently of the browser. Operation
+   requires no account, network service or cloud API.
 
-Computer input is a solved problem for people who can sit at a desk and grip a
-mouse. For everyone else — people with limited wrist mobility, repetitive strain
-injuries, tremors, amputations, arthritis, or simply no desk — it isn't.
+**Check wiring before flashing.** The current R30 uses GPIO5 for dome wake,
+GPIO6 for sensor data and GPIO4 for the clock. The old GPIO8 dome wiring is
+incompatible. Compare the [module pads](hardware/ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
+with the [firmware profile](docs/R30-OLED-FIRMWARE-CONFIG.md). The generic
+ring profile generates simulated motion.
 
-Existing assistive input devices cost $100–$350 and are closed, proprietary, and
-fragile. When the vendor disappears, the device becomes e-waste and the user
-loses their interface to the digital world.
+## Verify locally
 
-PowerFinger treats input devices as **prosthetics for digital agency**. The more
-redundant ways people have to control things the way they find most natural, the
-better as a common good. We design for:
+Start with a C compiler, CMake, Python, Ruby and Node.js. The fast checks
+exercise the host firmware, board contracts, operator tools and companion.
 
-- **Affordability.** $9–$25 BOM depending on variant. The cheapest ring is under
-  $10 in components. The first two-ring validation lane targets ~$24 total.
-- **Universal design.** Every device works for able-bodied users at their desk
-  AND for users with specific accessibility needs. No separate "disability"
-  product line.
-- **Surface agnosticism as a spectrum.** The optical ring works on most opaque
-  surfaces (not glass). The ball+Hall variants are intended for glass, fabric,
-  and skin, but those claims stay provisional until the surface protocol is run.
-  The IMU variant needs no surface at all. Each variant's limitations are
-  documented honestly — see
-  [docs/COMBINATORICS.md](docs/COMBINATORICS.md).
-- **Composability.** One ring is a mouse. Two rings are a mouse + scroll wheel.
-  Three rings are a configurable control surface. The system grows with the
-  user's needs.
-- **Repairability.** Every part is replaceable. 3D-print a new shell, swap a
-  battery, reflash firmware. No planned obsolescence.
-- **Privacy.** Fully offline operation. No cloud, no telemetry, no account. Your
-  movement data stays on your device.
-
-## Active Program
-
-### Active Validation Lane
-
-- `R30-OLED-NONE-NONE` optical ring pair plus `USB-HUB`
-- Goal: prove the no-host-remapping cursor + click + scroll workflow first
-- Source of truth: [docs/ACTIVE-LANE-CHECKLIST.md](docs/ACTIVE-LANE-CHECKLIST.md)
-
-### Hedge Lane
-
-- `WSTD-BALL-NONE-NONE` wand
-- Use this lane only after the active ring + hub lane clears its gates or if
-  the ring fails package-closure / safety reality in a way that forces a
-  productization pivot
-
-### Deferred Until Gate 6
-
-- Ball+Hall ring
-- Puck variants
-- Pro optical-on-ball ring
-- OCR / camera and other rich companion features
-- IMU hybrids and additional mountings beyond defensive publication coverage
-
-## Form Factors
-
-### Ring
-
-Every ring has a tracking sensor + a click switch + BLE. One ring is the
-single-device control loop. Two identical rings plus the hub are the primary
-validation lane for the no-host-remapping workflow: cursor + left click on one
-finger, scroll + right click on the other. Roles are assigned in software, not
-hardware.
-
-```
-Middle finger (Ring 1):  move cursor + left click
-Index finger  (Ring 2):  scroll      + right click
-```
-
-Everything else — drag, double-click, zoom, middle click, modifiers — is
-software-defined combinations of those four primitives.
-
-| Variant | BOM | Surface | Resolution |
-|---------|-----|---------|------------|
-| Optical ring (P0) | ~$9 | Most opaque surfaces (not glass) | 800–2000 CPI |
-| Ball+Hall ring (P1) | ~$11 | Target: glass, fabric, skin, and other hard cases | ~15–60 DPI |
-| Optical-on-ball ring (Pro) | ~$17 | Target: any rollable surface, pending validation | Up to 12,000 CPI |
-
-Only the optical ring is in the active validation lane. The other ring variants
-remain documented for defensive publication and later research.
-
-A USB hub dongle (~$6) is the intended path for composing two or more rings into
-a single USB HID mouse without host-side remapping software.
-
-### Wand
-
-A pen-shaped BLE HID pointing device with a ball+Hall sensor at the tip. This
-is the hedge lane: a handheld form factor designed for the surfaces and angles
-that defeat optical pen mice. It is not the primary validation lane while the
-ring + hub proof remains red. ~$14 BOM.
-
-No existing product fills this space. Commercial pen mice ($35–150) use optical
-sensors that fail on glass and degrade past ~20 degrees of pen tilt. Assistive
-styluses only work on touchscreens. The wand is designed to work across glass,
-fabric, blankets, tray tables, and other accessibility-relevant surfaces at
-natural pen angles (30–70 degrees), but those claims stay gated until the
-hardware protocol is run.
-
-Pen grip reduces forearm pronation from ~42 degrees (flat mouse) to ~28 degrees
-— clinically significant for carpal tunnel and RSI. An aluminum or stainless
-steel body provides natural weight stabilization for tremor (same principle as
-weighted assistive pens).
-
-See [docs/WAND-COMPETITIVE.md](docs/WAND-COMPETITIVE.md) for the competitive
-landscape, accessibility case, and patent analysis.
-
-### Other Mountings
-
-The electronics module is invariant; the harness adapts it to any body position.
-The ring shell is just one harness. Others: toe ring, knuckle strap, wrist
-bracelet, prosthetic mount, headband. Same PCB, same firmware, different
-physical mounting. The companion app assigns meaning. These remain design-space
-and defensive-publication coverage, not active implementation work.
-
-See [docs/COMBINATORICS.md](docs/COMBINATORICS.md) for the full design space.
-
-## Sensing Mechanisms
-
-| Mechanism | Surface Agnostic? | Moving Parts | BOM | Resolution |
-|-----------|-------------------|-------------|-----|-----------|
-| Mechanical ball + Hall effect | Target: glass, fabric, skin, and other rollable surfaces | Yes | ~$2 | Low (9–36 ticks/rev) |
-| Direct optical (LED) | Most opaque surfaces | None | ~$0.50–4 | Good (800–2000 CPI) |
-| Direct laser (VCSEL) | More surfaces than LED | None | ~$2–5 | Good (2000+ CPI) |
-| Optical on captive ball | Target: any rollable surface, pending validation | Ball only | ~$5–8 | Excellent (12K CPI) |
-
-## Deferred Capabilities
-
-- **OCR camera** — scan text from physical books/documents, send to companion
-  app for local OCR (Tesseract/PaddleOCR), translation, or text-to-speech.
-  Requires companion app; pointing function works without it. Deferred until the
-  active validation lane clears Gate 4.
-- **Guidance laser** — red dot on the surface shows exactly where you're
-  pointing/scanning. Deferred until the active validation lane clears Gate 4.
-
-## What Exists Today
-
-PowerFinger is still pre-prototype, but the repo already has a real software
-lane. The main difference across directories is how much of each lane is
-implementation versus planning:
-
-| Area | Current reality | Start here |
-|------|-----------------|-----------|
-| Firmware | Real ESP-IDF targets exist for `ring`, `hub`, `pen`, and `puck`; the verifier covers its own regression tests, host tests, companion protocol, sanitizers, active R30 profile, hub, and strict KiCad by default. | `scripts/verify-firmware-local.sh`, `docs/FIRMWARE-VERIFY-LOCAL.md` |
-| Companion | A minimal local Web Serial app now lives under `companion/web/`. It talks to the hub's existing USB CDC text protocol and covers hub info, role assignment, swaps, forget, hub settings, per-ring tuning, live RSSI plus battery/diagnostics inspection, and hub-owned simultaneous-click gesture mapping. | `companion/README.md`, `companion/web/`, `docs/COMPANION-APP-ARCH.md` |
-| Hardware | BOM intent files still anchor the lane, and each BOM-backed variant now has a hardware publication packet with a manifest plus assembly/disassembly baseline. The active `R30-OLED-NONE-NONE` ring and `USB-HUB` now also have first-board checklists and validation templates alongside their KiCad/OpenSCAD skeletons; routed PCBs and measured hardware evidence are still pending. | `hardware/README.md`, `hardware/bom/README.md` |
-| Docs | Design, validation, accessibility, and IP docs are the most complete part of the repo today. | `docs/` |
-
-## Quick Start
-
-Install CMake, a C compiler, Python, Ruby, Node.js, and KiCad CLI for full local
-verification. See [prerequisites and modes](docs/FIRMWARE-VERIFY-LOCAL.md).
-Then install the pinned SDK and verify (reports go under `build-verification/`):
-
-```bash
-scripts/setup-esp-idf-local.sh
-scripts/verify-firmware-local.sh
-```
-
-After the one-time bootstrap, `scripts/verify-firmware-local.sh` can run from a
-fresh shell and will auto-activate the repo-pinned ESP-IDF 6.1 build candidate.
-[Physical hardware qualification remains pending](docs/ESP-IDF-6.1-QUALIFICATION.md).
-If you want `idf.py` available in your current shell for direct iteration, run:
-
-```bash
-eval "$(scripts/setup-esp-idf-local.sh --export)"
-```
-
-The shared verifier runs all mandatory local checks and builds the active
-`R30-OLED-NONE-NONE` ring profile and hub. To include the generic development
-ring, pen, and puck as well:
-
-```bash
-scripts/verify-firmware-local.sh --all
-```
-
-For host/contracts/operator/companion checks without SDK or hardware:
-
-```bash
+```sh
 scripts/verify-firmware-local.sh --fast
 ```
 
-For prerequisite diagnostics without builds:
+For the full build, install KiCad CLI and the pinned ESP-IDF toolchain using
+the [local setup guide](docs/FIRMWARE-VERIFY-LOCAL.md). Initial setup needs
+network access. The verifier writes logs and a report under
+`build-verification/` without flashing a device.
 
-```bash
+```sh
+scripts/setup-esp-idf-local.sh
 scripts/verify-firmware-local.sh --doctor
+scripts/verify-firmware-local.sh --all
 ```
 
-For the local companion app scaffold:
+The default run builds the R30 and hub and includes host sanitizers and strict
+KiCad checks. `--all` adds generic ring, pen and puck builds. Firmware build
+success and [physical qualification](docs/ESP-IDF-6.1-QUALIFICATION.md) are
+tracked separately.
 
-```bash
-scripts/serve-companion-local.sh
-```
+To configure a connected hub, run `scripts/serve-companion-local.sh` and open
+[the local companion](http://127.0.0.1:4173) in Chrome or Edge. Choose
+**Connect Hub** and select its serial port.
 
-Then open `http://127.0.0.1:4173` in Chrome or Edge and connect to the hub over
-Web Serial.
+## Design and validation
 
-For hardware CAD work on macOS, prefer the current OpenSCAD snapshot cask:
+| Area | What to inspect |
+| --- | --- |
+| Hardware | [Board sources and service instructions](hardware/README.md), [parts lists](hardware/bom/README.md), [battery requirements](docs/BATTERY-SAFETY.md) |
+| Firmware | [Ring runtime](firmware/ring/components/app_runtime/app_runtime.c), [hub composition](firmware/hub/components/event_composer/event_composer.c), [protocol](docs/MULTI-RING-PROTOCOL.md) |
+| Physical evidence | [R30 bring-up](hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md), [surface tests](docs/SURFACE-TEST-PROTOCOL.md), [acceptance criteria](docs/GO-NO-GO-RUBRIC.md) |
+| Other designs | [Variant matrix](docs/COMBINATORICS.md), [wand](hardware/wand/WSTD-BALL-NONE-NONE/MANIFEST.md), [active scope](docs/ACTIVE-LANE-CHECKLIST.md) |
 
-```bash
-brew install --cask openscad@snapshot
-```
+The prototype parts budget is at most $25 per variant. The lowest-cost ring
+must stay below $10. The R30 targets about $9, pending supplier quotes for the
+actual assembly. Parts must be replaceable and shells reopenable. Direct
+optical sensing does not cover clear glass. Ball and Hall sensor alternatives
+remain experimental.
 
-The executable remains `openscad` on `PATH`. Avoid relying on the legacy
-`brew install openscad` cask path; Homebrew currently marks that older cask as
-deprecated while the snapshot cask tracks the current upstream builds.
+## Licenses
 
-See [docs/ACTIVE-LANE-CHECKLIST.md](docs/ACTIVE-LANE-CHECKLIST.md) for the
-canonical active-lane checklist, [docs/FIRMWARE-VERIFY-LOCAL.md](docs/FIRMWARE-VERIFY-LOCAL.md)
-for the local verification flow, [docs/PROTOTYPE-SPEC.md](docs/PROTOTYPE-SPEC.md)
-for the active build spec, [docs/COMBINATORICS.md](docs/COMBINATORICS.md) for
-the broader design space, and [docs/GO-NO-GO-RUBRIC.md](docs/GO-NO-GO-RUBRIC.md)
-for the validation gate order.
+- Hardware designs, including schematics, boards, mechanical sources, BOMs
+  and hardware assembly instructions, use [CERN-OHL-S 2.0](LICENSE-HARDWARE).
+- Firmware and software use [MIT](LICENSE-SOFTWARE).
+- General documentation uses [CC BY-SA 4.0](LICENSE-DOCS). See individual
+  file headers for specific terms.
 
-## Project Status
-
-**Pre-prototype.** Architecture, design space, power budget, and competitive
-analysis are documented, and the repo already contains real firmware projects
-plus a local verification path. Active scope is frozen to the optical ring +
-hub validation lane, with the wand as the hedge lane. The companion lane now
-has a minimal local Web Serial scaffold, while the hardware tree contains BOM-
-backed publication packets, service baselines, first-pass source skeletons, and
-active-lane first-board checklists for the ring + hub proof path rather than
-finished CAD/PCB drops. See
-[docs/ACTIVE-LANE-CHECKLIST.md](docs/ACTIVE-LANE-CHECKLIST.md) for the current
-program order and [docs/FIRMWARE-ROADMAP.md](docs/FIRMWARE-ROADMAP.md) for the
-firmware build order that runs on dev boards before prototype hardware arrives.
-
-## License
-
-Three artifacts, three licenses:
-
-- **Hardware designs** (schematics, PCB layouts, 3D models, BOMs, assembly
-  docs): [CERN-OHL-S 2.0](https://opensource.org/license/cern-ohl-s)
-  (strongly reciprocal). See [LICENSE-HARDWARE](LICENSE-HARDWARE).
-- **Firmware and software** (ESP-IDF code, companion app): MIT.
-  See [LICENSE-SOFTWARE](LICENSE-SOFTWARE).
-- **Documentation** (`docs/*.md`, READMEs, assembly guides):
-  [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-  See [LICENSE-DOCS](LICENSE-DOCS).
-
-The CERN-OHL-S patent retaliation clause means anyone using these designs who
-sues anyone else over them automatically loses their license. The reciprocal
-requirement means anyone manufacturing products from these designs must publish
-their complete source. See [docs/IP-STRATEGY.md](docs/IP-STRATEGY.md) for full
-rationale.
-
-**"PowerFinger" is used descriptively. No trademark is asserted by the
-maintainers.** Anyone may build, sell, and modify the design under the
-licenses above. Derivative makers are encouraged to use their own product
-name and pursue [OSHWA Certified](https://certification.oshwa.org/) status as
-a third-party quality signal. See
-[docs/NAMING-AND-COMPATIBILITY.md](docs/NAMING-AND-COMPATIBILITY.md) for the
-full naming-and-compatibility posture.
-
-## Why "PowerFinger"?
-
-Controlling a computer should require nothing more than a single finger. The
-name is corny. It sticks.
+The maintainers use PowerFinger descriptively and assert no trademark.
+See the [naming guide](docs/NAMING-AND-COMPATIBILITY.md) and
+[publication strategy](docs/IP-STRATEGY.md).

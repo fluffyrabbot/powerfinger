@@ -4,16 +4,18 @@
 This tree is for hardware deliverables that become part of the defensive
 publication record.
 
-## Current Repo Status
+## Active designs
 
-- The committed hardware artifacts are still BOM-first, but each BOM-backed
-  variant now has a publication packet with a manifest plus pre-CAD assembly and
-  disassembly guidance.
-- The active validation lane now also has initial source skeletons:
-  - `ring/R30-OLED-NONE-NONE/{kicad,cad}/`
-  - `shared/USB-HUB/{kicad,cad}/`
-- Those skeletons are design-starting points, not validated schematics, routed
-  PCBs, or mechanically proven CAD.
+The [R30 optical ring](ring/R30-OLED-NONE-NONE/MANIFEST.md) and
+[USB hub](shared/USB-HUB/MANIFEST.md) include routed KiCad boards and editable
+OpenSCAD enclosures. Check the [R30 pin assignments](ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
+before using firmware or plots. Only the GPIO5 dome layout matches the active
+profile. The 1.0 mm board thickness is a design target.
+
+Run `scripts/verify-firmware-local.sh --kicad-only` to compare each schematic
+and PCB. The [R30 output review](ring/R30-OLED-NONE-NONE/kicad/FABRICATION-OUTPUTS.md)
+includes assembly checks. Physical assembly, optics, charging, RF and fit
+still require independent verification. Keep the R30 fixture off the body.
 
 ## Required Structure
 
