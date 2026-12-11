@@ -46,11 +46,6 @@ void ble_store_config_init(void);
 // forever-running background scan.
 #define BLE_BOOT_SCAN_DURATION_MS 30000
 
-// Descriptor discovery range for HID Report characteristic.
-// Covers CCCD (0x2902) + Report Reference (0x2908) + margin.
-// PowerFinger rings have exactly 2 descriptors; 8 handles is generous.
-#define HID_DSC_SEARCH_RANGE      8
-
 // Setting relay operations run on the companion-command path and wait for the
 // NimBLE callback to complete. Bound the wait so a stalled peripheral does not
 // wedge the USB CDC task indefinitely.
@@ -120,6 +115,7 @@ static const uint8_t POWERFINGER_SERVICE_DATA[] = {
 typedef struct {
     uint16_t conn_handle;
     uint16_t hid_report_handle;     // GATT characteristic value handle for HID report
+    uint16_t hid_report_end;        // last handle before the next characteristic
     uint16_t hid_cccd_handle;       // CCCD handle for enabling notifications
     uint16_t dpi_handle;
     uint16_t dead_zone_time_handle;
@@ -438,10 +434,18 @@ static int on_disc_chr(uint16_t conn_handle,
     if (!slot_valid) return 0;
 
     if (error->status == 0 && chr != NULL) {
-        // Look for HID Report characteristic (UUID 0x2A4D)
+        // Discovery is ordered. Bound descriptor lookup to this report so
+        // another characteristic's CCCD cannot replace the input subscription.
+        RINGS_LOCK();
+        ring_conn_t *ring = &s_rings[ring_idx];
+        if (ring->hid_report_handle && ring->hid_report_end == UINT16_MAX) {
+            ring->hid_report_end = chr->def_handle - 1;
+        }
+        RINGS_UNLOCK();
         if (ble_uuid_cmp(&chr->uuid.u, BLE_UUID16_DECLARE(0x2A4D)) == 0) {
             RINGS_LOCK();
             s_rings[ring_idx].hid_report_handle = chr->val_handle;
+            s_rings[ring_idx].hid_report_end = UINT16_MAX;
             RINGS_UNLOCK();
             ESP_LOGI(TAG, "ring %d: found HID Report handle=%d",
                      ring_idx, chr->val_handle);
@@ -471,22 +475,16 @@ static int on_disc_chr(uint16_t conn_handle,
             RINGS_UNLOCK();
         }
     } else if (error->status == BLE_HS_EDONE) {
-        // Characteristic discovery complete. Initiate descriptor discovery to
-        // find the CCCD handle for the HID Report characteristic.
-        // Searching [val_handle, val_handle+HID_DSC_SEARCH_RANGE] covers all
-        // practical HID descriptor configurations without needing the next
-        // characteristic's handle. val_handle+1 assumption is not used.
         RINGS_LOCK();
         uint16_t report_handle = s_rings[ring_idx].hid_report_handle;
+        uint16_t report_end = s_rings[ring_idx].hid_report_end;
         RINGS_UNLOCK();
 
-        if (report_handle != 0) {
-            // M1: check return; on failure the ring will hit the H8
-            // discovery timeout and be disconnected.
+        if (report_handle && report_handle < report_end) {
             int dsc_rc = ble_gattc_disc_all_dscs(
                 conn_handle,
                 report_handle,
-                report_handle + HID_DSC_SEARCH_RANGE,
+                report_end,
                 on_disc_dsc,
                 (void *)(intptr_t)ring_idx
             );
@@ -740,17 +738,9 @@ static int gap_event_handler(struct ble_gap_event *event, void *arg)
         RINGS_LOCK();
         int slot = find_free_slot();
         if (slot >= 0) {
+            clear_ring_slot(&s_rings[slot]);
             s_rings[slot].conn_handle = event->connect.conn_handle;
             s_rings[slot].connected = true;
-            s_rings[slot].subscribed = false;
-            s_rings[slot].hid_report_handle = 0;
-            s_rings[slot].hid_cccd_handle = 0;
-            s_rings[slot].dpi_handle = 0;
-            s_rings[slot].dead_zone_time_handle = 0;
-            s_rings[slot].dead_zone_distance_handle = 0;
-            s_rings[slot].firmware_version_handle = 0;
-            s_rings[slot].battery_level_handle = 0;
-            s_rings[slot].diagnostics_handle = 0;
             s_rings[slot].connect_time_ms = hal_timer_get_ms();
             if (got_desc) {
                 memcpy(s_rings[slot].mac, desc.peer_id_addr.val, 6);
@@ -828,18 +818,17 @@ static int gap_event_handler(struct ble_gap_event *event, void *arg)
         // Incoming HID report notification from a ring
         RINGS_LOCK();
         int idx = find_ring_by_conn(event->notify_rx.conn_handle);
+        bool input_report = idx >= 0 && s_rings[idx].hid_report_handle != 0 &&
+                            s_rings[idx].hid_report_handle == event->notify_rx.attr_handle;
         RINGS_UNLOCK();
-        if (idx < 0) break;
+        if (!input_report) break;
 
-        // Parse 4-byte HID report: [buttons, dx, dy, wheel]
-        if (OS_MBUF_PKTLEN(event->notify_rx.om) < 4) {
-            ESP_LOGW(TAG, "ring %d: short HID report (%d bytes, expected 4)",
-                     idx, OS_MBUF_PKTLEN(event->notify_rx.om));
+        uint8_t buf[4]; // buttons, dx, dy, wheel
+        if (OS_MBUF_PKTLEN(event->notify_rx.om) != sizeof(buf) ||
+            os_mbuf_copydata(event->notify_rx.om, 0, sizeof(buf), buf) != 0) {
+            ESP_LOGW(TAG, "ring %d: invalid HID report", idx);
             break;
         }
-
-        uint8_t buf[4];
-        os_mbuf_copydata(event->notify_rx.om, 0, 4, buf);
 
         hub_ring_report_t report = {
             .buttons = buf[0],
@@ -950,13 +939,7 @@ static void on_reset(int reason)
         was_connected[i] = s_rings[i].connected;
         clear_ring_slot(&s_rings[i]);
     }
-    // H6: recompute count from array state rather than unconditionally
-    // setting to 0. Prevents underflow if a concurrent disconnect handler
-    // on the other core already decremented count for a ring we just cleared.
     s_connected_count = 0;
-    for (int i = 0; i < HUB_MAX_RINGS; i++) {
-        if (s_rings[i].connected) s_connected_count++;
-    }
     RINGS_UNLOCK();
 
     for (int i = 0; i < HUB_MAX_RINGS; i++) {

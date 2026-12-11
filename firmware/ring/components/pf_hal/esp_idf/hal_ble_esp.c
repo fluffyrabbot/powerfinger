@@ -20,6 +20,9 @@
 #include "services/gatt/ble_svc_gatt.h"
 #include "store/config/ble_store_config.h"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
+#include <stdatomic.h>
 #include <string.h>
 
 static const char *TAG = "hal_ble";
@@ -39,23 +42,24 @@ static int ble_delete_all_bonds(void);
 // --- Module state ---
 static hal_ble_event_cb_t s_app_cb = NULL;
 static void *s_app_cb_arg = NULL;
-static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
-// atomic_bool for cross-task safety: written from NimBLE task (GAP callbacks),
-// read from main loop (hal_ble_is_connected, hal_ble_send_mouse_report).
-// Required for ESP32-S3 dual-core; safe-by-accident on single-core ESP32-C3.
-#include <stdatomic.h>
-static atomic_bool s_connected = false;
+// GAP callbacks publish link state to the application task.
+static _Atomic uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+static atomic_bool s_hid_subscribed;
 static const char *s_device_name = "PowerFinger";
-static uint32_t s_adv_timeout_ms = 0;
-static uint8_t s_battery_level = 0;
+static atomic_uchar s_battery_level;
+static portMUX_TYPE s_diagnostic_lock = portMUX_INITIALIZER_UNLOCKED;
+static StaticEventGroup_t s_host_events_storage;
+static EventGroupHandle_t s_host_events;
+#define HOST_READY_BIT BIT0
+// Bound host synchronization below the application watchdog interval.
+#define HOST_SYNC_TIMEOUT_MS 3000
 static uint8_t s_diagnostic_payload[HAL_BLE_DIAGNOSTIC_MAX_LEN] = {0};
 static size_t s_diagnostic_payload_len = 0;
 static char s_serial_number[18] = "UNKNOWN";
 
 // PowerFinger discovery marker carried in the HID Service Data AD field.
 // Layout: [0x12, 0x18, 'P', 'F', 'R', 0x01]
-// This stays within the 31-byte advertisement budget with the current
-// 11-byte device name and lets the hub reject generic BLE HID mice.
+// Keep both the marker and HID UUID in the primary advertisement.
 static const uint8_t s_powerfinger_service_data[] = {
     0x12, 0x18, 'P', 'F', 'R', 0x01,
 };
@@ -340,7 +344,8 @@ static int ble_hid_info_access(uint16_t conn_handle, uint16_t attr_handle,
             uint8_t pnp_id[] = { 0x02, 0xC4, 0x02, 0x01, 0x00, 0x01, 0x00 };
             rc = os_mbuf_append(ctxt->om, pnp_id, sizeof(pnp_id));
         } else if (ble_uuid_cmp(uuid, BLE_UUID16_DECLARE(0x2A19)) == 0) {
-            rc = os_mbuf_append(ctxt->om, &s_battery_level, 1);
+            uint8_t level = s_battery_level;
+            rc = os_mbuf_append(ctxt->om, &level, sizeof(level));
         }
         return (rc == 0) ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
     }
@@ -401,7 +406,12 @@ static int ble_pf_config_access(uint16_t conn_handle, uint16_t attr_handle,
             return ble_append_bytes(ctxt, firmware_version, sizeof(firmware_version));
         }
         if (ble_uuid_cmp(uuid, PF_UUID128_DIAGNOSTICS) == 0) {
-            return ble_append_bytes(ctxt, s_diagnostic_payload, s_diagnostic_payload_len);
+            uint8_t snapshot[HAL_BLE_DIAGNOSTIC_MAX_LEN];
+            portENTER_CRITICAL(&s_diagnostic_lock);
+            size_t length = s_diagnostic_payload_len;
+            memcpy(snapshot, s_diagnostic_payload, length);
+            portEXIT_CRITICAL(&s_diagnostic_lock);
+            return ble_append_bytes(ctxt, snapshot, length);
         }
         return BLE_ATT_ERR_UNLIKELY;
     }
@@ -475,7 +485,6 @@ static void notify_app_conn_interval(hal_ble_event_t type, uint16_t conn_interva
     }
 }
 
-static int start_advertising(void);
 
 static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
 {
@@ -485,7 +494,6 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
             s_conn_handle = event->connect.conn_handle;
-            s_connected = true;
             ESP_LOGI(TAG, "connected, handle=%d", s_conn_handle);
             uint16_t conn_interval_1_25ms = 0;
 
@@ -508,7 +516,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
             notify_app_conn_interval(HAL_BLE_EVT_CONNECTED, conn_interval_1_25ms);
         } else {
             ESP_LOGW(TAG, "connection failed, status=%d", event->connect.status);
-            s_connected = false;
+            s_hid_subscribed = false;
+            s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
             // Do NOT auto-advertise here — let the state machine decide.
             // The app callback will receive DISCONNECTED and determine
             // whether to re-advertise or enter deep sleep.
@@ -519,7 +528,7 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
     case BLE_GAP_EVENT_DISCONNECT:
         ESP_LOGI(TAG, "disconnected, reason=%d", event->disconnect.reason);
         s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
-        s_connected = false;
+        s_hid_subscribed = false;
         notify_app(HAL_BLE_EVT_DISCONNECTED);
         // Do NOT auto-advertise — state machine controls advertising lifecycle
         break;
@@ -564,7 +573,7 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
     }
 
     case BLE_GAP_EVENT_CONN_UPDATE:
-        if (!s_connected || event->conn_update.conn_handle != s_conn_handle) {
+        if (event->conn_update.conn_handle != s_conn_handle) {
             ESP_LOGW(TAG, "ignoring conn update for stale handle=%d",
                      event->conn_update.conn_handle);
             break;
@@ -590,8 +599,10 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
         break;
 
     case BLE_GAP_EVENT_SUBSCRIBE:
-        ESP_LOGI(TAG, "subscribe event: cur_notify=%d",
-                 event->subscribe.cur_notify);
+        if (event->subscribe.conn_handle == s_conn_handle &&
+            event->subscribe.attr_handle == s_hid_report_handle) {
+            s_hid_subscribed = event->subscribe.cur_notify;
+        }
         break;
 
     case BLE_GAP_EVENT_MTU:
@@ -608,7 +619,7 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg)
 // --- Advertising ---
 
 // Returns 0 on success, NimBLE error code on failure
-static int start_advertising(void)
+static int start_advertising(uint32_t timeout_ms)
 {
     struct ble_gap_adv_params adv_params = {
         .conn_mode = BLE_GAP_CONN_MODE_UND,
@@ -621,10 +632,6 @@ static int start_advertising(void)
     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
     fields.tx_pwr_lvl_is_present = 1;
     fields.tx_pwr_lvl = BLE_HS_ADV_TX_PWR_LVL_AUTO;
-    fields.name = (uint8_t *)s_device_name;
-    fields.name_len = strlen(s_device_name);
-    fields.name_is_complete = 1;
-
     // Advertise HID service UUID (0x1812) so hub can find us
     ble_uuid16_t hid_uuid = BLE_UUID16_INIT(0x1812);
     fields.uuids16 = &hid_uuid;
@@ -633,16 +640,18 @@ static int start_advertising(void)
     fields.svc_data_uuid16 = s_powerfinger_service_data;
     fields.svc_data_uuid16_len = sizeof(s_powerfinger_service_data);
 
-    // H7: check advertising field return values — if the advertising data
-    // exceeds 31 bytes (e.g. long device name), the hub cannot discover this ring.
     int adv_rc = ble_gap_adv_set_fields(&fields);
     if (adv_rc != 0) {
         ESP_LOGE(TAG, "ble_gap_adv_set_fields failed: %d (adv data too large?)", adv_rc);
         return adv_rc;
     }
 
-    // Appearance: HID Mouse (0x03C2)
+    // The fixed fields take 18 bytes. A complete R30 name would push the
+    // advertisement to 35 bytes. Put the name with the mouse appearance.
     struct ble_hs_adv_fields rsp_fields = { 0 };
+    rsp_fields.name = (uint8_t *)s_device_name;
+    rsp_fields.name_len = strlen(s_device_name);
+    rsp_fields.name_is_complete = 1;
     rsp_fields.appearance = 0x03C2;
     rsp_fields.appearance_is_present = 1;
     int rsp_rc = ble_gap_adv_rsp_set_fields(&rsp_fields);
@@ -651,10 +660,7 @@ static int start_advertising(void)
         return rsp_rc;
     }
 
-    int32_t timeout = (s_adv_timeout_ms > 0)
-        ? (int32_t)(s_adv_timeout_ms / 10)  // BLE duration units = 10ms
-        : BLE_HS_FOREVER;
-
+    int32_t timeout = timeout_ms ? (int32_t)timeout_ms : BLE_HS_FOREVER;
     int rc = ble_gap_adv_start(
         BLE_OWN_ADDR_PUBLIC, NULL, timeout,
         &adv_params, ble_gap_event_handler, NULL
@@ -678,24 +684,17 @@ static void ble_on_sync(void)
         return;
     }
 
-    // Do NOT auto-advertise — the state machine controls advertising.
-    // ble_on_sync is called both at initial boot (when the state machine
-    // will already be in ADVERTISING and will call start_advertising via
-    // action flags) and after a NimBLE host reset (where auto-advertising
-    // would bypass the state machine's sleep/low-battery decisions).
+    xEventGroupSetBits(s_host_events, HOST_READY_BIT);
 }
 
 static void ble_on_reset(int reason)
 {
     ESP_LOGE(TAG, "BLE host reset, reason=%d", reason);
-
-    // If we were connected, the state machine doesn't know the link is gone.
-    // Deliver a synthetic disconnect so it can transition correctly.
-    if (s_connected) {
-        s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
-        s_connected = false;
-        notify_app(HAL_BLE_EVT_DISCONNECTED);
-    }
+    xEventGroupClearBits(s_host_events, HOST_READY_BIT);
+    s_hid_subscribed = false;
+    s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+    // Reset cancels advertising as well as established links.
+    notify_app(HAL_BLE_EVT_DISCONNECTED);
 }
 
 static void ble_host_task(void *param)
@@ -762,6 +761,11 @@ static int ble_delete_all_bonds(void)
 
 hal_status_t hal_ble_init(const char *device_name, hal_ble_event_cb_t cb, void *arg)
 {
+    // Scan response reserves four bytes for appearance and two for name framing.
+    if (device_name && strlen(device_name) > BLE_HS_ADV_MAX_SZ - 6) {
+        return HAL_ERR_INVALID_ARG;
+    }
+    s_host_events = xEventGroupCreateStatic(&s_host_events_storage);
     s_app_cb = cb;
     s_app_cb_arg = arg;
     if (device_name) {
@@ -818,7 +822,7 @@ hal_status_t hal_ble_init(const char *device_name, hal_ble_event_cb_t cb, void *
     }
 
     // Set device name
-    ble_svc_gap_device_name_set(s_device_name);
+    if (ble_svc_gap_device_name_set(s_device_name) != 0) return HAL_ERR_IO;
 
     // Set appearance: HID Mouse
     ble_svc_gap_device_appearance_set(0x03C2);
@@ -835,8 +839,12 @@ hal_status_t hal_ble_init(const char *device_name, hal_ble_event_cb_t cb, void *
 
 hal_status_t hal_ble_start_advertising(uint32_t timeout_ms)
 {
-    s_adv_timeout_ms = timeout_ms;
-    int rc = start_advertising();
+    if (timeout_ms > INT32_MAX) return HAL_ERR_INVALID_ARG;
+    EventBits_t events = xEventGroupWaitBits(s_host_events, HOST_READY_BIT,
+                                             pdFALSE, pdTRUE, pdMS_TO_TICKS(HOST_SYNC_TIMEOUT_MS));
+    if (!(events & HOST_READY_BIT)) return HAL_ERR_TIMEOUT;
+    if (ble_gap_adv_active()) return HAL_OK;
+    int rc = start_advertising(timeout_ms);
     return (rc == 0) ? HAL_OK : HAL_ERR_IO;
 }
 
@@ -848,7 +856,8 @@ hal_status_t hal_ble_stop_advertising(void)
 
 hal_status_t hal_ble_send_mouse_report(const hal_hid_mouse_report_t *report)
 {
-    if (!s_connected || s_conn_handle == BLE_HS_CONN_HANDLE_NONE) {
+    uint16_t handle = s_conn_handle;
+    if (handle == BLE_HS_CONN_HANDLE_NONE || !s_hid_subscribed) {
         return HAL_ERR_BUSY;
     }
     if (!report) return HAL_ERR_INVALID_ARG;
@@ -865,7 +874,7 @@ hal_status_t hal_ble_send_mouse_report(const hal_hid_mouse_report_t *report)
     struct os_mbuf *om = ble_hs_mbuf_from_flat(buf, sizeof(buf));
     if (!om) return HAL_ERR_NO_MEM;
 
-    int rc = ble_gatts_notify_custom(s_conn_handle, s_hid_report_handle, om);
+    int rc = ble_gatts_notify_custom(handle, s_hid_report_handle, om);
     if (rc != 0) {
         ESP_LOGW(TAG, "HID notify failed: %d", rc);
         return HAL_ERR_IO;
@@ -876,7 +885,8 @@ hal_status_t hal_ble_send_mouse_report(const hal_hid_mouse_report_t *report)
 
 hal_status_t hal_ble_request_conn_params(uint16_t min_1_25ms, uint16_t max_1_25ms)
 {
-    if (!s_connected) return HAL_ERR_BUSY;
+    uint16_t handle = s_conn_handle;
+    if (handle == BLE_HS_CONN_HANDLE_NONE) return HAL_ERR_BUSY;
 
     struct ble_gap_upd_params params = {
         .itvl_min = min_1_25ms,
@@ -887,7 +897,7 @@ hal_status_t hal_ble_request_conn_params(uint16_t min_1_25ms, uint16_t max_1_25m
         .max_ce_len = 0,
     };
 
-    int rc = ble_gap_update_params(s_conn_handle, &params);
+    int rc = ble_gap_update_params(handle, &params);
     if (rc != 0) {
         ESP_LOGW(TAG, "conn param update request failed: %d", rc);
         if (rc == BLE_HS_EBUSY || rc == BLE_HS_EALREADY || rc == BLE_HS_ENOTCONN) {
@@ -914,21 +924,15 @@ void hal_ble_set_battery_level(uint8_t level_percent)
 
 void hal_ble_set_diagnostic_payload(const uint8_t *data, size_t len)
 {
-    if (!data || len == 0) {
-        memset(s_diagnostic_payload, 0, sizeof(s_diagnostic_payload));
-        s_diagnostic_payload_len = 0;
-        return;
-    }
-
-    if (len > sizeof(s_diagnostic_payload)) {
-        len = sizeof(s_diagnostic_payload);
-    }
-
-    memcpy(s_diagnostic_payload, data, len);
+    if (!data) len = 0;
+    if (len > sizeof(s_diagnostic_payload)) len = sizeof(s_diagnostic_payload);
+    portENTER_CRITICAL(&s_diagnostic_lock);
+    if (len) memcpy(s_diagnostic_payload, data, len);
     s_diagnostic_payload_len = len;
+    portEXIT_CRITICAL(&s_diagnostic_lock);
 }
 
 bool hal_ble_is_connected(void)
 {
-    return s_connected;
+    return s_conn_handle != BLE_HS_CONN_HANDLE_NONE;
 }

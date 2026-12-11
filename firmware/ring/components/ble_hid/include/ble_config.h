@@ -3,6 +3,10 @@
 
 #pragma once
 
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+
 // Connection interval units are 1.25ms
 #define BLE_CONN_ITVL_7_5MS         6    // 6 * 1.25ms = 7.5ms
 #define BLE_CONN_ITVL_15MS          12   // 12 * 1.25ms = 15ms
