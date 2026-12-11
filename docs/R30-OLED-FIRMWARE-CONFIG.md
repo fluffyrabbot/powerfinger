@@ -16,6 +16,13 @@ scripts/verify-firmware-local.sh --ring-profile r30-oled-none-none
 The verifier configures `build-idf/<sdk-commit>/verify/r30-oled-none-none/sdkconfig`, checks the
 resolved values below, and only then builds the ring profile.
 
+## Board compatibility
+
+Check the [updated PCB and module pad numbers](../hardware/ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
+before flashing. Older boards connected the dome to GPIO8 and sensor data to
+GPIO5. They are incompatible with this profile. Normal idle sleep uses GPIO5
+low-level wake. A low-battery lockout uses VBUS detection instead.
+
 ## Config Binding
 
 | Board contract | Firmware setting | Value | Notes |
@@ -25,18 +32,20 @@ resolved values below, and only then builds the ring profile.
 | Primary click | `CONFIG_CLICK_SNAP_DOME` | `y` | Uses the active-low dome GPIO driver. |
 | Deferred click | `CONFIG_CLICK_NONE`, `CONFIG_CLICK_PIEZO_LRA` | not set | Keeps P0 on dome click, not no-click or haptic click. |
 | Sensor clock | `CONFIG_POWERFINGER_SENSOR_SCLK_PIN` | `4` | Matches `SENSOR_SCLK` in the R30 interface contract. |
-| Sensor data | `CONFIG_POWERFINGER_SENSOR_SDIO_PIN` | `5` | Matches PAW3204 bidirectional `SENSOR_SDIO`. |
-| Sensor chip select reserve | `CONFIG_POWERFINGER_SENSOR_NCS_PIN` | `6` | PMW3360-only reserve; harmless for PAW3204 but kept aligned with the packet. |
-| Primary dome | `CONFIG_POWERFINGER_DOME_PIN` | `8` | GPIO8 remains the click and wake source for this board. |
-| Wake mask | `CONFIG_POWERFINGER_WAKE_GPIO_MASK` | `256` | `1 << 8`, matching the dome GPIO. |
+| Sensor data | `CONFIG_POWERFINGER_SENSOR_SDIO_PIN` | `6` | Matches PAW3204 bidirectional `SENSOR_SDIO`. |
+| Sensor chip select reserve | `CONFIG_POWERFINGER_SENSOR_NCS_PIN` | `10` | PMW3360-only reserve; harmless for PAW3204 but kept aligned with the packet. |
+| Primary dome | `CONFIG_POWERFINGER_DOME_PIN` | `5` | Active-low dome with internal pull-up. |
+| Wake mask | `CONFIG_POWERFINGER_WAKE_GPIO_MASK` | `32` | `1 << 5`, matching the dome GPIO. |
 | Battery ADC | `CONFIG_POWERFINGER_VBAT_ADC_CHANNEL` | `0` | Binds `VBAT_SENSE` to `ADC1_CH0` / GPIO0. |
-| Cell NTC ADC | `CONFIG_POWERFINGER_NTC_ADC_CHANNEL` | `1` | Binds `NTC_SENSE` to `ADC1_CH1` / GPIO1. |
+| Battery divider | `CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL` | `y` | Multiply the ADC pin voltage by two for R7 and R8. |
+| Idle sleep | `CONFIG_POWERFINGER_SLEEP_TIMEOUT_MS` | `45000` | Connected idle timeout with fixture VBUS absent. |
+| Board NTC ADC | `CONFIG_POWERFINGER_NTC_ADC_CHANNEL` | `1` | Binds `NTC_SENSE` to `ADC1_CH1` / GPIO1. |
 | VBUS detect | `CONFIG_POWERFINGER_VBUS_DETECT_PIN` | `3` | Reads the U5 push-pull output on GPIO3 with internal pulls disabled. |
 | Charge gate | `CONFIG_POWERFINGER_CHARGE_ENABLE_PIN` | `-1` | This board pass has no firmware-controlled charge gate; fixture VBUS feeds TP4054 `VCC` through the non-BOM service jumper. |
 | Hall rail | `CONFIG_POWERFINGER_HALL_POWER_PIN` | `-1` | R30-OLED has no Hall rail; firmware must not drive GPIO9. |
 | Charger status | none | none | `CHRG_STAT` is a fixture-only local status/test pad with no onboard pull-up and no firmware-consumed behavior. |
 | PAW3204 reset / power-down | none | none | `SENSOR_NRESET` is a local bring-up pad only; firmware does not drive sensor reset on the first optical board. |
-| PAW3204 motion wake | none | none | `SENSOR_MOTION_N` is a local bring-up pad only; the board profile intentionally keeps the wake mask at dome-only `1 << 8`. |
+| PAW3204 motion wake | none | none | `SENSOR_MOTION_N` is a local bring-up pad only; the board profile intentionally keeps the wake mask at dome-only `1 << 5`. |
 | BLE name | `CONFIG_POWERFINGER_DEVICE_NAME` | `PowerFinger R30` | Identifies the active board profile during pairing. |
 
 ## Rules

@@ -18,6 +18,7 @@ for a ring PCB fab or assembly quote.
 |-------------|-----------------------|--------|
 | Board variant | `R30-OLED-NONE-NONE` optical ring rigid P0 | Known |
 | Board outline | `43 x 18 mm` KiCad `Edge.Cuts` outline | Known in source; fit unproven |
+| Board thickness | 1.0 mm target in the PCB and mechanical model | Confirm stackup and tolerance before release |
 | Layer count | 4 copper layers: `F.Cu`, `In1.Cu`, `In2.Cu`, `B.Cu` | Known in source; physical stackup unproven |
 | Fabrication archive | Local review zip named in `FABRICATION-OUTPUTS.md` | Generated review only |
 | Gerbers | Copper, paste, silkscreen, mask, `Edge.Cuts`, and Gerber job file | Generated review only |

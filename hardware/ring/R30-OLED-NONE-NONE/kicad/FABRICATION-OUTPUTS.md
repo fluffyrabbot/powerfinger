@@ -15,6 +15,12 @@ a ring PCB fab or assembly quote.
 
 ## Current Local Output
 
+This snapshot uses the GPIO5 dome routing and 1.0 mm board target. Discard
+previous plots when reviewing this revision. KiCad warns about nonnumeric
+reference suffixes during netlist export. The assembly script checks the
+exported endpoints and matches the placement CSV to the maintained BOM.
+All 36 placement references and 43 BOM rows were classified.
+
 Output directory:
 `build-kicad/R30-OLED-NONE-NONE/fabrication-review/`
 
@@ -22,7 +28,7 @@ Review archive:
 `build-kicad/R30-OLED-NONE-NONE/r30-oled-none-none-fabrication-review.zip`
 
 Archive SHA-256:
-`b8ae6ac7eff9eb49f7b0646b847393fa6bf92b0e248472ba0bca23a7efeedb10`
+`e990cc55438a5682c4e258b853072306a489b43332120e685e2c32ba898dbafd`
 
 Generated output classes:
 
@@ -95,20 +101,20 @@ zip -r ../r30-oled-none-none-fabrication-review.zip gerbers drill assembly
 | `cd0b2c30b0a0c2ecccf395e11536b1299cda43119af9c292007317b281fd4f73` | `assembly/r30_oled_none_none-active-bom-pos-review.csv` |
 | `cc4a0c045cb100f4dd41128c864085aaa5de3f25913349097b7e188a3725ea6e` | `assembly/r30_oled_none_none-active-bom-pos-review.md` |
 | `3a561dc5f5f7d7a2342724f51e2444e0c63dadbe1aac2d2e4bc1b32900d6df7f` | `assembly/r30_oled_none_none-pos.csv` |
-| `78de7ad1dd100c5e2155c1c6cc4aa02d6eebd696f7fbeca304cf0cc4248342ba` | `drill/r30_oled_none_none-NPTH-drl_map.gbr` |
-| `dbf79c70e318e4a73b2cb6fc450ab251b49fb988156730e2af862beb732c81e0` | `drill/r30_oled_none_none-NPTH.drl` |
-| `b1a378ec8c6ac0987bda486263492a1aab39c26f16dd3127da4a9c02f886156d` | `drill/r30_oled_none_none-PTH-drl_map.gbr` |
-| `52692d41091d3645fd0824b39dfc265973e644879c81d478be422b301990dab3` | `drill/r30_oled_none_none-PTH.drl` |
-| `cf8abf3a95753f7612c036e58fd2ad4e802c2209adc5d0b2466ea626f869fcce` | `drill/r30_oled_none_none-drill-report.txt` |
-| `b641807d171c34202e8dd303a3ee5337ce82dea6a522dc95834d8f13f434caa3` | `gerbers/r30_oled_none_none-B_Cu.gbl` |
-| `61d62346a48b308f6aca352c14c7b71e89756e859646f4e3ef3b2f48f984d35a` | `gerbers/r30_oled_none_none-B_Mask.gbs` |
-| `9386e7a8c21641e530bf06dc0021a583b48bb807fbf8ee556ab996adb8b5b5f8` | `gerbers/r30_oled_none_none-B_Paste.gbp` |
-| `7f780ed7ddf1dd161d778b8cb9d77d9c5235a1c2dc6000a5c415ea6197b2c2b3` | `gerbers/r30_oled_none_none-B_Silkscreen.gbo` |
-| `155e04e6a806bd5f907a8a9576231e4edf2a1a7b11483123f919d8f843a39252` | `gerbers/r30_oled_none_none-Edge_Cuts.gm1` |
-| `06cc2ce0766016ee5a8c290f4e931c5edc09d6da87e84d8602a614987b059446` | `gerbers/r30_oled_none_none-F_Cu.gtl` |
-| `5a660bd70b7ce7c787e4902fa899a62b0f5e1d6471a793c2388711085f8a0593` | `gerbers/r30_oled_none_none-F_Mask.gts` |
-| `8efd7160652fef3c6673f62d60bceb0658ba20f16bd2fea7804994b1a66b1cbc` | `gerbers/r30_oled_none_none-F_Paste.gtp` |
-| `2c6d08ac508be365ce133cead922b718779ee79470d2213c77b45d975de1fd5d` | `gerbers/r30_oled_none_none-F_Silkscreen.gto` |
-| `bce67c3abc2a670ce316014d28509e50037dde1d8da701b6c02aea738fef0e8e` | `gerbers/r30_oled_none_none-In1_Cu.g1` |
-| `02abf959cf1057b8b31ee8ef1b205bf8878923bc22db545340a403390bdeb407` | `gerbers/r30_oled_none_none-In2_Cu.g2` |
-| `a5e8523c7fb84759062d460832bbe1952fe59374bf29bd4268aa776c5176d45f` | `gerbers/r30_oled_none_none-job.gbrjob` |
+| `0fa451fb71af64ba7576c04fe3eeab819b3bdbc7177f8c57c3be2e119c30e7a8` | `drill/r30_oled_none_none-NPTH-drl_map.gbr` |
+| `f29dcd9d19cac50c130e4d076c3275a36ff6a234f197ffab4fa11c7dcb4f54f7` | `drill/r30_oled_none_none-NPTH.drl` |
+| `0bd2f40a5e1215afb2cb6eebe66f758adbf5b21f6542174e92ea3eeacb08fc36` | `drill/r30_oled_none_none-PTH-drl_map.gbr` |
+| `6fdc215b16b80e472cf04532f390154783381b5f4101845c39718ae4aba4e416` | `drill/r30_oled_none_none-PTH.drl` |
+| `d13171c567500a8fc1734faa03a50564dcbc73a525baef02ab2e8775fad22c9e` | `drill/r30_oled_none_none-drill-report.txt` |
+| `d35f97efaefa4ee165756d7f95f80e0c683cac24b28bf3a7be4b3751f856bbcf` | `gerbers/r30_oled_none_none-B_Cu.gbl` |
+| `3d33f5ea05b472eb76b8a70f8fa5a87f2d9768313372bee8a5dcfebbd14a9cbb` | `gerbers/r30_oled_none_none-B_Mask.gbs` |
+| `980cf4630302bc320928e5f3bb340e85e62e9014f6841a72d4e65ec107e28d99` | `gerbers/r30_oled_none_none-B_Paste.gbp` |
+| `e25e6e993f692b4664de29a140ca89ee38247b2b8d26842872299bf112dbe24d` | `gerbers/r30_oled_none_none-B_Silkscreen.gbo` |
+| `33e1a512aba9347a99bbe0057d8973483402f754568c3ab0ba2dab210ad7bb41` | `gerbers/r30_oled_none_none-Edge_Cuts.gm1` |
+| `6a1b9adb776b629b0ca7e683e1d4b8d41f516517ecf3bf3ca6b5bf82b9b26d8d` | `gerbers/r30_oled_none_none-F_Cu.gtl` |
+| `dcf9b7202e0cce0d0da9a3301c44dfcbef44285e3a2cb0c4d07b3ec5c9a3dad2` | `gerbers/r30_oled_none_none-F_Mask.gts` |
+| `092329c27630cffe02eb0072a0a2b6b2400824fcf267bfa50b20da99525f8a56` | `gerbers/r30_oled_none_none-F_Paste.gtp` |
+| `8ce141c06597a269659acc333352c8ec843598f23dc4ee2ce625149686286307` | `gerbers/r30_oled_none_none-F_Silkscreen.gto` |
+| `f438aebd80162590ce634232b37ed4ee9852cb20f7bf9e2d4e310653fe58d301` | `gerbers/r30_oled_none_none-In1_Cu.g1` |
+| `0db986d7556c79e57b14216041ba12297c49e01bd1d635d8b02e60aded0716f9` | `gerbers/r30_oled_none_none-In2_Cu.g2` |
+| `4168c0334d3b3e6cf607883da9774d70cafa8cd231f05a80046c384d96d3460b` | `gerbers/r30_oled_none_none-job.gbrjob` |

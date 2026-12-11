@@ -16,9 +16,8 @@
 
 #include <string.h>
 
-// Pin assignments must match the PAW3204 driver defaults (no Kconfig override)
-#define PIN_SCLK 4
-#define PIN_SDIO 5
+#define PIN_SCLK CONFIG_POWERFINGER_SENSOR_SCLK_PIN
+#define PIN_SDIO CONFIG_POWERFINGER_SENSOR_SDIO_PIN
 
 // Maximum GPIO read sequence length for a full init+read cycle
 #define SEQ_MAX 256
@@ -68,6 +67,7 @@ static void seed_motion_read(uint8_t motion, int8_t dx, int8_t dy, uint8_t squal
     seq_push_byte((uint8_t)dx);
     seq_push_byte((uint8_t)dy);
     seq_push_byte(squal);
+    if (!motion && !dx && !dy && !squal) seq_push_byte(PAW3204_PRODUCT_ID);
     seq_commit();
 }
 
@@ -224,7 +224,7 @@ void test_paw3204_surface_quality_passthrough(void)
     seed_motion_read(0x00, 0, 0, 0);
 
     sensor_reading_t reading = {0};
-    sensor_read(&reading);
+    TEST_ASSERT_EQUAL(HAL_OK, sensor_read(&reading));
     TEST_ASSERT_EQUAL(0, reading.surface_confidence);
 
     // SQUAL=255 is the highest quality
@@ -235,6 +235,18 @@ void test_paw3204_surface_quality_passthrough(void)
     TEST_ASSERT_EQUAL(255, reading.surface_confidence);
 }
 
+static void test_paw3204_lost_bus_is_not_motion(void)
+{
+    reset();
+    seed_valid_init();
+    TEST_ASSERT_EQUAL(HAL_OK, sensor_init());
+    s_sdio_seq_len = 0;
+    seed_motion_read(0xff, -1, -1, 0xff);
+    sensor_reading_t reading = {0};
+    TEST_ASSERT_EQUAL(HAL_ERR_IO, sensor_read(&reading));
+    TEST_ASSERT_FALSE(reading.motion_detected);
+}
+
 // --- Runner ---
 
 int main(void)
@@ -242,6 +254,7 @@ int main(void)
     UNITY_BEGIN();
 
     printf("PAW3204 sensor tests:\n");
+    RUN_TEST(test_paw3204_lost_bus_is_not_motion);
     RUN_TEST(test_paw3204_init_success);
     RUN_TEST(test_paw3204_init_wrong_product_id);
     RUN_TEST(test_paw3204_init_wrong_variant);

@@ -4,6 +4,8 @@
 **Current disposition.** R30 is an off-body DFM and fit fixture. The exact optical assembly, cell/harness, switch actuation, USB service, RF behavior and quantity-specific cost require physical evidence. Earlier routing notes below describe previous revisions. Use [capture bindings](kicad/CAPTURE-BINDINGS.md) and the [first-board checklist](FIRST-BOARD-CHECKLIST.md) for the current build.
 
 
+**Wiring revision.** The [pin assignments](kicad/INTERFACE-CONTRACT.md) put the dome on GPIO5 and sensor data on GPIO6. The previous GPIO8 dome image and plots are incompatible. The PCB thickness target is 1.0 mm. Confirm the actual stackup with the board house.
+
 ## Status
 
 - Variant ID: `R30-OLED-NONE-NONE`

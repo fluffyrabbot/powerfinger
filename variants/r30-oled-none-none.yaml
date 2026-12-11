@@ -56,7 +56,7 @@ non_claims:
   paw3204_motion_wake_firmware_consumer: false
   imu_haptic_or_premium_gesture_silicon_present: false
 known_limits:
-  - board is still not fabrication-release until KiCad DRC is clean
+  - fabrication requires optical package, fixture and vendor stackup verification
   - CAD fit coupons and stackup rows are unmeasured
   - CHRG_STAT is local hardware status only, not firmware-consumed behavior
   - PAW3204 reset and motion wake are local bring-up pads only

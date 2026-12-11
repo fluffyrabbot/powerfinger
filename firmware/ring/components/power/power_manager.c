@@ -57,7 +57,7 @@ static const char *TAG = "power_mgr";
 #define VBAT_ADC_CHANNEL 0
 #endif
 
-#if defined(CONFIG_POWERFINGER_WAKE_GPIO_MASK) && (CONFIG_POWERFINGER_WAKE_GPIO_MASK > 0)
+#ifdef CONFIG_POWERFINGER_WAKE_GPIO_MASK
 #define WAKE_GPIO_MASK ((uint64_t)CONFIG_POWERFINGER_WAKE_GPIO_MASK)
 #elif defined(CONFIG_POWERFINGER_DOME_PIN)
 #define WAKE_GPIO_MASK (1ULL << CONFIG_POWERFINGER_DOME_PIN)
@@ -97,7 +97,6 @@ static const char *TAG = "power_mgr";
 
 static uint32_t s_last_activity_ms = 0;
 static uint32_t s_last_battery_check_ms = 0;
-static uint32_t s_last_thermal_check_ms = 0;
 static bool s_connected = false;
 static bool s_interaction_active = false;
 static bool s_conn_param_rejected = false;  // active request rejected this link
@@ -215,6 +214,20 @@ static uint8_t battery_percent_from_mv(uint32_t vbat_mv)
                      (BATTERY_FULL_MV - BATTERY_EMPTY_MV));
 }
 
+static hal_status_t read_battery_mv(uint32_t *battery_mv)
+{
+    uint32_t pin_mv;
+    hal_status_t status = hal_adc_read_mv(VBAT_ADC_CHANNEL, &pin_mv);
+    if (status != HAL_OK) return status;
+#ifdef CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL
+    // R30 R7 and R8 are equal. Only VBAT uses this conversion.
+    *battery_mv = pin_mv * 2U;
+#else
+    *battery_mv = pin_mv;
+#endif
+    return HAL_OK;
+}
+
 static void update_battery_cache(uint32_t vbat_mv)
 {
     s_last_vbat_mv = vbat_mv;
@@ -269,7 +282,12 @@ static void charge_set_enabled(bool enable)
 
     // GPIO low = MOSFET on = charging enabled
     // GPIO high = MOSFET off = charging disabled
-    hal_gpio_set(PIN_CHARGE_ENABLE, !enable);
+    if (hal_gpio_set(PIN_CHARGE_ENABLE, !enable) != HAL_OK) {
+#ifdef ESP_PLATFORM
+        ESP_LOGE(TAG, "charge control GPIO write failed");
+#endif
+        return;
+    }
     s_charging_enabled = enable;
 }
 
@@ -287,36 +305,36 @@ static void charge_evaluate(void)
         return;
     }
 
-    // Check thermal lockout with hysteresis
-    if (s_last_cell_temp_c != INT8_MIN) {
-        if (s_last_cell_temp_c >= CHARGE_TEMP_CUTOFF_C ||
-            s_last_cell_temp_c <= CHARGE_TEMP_COLD_CUTOFF_C) {
-            s_charge_thermal_lockout = true;
-        } else if (s_charge_thermal_lockout) {
-            // Only clear lockout when temp is within resume band
-            if (s_last_cell_temp_c <= CHARGE_TEMP_RESUME_C &&
-                s_last_cell_temp_c >= CHARGE_TEMP_COLD_RESUME_C) {
-                s_charge_thermal_lockout = false;
-            }
-        }
+    // Stale or unavailable samples cannot authorize charging.
+    if (s_adc_fail_count || !s_last_vbat_mv || s_last_cell_temp_c == INT8_MIN) {
+        charge_set_enabled(false);
+        return;
+    }
+    if (s_last_cell_temp_c >= CHARGE_TEMP_CUTOFF_C ||
+        s_last_cell_temp_c <= CHARGE_TEMP_COLD_CUTOFF_C) {
+        s_charge_thermal_lockout = true;
+    } else if (s_last_cell_temp_c <= CHARGE_TEMP_RESUME_C &&
+               s_last_cell_temp_c >= CHARGE_TEMP_COLD_RESUME_C) {
+        s_charge_thermal_lockout = false;
     }
 
-    // Check overvoltage
-    bool overvoltage = (s_last_vbat_mv > 0 && s_last_vbat_mv >= CHARGE_OVERVOLTAGE_MV);
+    charge_set_enabled(!s_charge_thermal_lockout && s_last_vbat_mv < CHARGE_OVERVOLTAGE_MV);
+}
 
-    bool should_charge = !s_charge_thermal_lockout && !overvoltage;
-    charge_set_enabled(should_charge);
+static void request_hall_power(bool enabled)
+{
+    hal_status_t status = hall_power_set(enabled);
+    if (status != HAL_OK) {
+#ifdef ESP_PLATFORM
+        ESP_LOGW(TAG, "failed to set Hall power to %d: %d", enabled, status);
+#endif
+    }
 }
 
 static void note_activity(void)
 {
     s_last_activity_ms = hal_timer_get_ms();
-    hal_status_t power_rc = hall_power_set(true);
-#ifdef ESP_PLATFORM
-    if (power_rc != HAL_OK) {
-        ESP_LOGW(TAG, "failed to enable sensor power on activity: %d", power_rc);
-    }
-#endif
+    request_hall_power(true);
 
     if (!s_connected) {
         return;
@@ -334,7 +352,6 @@ hal_status_t power_manager_init(void)
     uint32_t now = hal_timer_get_ms();
     s_last_activity_ms = now;
     s_last_battery_check_ms = now;
-    s_last_thermal_check_ms = now;
     s_connected = false;
     s_interaction_active = false;
     s_conn_param_rejected = false;
@@ -418,12 +435,12 @@ hal_status_t power_manager_init(void)
 
     // Prime the battery cache so the Battery Service is truthful from boot.
     uint32_t vbat_mv = 0;
-    if (hal_adc_read_mv(VBAT_ADC_CHANNEL, &vbat_mv) == HAL_OK) {
-        update_battery_cache(vbat_mv);
-        if (vbat_mv < LOW_VOLTAGE_CUTOFF_MV && !s_vbus_present) {
-            s_low_battery_lockout = true;
-        }
+    if (read_battery_mv(&vbat_mv) != HAL_OK) {
+        s_low_battery_lockout = !s_vbus_present;
+        return HAL_ERR_IO;
     }
+    update_battery_cache(vbat_mv);
+    s_low_battery_lockout = vbat_mv < LOW_VOLTAGE_CUTOFF_MV && !s_vbus_present;
 
     // Prime thermal cache and evaluate initial charge state
 #if HAS_NTC
@@ -438,7 +455,7 @@ hal_status_t power_manager_init(void)
 
     // Register with task watchdog
 #ifdef ESP_PLATFORM
-    esp_task_wdt_add(NULL);  // add current task to WDT
+    if (esp_task_wdt_add(NULL) != ESP_OK) return HAL_ERR_IO;
 #endif
 
 #ifdef ESP_PLATFORM
@@ -556,6 +573,7 @@ power_event_t power_manager_tick(uint32_t now_ms)
 #endif
     }
 
+    bool previous_vbus = s_vbus_present;
     // --- Thermal safety check (fast path when charging) ---
     // When VBUS is present, check temperature every THERMAL_CHECK_INTERVAL_MS.
     // Thermal emergency always takes priority over all other events.
@@ -574,22 +592,15 @@ power_event_t power_manager_tick(uint32_t now_ms)
         s_last_activity_ms = now_ms;
     }
 
-    bool thermal_check_due = false;
-    if (HAS_NTC) {
-        if (s_vbus_present) {
-            // Fast-poll while plugged in
-            thermal_check_due = (now_ms - s_last_thermal_check_ms) >= THERMAL_CHECK_INTERVAL_MS;
-        } else {
-            // Normal interval when on battery
-            thermal_check_due = (now_ms - s_last_thermal_check_ms) >= BATTERY_CHECK_INTERVAL_MS;
-        }
-    }
-
-    if (thermal_check_due) {
+    // Sample both channels on plug/unplug and at the same cadence. Do not
+    // enable a charge gate on a fresh connection using old measurements.
+    uint32_t interval_ms = s_vbus_present ? THERMAL_CHECK_INTERVAL_MS : BATTERY_CHECK_INTERVAL_MS;
+    bool sample_due = previous_vbus != s_vbus_present ||
+                      now_ms - s_last_battery_check_ms >= interval_ms;
 #if HAS_NTC
-        s_last_thermal_check_ms = now_ms;
-
+    if (sample_due) {
         uint32_t ntc_mv = 0;
+        s_last_cell_temp_c = INT8_MIN;
         if (hal_adc_read_mv(NTC_ADC_CHANNEL, &ntc_mv) == HAL_OK) {
             s_last_cell_temp_c = ntc_adc_to_temp_c(ntc_mv);
 
@@ -603,10 +614,8 @@ power_event_t power_manager_tick(uint32_t now_ms)
                 return POWER_EVT_THERMAL_SHUTDOWN;
             }
         }
-#endif
-        // Re-evaluate charge state after thermal reading
-        charge_evaluate();
     }
+#endif
 
     // Resolve the latest policy before retrying, but complete safety checks
     // before any retry submission or idle event is emitted.
@@ -619,11 +628,11 @@ power_event_t power_manager_tick(uint32_t now_ms)
     }
 
     // --- Battery voltage check ---
-    if ((now_ms - s_last_battery_check_ms) >= BATTERY_CHECK_INTERVAL_MS) {
+    if (sample_due) {
         s_last_battery_check_ms = now_ms;
 
         uint32_t vbat_mv = 0;
-        if (hal_adc_read_mv(VBAT_ADC_CHANNEL, &vbat_mv) == HAL_OK) {
+        if (read_battery_mv(&vbat_mv) == HAL_OK) {
             s_adc_fail_count = 0;
             update_battery_cache(vbat_mv);
 
@@ -645,14 +654,14 @@ power_event_t power_manager_tick(uint32_t now_ms)
                 return POWER_EVT_LOW_BATTERY;
             }
         } else {
+            charge_set_enabled(false);
+            s_adc_fail_count++;
             // ADC read failure — safety check skipped this cycle.
             // After ADC_FAIL_THRESHOLD consecutive failures, force shutdown
             // rather than running indefinitely without LiPo protection.
 #ifdef ESP_PLATFORM
             ESP_LOGW(TAG, "VBAT ADC read failed (%d/%d consecutive)",
-                     ++s_adc_fail_count, ADC_FAIL_THRESHOLD);
-#else
-            s_adc_fail_count++;
+                     s_adc_fail_count, ADC_FAIL_THRESHOLD);
 #endif
             if (s_adc_fail_count >= ADC_FAIL_THRESHOLD) {
                 s_low_battery_lockout = !s_vbus_present;
@@ -663,8 +672,6 @@ power_event_t power_manager_tick(uint32_t now_ms)
                 return POWER_EVT_LOW_BATTERY;
             }
         }
-
-        // Re-evaluate charge state after VBAT reading
         charge_evaluate();
     }
 
@@ -684,8 +691,7 @@ power_event_t power_manager_tick(uint32_t now_ms)
     }
 
     // --- Sleep timeout check (idle only) ---
-    if (s_connected &&
-        !s_interaction_active &&
+    if (s_connected && !s_interaction_active &&
         (now_ms - s_last_activity_ms) >= SLEEP_TIMEOUT_MS) {
 
         // Suppress sleep timeout while USB is plugged in.
@@ -697,12 +703,7 @@ power_event_t power_manager_tick(uint32_t now_ms)
             return POWER_EVT_NONE;
         }
 
-        hal_status_t power_rc = hall_power_set(false);
-#ifdef ESP_PLATFORM
-        if (power_rc != HAL_OK) {
-            ESP_LOGW(TAG, "failed to gate sensor power on sleep timeout: %d", power_rc);
-        }
-#endif
+        request_hall_power(false);
         return POWER_EVT_SLEEP_TIMEOUT;
     }
 
@@ -758,19 +759,13 @@ void power_manager_enter_sleep(bool deep)
     charge_set_enabled(false);
 
     // Power gate Hall sensors
-    hal_status_t power_rc = hall_power_set(false);
-#ifdef ESP_PLATFORM
-    if (power_rc != HAL_OK) {
-        ESP_LOGW(TAG, "failed to gate sensor power before sleep: %d", power_rc);
-    }
-#endif
+    request_hall_power(false);
 
     if (deep) {
 #ifdef ESP_PLATFORM
         ESP_LOGI(TAG, "entering deep sleep");
 #endif
-        // Configure wake sources. Both must be attempted; we track whether at
-        // least one succeeded to prevent entering an unwakeable deep sleep.
+        // Select one wake policy, with timer recovery if it cannot be armed.
         bool has_wake_source = false;
         bool low_battery_vbus_only = s_low_battery_lockout;
 
@@ -833,11 +828,6 @@ void power_manager_enter_sleep(bool deep)
     } else {
         hal_sleep_enter(HAL_SLEEP_LIGHT);
         // Returns after wake — restore Hall sensor power for motion detection
-        power_rc = hall_power_set(true);
-#ifdef ESP_PLATFORM
-        if (power_rc != HAL_OK) {
-            ESP_LOGW(TAG, "failed to restore sensor power after light sleep: %d", power_rc);
-        }
-#endif
+        request_hall_power(true);
     }
 }

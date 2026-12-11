@@ -46,8 +46,8 @@ hal_status_t hal_adc_init(uint8_t channel)
         };
         ret = adc_cali_create_scheme_curve_fitting(&cali_cfg, &s_cali_handle);
         if (ret != ESP_OK) {
-            ESP_LOGW(TAG, "ADC calibration not available, raw values will be used");
-            s_cali_handle = NULL;
+            ESP_LOGE(TAG, "ADC calibration failed: %s", esp_err_to_name(ret));
+            return HAL_ERR_IO;
         }
     }
 
@@ -62,17 +62,13 @@ hal_status_t hal_adc_read_mv(uint8_t channel, uint32_t *out_mv)
     esp_err_t ret = adc_oneshot_read(s_adc_handle, (adc_channel_t)channel, &raw);
     if (ret != ESP_OK) return HAL_ERR_IO;
 
-    if (s_cali_handle) {
-        int voltage = 0;
-        ret = adc_cali_raw_to_voltage(s_cali_handle, raw, &voltage);
-        if (ret == ESP_OK) {
-            *out_mv = (uint32_t)voltage;
-            return HAL_OK;
-        }
+    int voltage = 0;
+    if (!s_cali_handle ||
+        adc_cali_raw_to_voltage(s_cali_handle, raw, &voltage) != ESP_OK ||
+        voltage < 0) {
+        return HAL_ERR_IO;
     }
-
-    // Fallback: approximate mV from raw (12-bit, ~0-3300mV at 12dB atten)
-    *out_mv = (uint32_t)((raw * 3300) / 4095);
+    *out_mv = (uint32_t)voltage;
     return HAL_OK;
 }
 

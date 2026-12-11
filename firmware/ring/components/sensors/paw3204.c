@@ -15,221 +15,174 @@
 static const char *TAG = "paw3204";
 #define LOG_I(...) ESP_LOGI(TAG, __VA_ARGS__)
 #define LOG_E(...) ESP_LOGE(TAG, __VA_ARGS__)
-#define LOG_W(...) ESP_LOGW(TAG, __VA_ARGS__)
 // Use ROM delay for sub-millisecond timing
 #include "rom/ets_sys.h"
 #define delay_us(us) ets_delay_us(us)
 #else
 #define LOG_I(...) (void)0
 #define LOG_E(...) (void)0
-#define LOG_W(...) (void)0
 #define delay_us(us) (void)0
 #endif
 
-#ifdef CONFIG_POWERFINGER_SENSOR_SCLK_PIN
 #define PIN_SCLK ((hal_pin_t)CONFIG_POWERFINGER_SENSOR_SCLK_PIN)
 #define PIN_SDIO ((hal_pin_t)CONFIG_POWERFINGER_SENSOR_SDIO_PIN)
-#else
-#define PIN_SCLK 4
-#define PIN_SDIO 5
-#endif
 
-// --- Bit-bang serial protocol ---
-//
-// GPIO direction is cached to avoid calling hal_gpio_init (which does a
-// full gpio_config register write) on every single bit. Direction changes
-// only happen at the boundary between address and data phases.
+#define RESYNC_CLOCKS 20
+#define RESYNC_SETTLE_US 10
+#define WAKE_SETTLE_MS 10
 
-static bool s_sdio_is_output = false;
+static bool s_identified;
+static bool s_output;
 
-// Switch SDIO to output mode (only reconfigures if not already output)
-static void sdio_set_output(void)
+// Change direction only at phase boundaries. Never clock a register read
+// past a failed turnaround, when the host may still be driving the line.
+static bool set_output(bool output)
 {
-    if (!s_sdio_is_output) {
-        hal_gpio_init(PIN_SDIO, HAL_GPIO_OUTPUT);
-        s_sdio_is_output = true;
+    if (output == s_output) return true;
+    if (hal_gpio_init(PIN_SDIO, output ? HAL_GPIO_OUTPUT : HAL_GPIO_INPUT_PULLUP) != HAL_OK) {
+        return false;
     }
+    s_output = output;
+    return true;
 }
 
-// Switch SDIO to input mode (only reconfigures if not already input)
-static void sdio_set_input(void)
+static bool clock_bit(uint8_t *input)
 {
-    if (s_sdio_is_output) {
-        hal_gpio_init(PIN_SDIO, HAL_GPIO_INPUT_PULLUP);
-        s_sdio_is_output = false;
-    }
-}
-
-// Clock one bit out (MSB first). SDIO must already be set.
-static void clock_pulse(void)
-{
-    hal_gpio_set(PIN_SCLK, true);
+    if (hal_gpio_set(PIN_SCLK, true) != HAL_OK) return false;
     delay_us(PAW3204_T_SCLK_HIGH_US);
-    hal_gpio_set(PIN_SCLK, false);
+    if (input) *input = (uint8_t)((*input << 1) | hal_gpio_get(PIN_SDIO));
+    if (hal_gpio_set(PIN_SCLK, false) != HAL_OK) return false;
     delay_us(PAW3204_T_SCLK_LOW_US);
+    return true;
 }
 
-// Write one byte to the sensor (MSB first)
-static void write_byte(uint8_t data)
+static bool synchronize(void)
 {
-    sdio_set_output();
-    for (int i = 7; i >= 0; i--) {
-        hal_gpio_set(PIN_SDIO, (data >> i) & 0x01);
+    if (!set_output(true) || hal_gpio_set(PIN_SDIO, true) != HAL_OK) return false;
+    for (unsigned i = 0; i < RESYNC_CLOCKS; ++i) {
+        if (!clock_bit(NULL)) return false;
+    }
+    return true;
+}
+
+static bool write_byte(uint8_t data)
+{
+    if (!set_output(true)) return false;
+    for (uint8_t mask = 0x80; mask; mask >>= 1) {
+        if (hal_gpio_set(PIN_SDIO, (data & mask) != 0) != HAL_OK) return false;
         delay_us(PAW3204_T_SDIO_SETUP_US);
-        clock_pulse();
+        if (!clock_bit(NULL)) return false;
     }
+    return true;
 }
 
-// Read one byte from the sensor (MSB first)
-static uint8_t read_byte(void)
+static bool read_register(uint8_t address, uint8_t *value)
 {
-    uint8_t data = 0;
-    sdio_set_input();
-
-    for (int i = 7; i >= 0; i--) {
-        hal_gpio_set(PIN_SCLK, true);
-        delay_us(PAW3204_T_SCLK_HIGH_US);
-        if (hal_gpio_get(PIN_SDIO)) {
-            data |= (1 << i);
-        }
-        hal_gpio_set(PIN_SCLK, false);
-        delay_us(PAW3204_T_SCLK_LOW_US);
-    }
-
-    return data;
-}
-
-// Read a register
-static uint8_t reg_read(uint8_t addr)
-{
-    // Address phase: bit 7 = 0 for read
-    write_byte(addr & 0x7F);
+    if (!write_byte(address & 0x7f) || !set_output(false)) return false;
     delay_us(PAW3204_T_READ_DELAY_US);
-
-    // Data phase: sensor drives SDIO
-    uint8_t value = read_byte();
+    uint8_t byte = 0;
+    for (unsigned i = 0; i < 8; ++i) {
+        if (!clock_bit(&byte)) return false;
+    }
     delay_us(PAW3204_T_RESYNC_US);
-
-    return value;
+    *value = byte;
+    return true;
 }
 
-// Write a register
-static void reg_write(uint8_t addr, uint8_t value)
+static bool write_register(uint8_t address, uint8_t value)
 {
-    // Address phase: bit 7 = 1 for write
-    write_byte(addr | 0x80);
+    if (!write_byte(address | 0x80)) return false;
     delay_us(PAW3204_T_WRITE_DELAY_US);
-
-    // Data phase
-    write_byte(value);
+    if (!write_byte(value)) return false;
     delay_us(PAW3204_T_RESYNC_US);
+    return true;
 }
 
-static void set_configuration(uint8_t value)
+static bool set_configuration(uint8_t value)
 {
-    reg_write(PAW3204_REG_WRITE_PROTECT, PAW3204_WRITE_PROTECT_UNLOCK);
-    reg_write(PAW3204_REG_CONFIG, value);
-    reg_write(PAW3204_REG_WRITE_PROTECT, PAW3204_WRITE_PROTECT_LOCK);
+    if (!write_register(PAW3204_REG_WRITE_PROTECT, PAW3204_WRITE_PROTECT_UNLOCK)) return false;
+    bool written = write_register(PAW3204_REG_CONFIG, value);
+    // Attempt to restore protection even if the configuration write failed.
+    bool locked = write_register(PAW3204_REG_WRITE_PROTECT, PAW3204_WRITE_PROTECT_LOCK);
+    return written && locked;
 }
 
-// --- Sensor interface implementation ---
+static bool product_matches(void)
+{
+    uint8_t id;
+    return read_register(PAW3204_REG_PRODUCT_ID, &id) && id == PAW3204_PRODUCT_ID;
+}
+
+// Reading both deltas clears the motion registers, including after wake.
+static bool read_motion(uint8_t *motion, uint8_t *dx, uint8_t *dy)
+{
+    return read_register(PAW3204_REG_MOTION, motion) &&
+           read_register(PAW3204_REG_DELTA_X, dx) &&
+           read_register(PAW3204_REG_DELTA_Y, dy);
+}
+
+static hal_status_t discard_motion(void)
+{
+    uint8_t motion, dx, dy;
+    return read_motion(&motion, &dx, &dy) ? HAL_OK : HAL_ERR_IO;
+}
 
 hal_status_t sensor_init(void)
 {
-    // Initialize GPIO pins
-    hal_gpio_init(PIN_SCLK, HAL_GPIO_OUTPUT);
-    hal_gpio_set(PIN_SCLK, false);  // SCLK idle low
-    hal_gpio_init(PIN_SDIO, HAL_GPIO_OUTPUT);
+    s_identified = false;
+    s_output = false;
+    if (hal_gpio_init(PIN_SCLK, HAL_GPIO_OUTPUT) != HAL_OK ||
+        hal_gpio_set(PIN_SCLK, false) != HAL_OK || !set_output(true)) return HAL_ERR_IO;
 
-    // Wait for sensor power-up
     hal_timer_delay_ms(PAW3204_T_POWERUP_MS);
+    if (!synchronize()) return HAL_ERR_IO;
+    delay_us(RESYNC_SETTLE_US);
 
-    // Perform a re-sync: toggle SCLK with SDIO high
-    sdio_set_output();
-    hal_gpio_set(PIN_SDIO, true);
-    for (int i = 0; i < 20; i++) {
-        clock_pulse();
-    }
-    delay_us(10);
-
-    // Verify product ID
-    uint8_t pid = reg_read(PAW3204_REG_PRODUCT_ID);
-    if (pid != PAW3204_PRODUCT_ID) {
-        LOG_E("unexpected product ID: 0x%02X (expected 0x%02X)", pid, PAW3204_PRODUCT_ID);
+    uint8_t revision;
+    if (!product_matches() || !read_register(PAW3204_REG_PRODUCT_ID2, &revision) ||
+        (revision & PAW3204_PRODUCT_ID2_MASK) != PAW3204_PRODUCT_ID2_TJ3L) {
+        LOG_E("PAW3204 TJ3L identification failed");
         return HAL_ERR_IO;
     }
-    LOG_I("PAW3204 detected (product ID: 0x%02X)", pid);
-
-    uint8_t id2 = reg_read(PAW3204_REG_PRODUCT_ID2);
-    if ((id2 & PAW3204_PRODUCT_ID2_MASK) != PAW3204_PRODUCT_ID2_TJ3L) {
-        LOG_E("unexpected PAW3204 variant ID: 0x%02X", id2);
-        return HAL_ERR_IO;
-    }
+    s_identified = true;
     // The R30 sensor supply stays on through an MCU deep-sleep reset.
-    set_configuration(PAW3204_CONFIG_DEFAULT);
-
-    // Read and discard any stale delta values
-    reg_read(PAW3204_REG_MOTION);
-    reg_read(PAW3204_REG_DELTA_X);
-    reg_read(PAW3204_REG_DELTA_Y);
-
-    LOG_I("PAW3204 initialized with TJ3L reset configuration (1000 CPI nominal)");
-    return HAL_OK;
+    if (!set_configuration(PAW3204_CONFIG_DEFAULT)) return HAL_ERR_IO;
+    LOG_I("PAW3204 TJ3L detected");
+    return discard_motion();
 }
 
 hal_status_t sensor_read(sensor_reading_t *out)
 {
     if (!out) return HAL_ERR_INVALID_ARG;
+    uint8_t motion, dx, dy, quality;
+    if (!s_identified || !read_motion(&motion, &dx, &dy) ||
+        !read_register(PAW3204_REG_IMAGE_QUALITY, &quality)) return HAL_ERR_IO;
 
-    // Read motion register first (bit 7 = motion flag)
-    uint8_t motion = reg_read(PAW3204_REG_MOTION);
+    // Disconnected SDIO can look like continuous movement of -1 on both axes.
+    bool all_high = (motion & dx & dy & quality) == 0xff;
+    bool all_low = (motion | dx | dy | quality) == 0;
+    if ((all_high || all_low) && !product_matches()) return HAL_ERR_IO;
 
-    // Read deltas (must read both even if no motion, to clear registers)
-    int8_t dx = (int8_t)reg_read(PAW3204_REG_DELTA_X);
-    int8_t dy = (int8_t)reg_read(PAW3204_REG_DELTA_Y);
-
-    // Read surface quality
-    uint8_t squal = reg_read(PAW3204_REG_IMAGE_QUALITY);
-
-    out->dx = dx;
-    out->dy = dy;
-    out->surface_confidence = squal;
-    out->motion_detected = (motion & 0x80) != 0;
-
+    *out = (sensor_reading_t) {
+        .dx = (int8_t)dx,
+        .dy = (int8_t)dy,
+        .surface_confidence = quality,
+        .motion_detected = (motion & 0x80) != 0,
+    };
     return HAL_OK;
 }
 
 hal_status_t sensor_power_down(void)
 {
-    set_configuration(PAW3204_CONFIG_DEFAULT | PAW3204_CONFIG_POWER_DOWN);
-    return HAL_OK;
+    if (!s_identified) return HAL_ERR_NOT_FOUND;
+    return set_configuration(PAW3204_CONFIG_DEFAULT | PAW3204_CONFIG_POWER_DOWN)
+        ? HAL_OK : HAL_ERR_IO;
 }
 
 hal_status_t sensor_wake(void)
 {
-    // Drive SDIO high during resync clocks (matches sensor_init pattern).
-    // Without this, SDIO may be left as input from a prior reg_read,
-    // and the resync pulses would run with SDIO floating.
-    sdio_set_output();
-    hal_gpio_set(PIN_SDIO, true);
-    for (int i = 0; i < 20; i++) {
-        clock_pulse();
-    }
-    hal_timer_delay_ms(10);
-
-    set_configuration(PAW3204_CONFIG_DEFAULT);
-
-    // Verify sensor responds
-    uint8_t pid = reg_read(PAW3204_REG_PRODUCT_ID);
-    if (pid != PAW3204_PRODUCT_ID) {
-        LOG_W("sensor wake failed, product ID: 0x%02X", pid);
-        return HAL_ERR_IO;
-    }
-
-    // Drain stale deltas
-    reg_read(PAW3204_REG_MOTION);
-    reg_read(PAW3204_REG_DELTA_X);
-    reg_read(PAW3204_REG_DELTA_Y);
-
-    return HAL_OK;
+    if (!s_identified || !synchronize()) return HAL_ERR_IO;
+    hal_timer_delay_ms(WAKE_SETTLE_MS);
+    if (!set_configuration(PAW3204_CONFIG_DEFAULT) || !product_matches()) return HAL_ERR_IO;
+    return discard_motion();
 }

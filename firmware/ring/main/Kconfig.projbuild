@@ -46,12 +46,12 @@ menu "PowerFinger Configuration"
 
     config POWERFINGER_SENSOR_SDIO_PIN
         int "Sensor SDIO / MOSI GPIO pin"
-        default 5
+        default 6
         depends on SENSOR_PAW3204 || SENSOR_PMW3360
 
     config POWERFINGER_SENSOR_NCS_PIN
         int "Sensor chip select GPIO pin"
-        default 6
+        default 10
         depends on SENSOR_PAW3204 || SENSOR_PMW3360
 
     config POWERFINGER_SENSOR_MISO_PIN
@@ -106,12 +106,18 @@ menu "PowerFinger Configuration"
 
     config POWERFINGER_DOME_PIN
         int "Snap dome GPIO pin"
-        default 8
+        default 5
         depends on CLICK_SNAP_DOME
 
     config POWERFINGER_VBAT_ADC_CHANNEL
         int "VBAT ADC channel number"
         default 0
+
+    config POWERFINGER_VBAT_DIVIDER_EQUAL
+        bool "Equal-resistor battery sense divider"
+        default n
+        help
+            Double the calibrated ADC pin voltage for a 1:1 resistor pair.
 
     config POWERFINGER_NTC_ADC_CHANNEL
         int "NTC ADC channel number (-1 if not populated)"
@@ -146,12 +152,11 @@ menu "PowerFinger Configuration"
 
     config POWERFINGER_WAKE_GPIO_MASK
         int "Deep sleep wake GPIO bitmask"
-        default 256 if CLICK_SNAP_DOME
+        default 32 if CLICK_SNAP_DOME
         default 0
         help
             Bitmask of GPIOs enabled as deep sleep wake sources.
-            Bits correspond to GPIO numbers (for example GPIO8 = 0x100).
-            PowerPen will override this with a three-GPIO mask.
+            Use only RTC GPIOs. Zero selects timer recovery.
 
     config POWERFINGER_DEVICE_NAME
         string "BLE device name"
@@ -165,7 +170,6 @@ menu "PowerFinger Configuration"
         default 45000
         help
             Duration of no activity before entering deep sleep from
-            CONNECTED_IDLE. Desktop puck uses 60000 to survive typing
-            pauses without sleeping.
+            CONNECTED_IDLE. Protective shutdown is independent of this timeout.
 
 endmenu

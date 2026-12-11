@@ -1,5 +1,10 @@
 # PowerPen Specification — WSTD-BALL-NONE-NONE (Core PowerPen)
 
+**Wake limitation.** The [ESP32-C3 deep-sleep GPIO range](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/sleep_modes.html)
+excludes GPIO8. The current build supports barrel and tip wake on GPIO4 and
+GPIO5. Treat DRV5032 motion wake below as a design proposal that needs a
+different electrical assignment. Its debounce tests exercise software only.
+
 This is the build specification for the core PowerPen prototype: a pen-shaped BLE
 HID mouse with a ball+Hall sensor at the tip. It is the pen equivalent of the
 ring's P0 optical prototype — the simplest variant that proves the form factor.
@@ -115,7 +120,7 @@ LDO 3.3V (always on) ──┬── VDD (DRV5032 pin 1)
                         │
                         ├── 100nF bypass cap ── GND
                         │
-                        └── OUT (DRV5032 pin 3) ── GPIO8 (wake-capable, internal pull-up)
+                        └── OUT (DRV5032 pin 3) ── GPIO8 (input only, no deep-sleep wake)
                                                      │
                         GND (DRV5032 pin 2) ── GND   └── ESP32-C3 deep sleep wake source
 ```
@@ -166,11 +171,10 @@ DRV5032 is a convenience for motion wake, not a safety-critical component.
 Document in user-facing material that if the pen stops waking on ball roll,
 click-to-wake is the fallback.
 
-**Firmware integration:** Configure all three wake GPIOs (GPIO4, GPIO5, GPIO8)
-via `esp_deep_sleep_enable_gpio_wakeup()` bitmask. The current pen target does
-this through `CONFIG_POWERFINGER_WAKE_GPIO_MASK`, then applies a pen-local
-`pen_wake` component that tracks spurious DRV5032 wakes in retained state and
-removes GPIO8 from the runtime wake mask after 3 false wakes in 30 seconds.
+**Firmware integration.** The pen policy requests GPIO4, GPIO5 and GPIO8.
+The shared sleep driver filters this mask through ESP-IDF before arming
+wake. Only GPIO4 and GPIO5 remain. The pen policy's retained spurious wake
+counter cannot establish hardware support for GPIO8.
 On wake, the power manager gates on the 4x DRV5053 array via the MOSFET and the
 ball+Hall driver applies `BALL_HALL_POWER_ON_MS` (current implementation: 2ms)
 before capturing baselines, which is the effective `HALL_STABILIZATION_MS`
@@ -208,7 +212,7 @@ logic as ring Phase 2.
 | GPIO5 | Tip dome (Snaptron SQ) | Internal pull-up, active-low, wake-capable |
 | GPIO6 | Hall VCC gate (MOSFET) | Active-low for P-ch MOSFET |
 | GPIO7 | VBAT ADC | Battery voltage monitor via divider |
-| GPIO8 | DRV5032 wake sensor output | Internal pull-up, active-low, wake-capable |
+| GPIO8 | DRV5032 output | Active-low input, unavailable during deep sleep |
 | GPIO10 | USB D- | USB-C (charging + serial) |
 | GPIO18 | SDA (I2C, future IMU) | Reserved for Phase 7 IMU hybrid |
 | GPIO19 | SCL (I2C, future IMU) | Reserved for Phase 7 IMU hybrid |
@@ -313,7 +317,7 @@ centralized; the pen adds only the DRV5032 debounce component locally.
 | Click mapping | Barrel = left, tip = right | Barrel bypasses dead zone; tip uses dead zone |
 | Hall sensitivity | `10` (1.0x) | `CONFIG_POWERFINGER_HALL_SENSITIVITY` |
 | Hall settle delay | `BALL_HALL_POWER_ON_MS = 2ms` | Applied inside the ball+Hall driver after rail enable |
-| Wake GPIO mask | `0x130` | GPIO4 + GPIO5 + GPIO8 |
+| Wake GPIO mask | `0x130` | Requested mask. The ESP32-C3 arms only GPIO4 and GPIO5 (`0x30`). |
 | Wake validation | `200ms` | `CONFIG_POWERFINGER_WAKE_VALIDATION_MS` |
 | Spurious wake policy | `3 wakes / 30s` | Disables GPIO8 only; barrel + tip remain wake-capable |
 | Sleep timeout | `45,000ms` | Current pen bring-up default |
@@ -372,7 +376,7 @@ lifecycle actions only (`start_advertising`, `stop_advertising`,
 
 **Wake sources for deep sleep (all three are GPIO interrupt sources):**
 - Barrel switch (GPIO4) — user picks up pen and clicks
-- DRV5032 wake sensor (GPIO8) — user rolls pen on surface, magnet triggers
+- Proposed DRV5032 wake sensor (requires rerouting from GPIO8) — user rolls pen on surface, magnet triggers
   digital Hall switch (subject to spurious wake debounce — see wake sensor
   section)
 - Tip dome (GPIO5) — user presses pen tip into surface

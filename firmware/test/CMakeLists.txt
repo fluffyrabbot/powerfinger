@@ -78,6 +78,7 @@ powerfinger_host_target(ring_diagnostics)
 add_library(app_controller STATIC
     ../ring/components/app_controller/app_controller.c
 )
+target_include_directories(app_controller PRIVATE ../ring/components/sensors/include)
 target_include_directories(app_controller PUBLIC
     ../ring/components/app_controller/include
     ../ring/components/ble_hid/include
@@ -106,9 +107,10 @@ add_library(power_manager STATIC
     ../ring/components/ble_hid/ble_gap_handler.c
 )
 target_compile_definitions(power_manager PUBLIC
-    CONFIG_POWERFINGER_WAKE_GPIO_MASK=0x100
+    CONFIG_POWERFINGER_WAKE_GPIO_MASK=0x20
     CONFIG_POWERFINGER_HALL_POWER_PIN=9
     CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=0
+    CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL=1
     CONFIG_POWERFINGER_NTC_ADC_CHANNEL=1
     CONFIG_POWERFINGER_CHARGE_ENABLE_PIN=10
     CONFIG_POWERFINGER_VBUS_DETECT_PIN=3
@@ -357,6 +359,10 @@ set_tests_properties(test_pmw3360 PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIM
 add_executable(test_paw3204
     test_paw3204.c
     ../ring/components/sensors/paw3204.c
+)
+target_compile_definitions(test_paw3204 PRIVATE
+    CONFIG_POWERFINGER_SENSOR_SCLK_PIN=4
+    CONFIG_POWERFINGER_SENSOR_SDIO_PIN=6
 )
 target_include_directories(test_paw3204 PRIVATE
     ../ring/components/sensors/include

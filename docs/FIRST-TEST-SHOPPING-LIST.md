@@ -79,7 +79,7 @@ the existing ring and hub coupon ledgers.
 
 1. **Create a reviewed bench pin profile and wiring sheet.** The C3 DevKitM-1
    [uses GPIO8 for its RGB LED](https://documentation.espressif.com/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/index.html),
-   while the custom R30 profile uses that pin for the dome. Supply/battery/NTC
+   while the revised R30 leaves it open and uses GPIO5 for the dome and GPIO6 for sensor data. Supply/battery/NTC
    sense inputs also need deliberate bench treatment. Do not flash the custom
    R30 profile unchanged onto the dev board with floating sense inputs. A
    SENSOR_NONE/simulated-input harness can exercise protocol behavior while

@@ -215,7 +215,7 @@ class SelfTestFixtures
         "generated sdkconfig profile drift",
         lambda do |root|
           mutate_text(root, ContractCheck::SDKCONFIG_REL) do |text|
-            text.sub("CONFIG_POWERFINGER_DOME_PIN=8", "CONFIG_POWERFINGER_DOME_PIN=9")
+            text.sub("CONFIG_POWERFINGER_DOME_PIN=5", "CONFIG_POWERFINGER_DOME_PIN=9")
           end
         end,
       ),

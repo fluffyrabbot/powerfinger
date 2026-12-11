@@ -1,44 +1,35 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE Interface Contract
 
-This file is the first-pass electrical contract between the active optical ring
-hardware capture and the ring firmware defaults.
+## Board identification
 
-It exists to stop two kinds of drift:
+Use the [ESP32-C3-MINI-1 pin table](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf)
+to check continuity before applying power. On the current board, SW1 pin 1
+connects to U1 pad 19 (GPIO5), U2 pin 3 connects to U1 pad 20 (GPIO6), and U1
+pad 22 (GPIO8) is unconnected. **Do not mix this image with the previous GPIO8
+dome / GPIO5 data wiring.** An old board needs its matching design and firmware.
 
-- KiCad capture inventing a pin plan that the firmware never names
-- firmware host tests quietly assuming safety-path pins that collide with the
-  active optical sensor lane
+The [ESP32-C3 deep-sleep GPIOs](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/sleep_modes.html)
+are GPIO0 through GPIO5. Moving sensor data frees GPIO5 for the active-low dome
+without using a boot strap. GPIO4 remains the clock. GPIO10 and GPIO7 are
+unconnected reserves for a separate PMW3360 design.
 
-## Contract Rules
-
-- Preserve the current optical-sensor shared path from
-  [docs/DUAL-FOOTPRINT.md](../../../docs/DUAL-FOOTPRINT.md):
-  `GPIO4` = clock, `GPIO5` = shared PAW3204 SDIO / PMW3360 MOSI,
-  `GPIO6` = PMW3360 `NCS`, `GPIO7` = PMW3360 `MISO`.
-- Keep charge-safety nets off new strapping-pin dependencies where possible.
-  Espressif documents `GPIO2`, `GPIO8`, and `GPIO9` as strapping pins on
-  ESP32-C3, so the VBUS-detect choice avoids them.
-- Keep the pre-hardware dev-board lane honest: firmware Kconfig defaults for
-  the NTC and VBUS detect stay disabled (`-1`) until the real ring hardware
-  populates them. This P0 does not allocate an MCU charge-enable gate.
-
-## First-Pass Pin Plan
+## R30 pin assignments
 
 | Function | ESP32-C3 resource | Firmware symbol | Status | Notes |
 |----------|-------------------|-----------------|--------|-------|
 | VBAT sense | `ADC1_CH0` / `GPIO0` | `CONFIG_POWERFINGER_VBAT_ADC_CHANNEL` | Active default | Existing battery monitor path |
-| Cell NTC sense | `ADC1_CH1` / `GPIO1` | `CONFIG_POWERFINGER_NTC_ADC_CHANNEL` | Recommended first board | Matches the published battery-safety requirement without colliding with the optical lane |
+| Board NTC sense | `ADC1_CH1` / `GPIO1` | `CONFIG_POWERFINGER_NTC_ADC_CHANNEL` | Recommended first board | Measures pod temperature only. The fixture needs a separate cell probe. |
 | USB VBUS detect | `GPIO3` | `CONFIG_POWERFINGER_VBUS_DETECT_PIN` | Recommended first board | U5 rail-referenced output, GPIO internal pulls disabled |
 | Charger status | none allocated | none | Fixture hardware test only | `CHRG_STAT` is exposed on a local pad without an onboard pull-up; a test fixture must provide a pull-up if status is measured |
 | Sensor clock | `GPIO4` | `CONFIG_POWERFINGER_SENSOR_SCLK_PIN` | Active default | Shared PAW3204 / PMW3360 clock path |
-| Sensor data out | `GPIO5` | `CONFIG_POWERFINGER_SENSOR_SDIO_PIN` | Active default | PAW3204 bidirectional SDIO, PMW3360 MOSI |
-| Sensor chip select | `GPIO6` | `CONFIG_POWERFINGER_SENSOR_NCS_PIN` | Active default | PMW3360-only; leave unconnected on PAW3204 capture |
+| Sensor data | `GPIO6` | `CONFIG_POWERFINGER_SENSOR_SDIO_PIN` | Active default | PAW3204 bidirectional SDIO, PMW3360 MOSI |
+| Sensor chip select | `GPIO10` | `CONFIG_POWERFINGER_SENSOR_NCS_PIN` | Active default | PMW3360-only; leave unconnected on PAW3204 capture |
 | Sensor data in | `GPIO7` | `CONFIG_POWERFINGER_SENSOR_MISO_PIN` | Active default | PMW3360-only; leave unconnected on PAW3204 capture |
 | PAW3204 reset / power-down | none allocated | none | Local hardware test only | `SENSOR_NRESET` stays on a pad for bring-up; the first optical board does not spend an MCU GPIO on reset |
 | PAW3204 motion wake | none allocated | none | Local hardware test only | `SENSOR_MOTION_N` stays on a pad for scope/logic-analyzer checks; the first optical board wakes from the dome only |
-| Primary click | `GPIO8` | `CONFIG_POWERFINGER_DOME_PIN` | Active default | Existing wake-capable dome path |
-| Ball-variant Hall gate | `GPIO9` | `CONFIG_POWERFINGER_HALL_POWER_PIN` | Cross-variant reserve | Not used on the optical capture, retained for ring-family consistency |
+| Primary click | `GPIO5` | `CONFIG_POWERFINGER_DOME_PIN` | Active default | Low-level deep-sleep wake, mask 32 |
+| Ball-variant Hall gate | Disabled | `CONFIG_POWERFINGER_HALL_POWER_PIN` | Absent | Keep disabled on this optical board |
 | Charge service enable | none | none | Fixture hardware only | Fixture VBUS presence feeds TP4054 `VCC` through the non-BOM `Q1` service jumper; ESP32-C3 `GPIO10` is no-connect in this P0 |
 | Native USB D- | `GPIO18` | Reserved | Recommended first board | Service/debug path if the ring keeps onboard USB data |
 | Native USB D+ | `GPIO19` | Reserved | Recommended first board | Pair with `GPIO18` for native USB service/debug |
@@ -56,8 +47,6 @@ It exists to stop two kinds of drift:
   before the optical stack, click stability, and charge-safety path are proven.
   Keep both nets as local pads so bring-up can still force reset/power-down and
   observe motion without making either signal part of the production contract.
-- If a later board revision moves the dome off `GPIO8`, update both this file
-  and the firmware Kconfig defaults in the same commit.
 - The first real board should either keep the native USB pair (`GPIO18`/`GPIO19`)
   reachable or explicitly document the replacement service path in the variant
   manifest and assembly/disassembly docs.
@@ -67,10 +56,12 @@ It exists to stop two kinds of drift:
 - Host-side power-manager tests keep generic charge-enable coverage, but this
   R30 P0 board contract uses only `NTC = ADC1_CH1` and `VBUS detect = GPIO3`
   as populated MCU safety/sense paths.
-- Production ring firmware still leaves NTC and VBUS-detect hardware disabled
-  by default for pre-hardware dev boards; enable them only in a real R30 board
-  config that matches this capture. Do not enable
-  `CONFIG_POWERFINGER_CHARGE_ENABLE_PIN` for this P0.
+- The [R30 profile](../../../../docs/R30-OLED-FIRMWARE-CONFIG.md) enables
+  NTC and VBUS sensing. The generic profile leaves them disabled. Keep
+  `CONFIG_POWERFINGER_CHARGE_ENABLE_PIN` disabled for this P0.
+- R7 and R8 are both 100 kΩ. Firmware doubles the
+  [calibrated ADC voltage](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/peripherals/adc/adc_calibration.html)
+  on GPIO0 before applying battery thresholds. GPIO1 uses its own NTC curve.
 - No production firmware symbol consumes `CHRG_STAT` for this board pass. Keep
   it as a fixture-observed local status/test point; adding a production status
   consumer requires a later board-contract change with a real MCU allocation,

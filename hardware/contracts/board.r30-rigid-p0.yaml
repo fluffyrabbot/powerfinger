@@ -23,10 +23,10 @@ interfaces:
         mcu_resource: GPIO4
         firmware_symbol: CONFIG_POWERFINGER_SENSOR_SCLK_PIN
       sdio_mosi:
-        mcu_resource: GPIO5
+        mcu_resource: GPIO6
         firmware_symbol: CONFIG_POWERFINGER_SENSOR_SDIO_PIN
       ncs_reserved_for_pmw3360:
-        mcu_resource: GPIO6
+        mcu_resource: GPIO10
         firmware_symbol: CONFIG_POWERFINGER_SENSOR_NCS_PIN
         r30_paw3204_status: unconnected
       miso_reserved_for_pmw3360:
@@ -42,7 +42,7 @@ interfaces:
       production_behavior_claimed: false
   click:
     primary_snap_dome:
-      mcu_resource: GPIO8
+      mcu_resource: GPIO5
       firmware_symbol: CONFIG_POWERFINGER_DOME_PIN
       wake_capable: true
   battery_and_charge_safety:

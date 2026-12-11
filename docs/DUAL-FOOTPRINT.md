@@ -1,5 +1,7 @@
 # Dual-Footprint PCB Feasibility Study
 
+The current [R30 board](R30-OLED-FIRMWARE-CONFIG.md) routes PAW3204 only. GPIO5 is reserved for the dome. The dual footprint below is a design study.
+
 Can a single ring PCB accommodate both the PAW3204DB-TJ3L (Standard tier) and the
 PMW3360DM-T2QU (Pro tier) via component stuffing options?
 
@@ -33,7 +35,7 @@ References:
 SDIO is bidirectional data -- the MCU drives it for writes, tri-states and reads
 it back for reads. This is NOT SPI. There is no chip select. There is no
 separate MISO. The protocol is PixArt-proprietary, bit-banged via GPIO. Total
-MCU pins consumed: 2 (GPIO4 for SCLK, GPIO5 for SDIO in the current Kconfig).
+MCU pins consumed: 2 (GPIO4 for SCLK, GPIO6 for SDIO in the current Kconfig).
 
 ### PMW3360DM-T2QU (16-Pin QFN Package)
 
@@ -260,35 +262,35 @@ flex.
 | GPIO | PAW3204 Assignment | PMW3360 Assignment | Shared? |
 |------|--------------------|--------------------|---------|
 | 4    | SCLK (bit-bang)    | SCLK (SPI peripheral) | **Same physical pin, different driver mode** |
-| 5    | SDIO (bidirectional) | MOSI               | **Same physical pin, incompatible function** |
-| 6    | *(not used by PAW3204 -- no NCS)* | NCS   | PMW3360 only |
+| 6    | SDIO (bidirectional) | MOSI               | **Same physical pin, incompatible function** |
+| 10   | *(not used by PAW3204 -- no NCS)* | NCS   | PMW3360 only |
 | 7    | *(not used)*       | MISO               | PMW3360 only |
-| 8    | Snap dome click    | Snap dome / piezo ADC | Shared (click, not sensor) |
+| 5    | Snap dome click    | Snap dome click | Active-low wake |
 | --   | *(not needed)*     | MOT (interrupt)    | PMW3360 only; needs one more GPIO |
 
-**Pin 5 conflict analysis:** In the PAW3204 configuration, GPIO5 is SDIO -- a
+**GPIO6 signal direction:** In the PAW3204 configuration, GPIO6 is SDIO -- a
 bidirectional data pin that the MCU alternately drives and reads. In the PMW3360
-configuration, GPIO5 is MOSI -- a unidirectional output from MCU to sensor.
+configuration, GPIO6 is MOSI -- a unidirectional output from MCU to sensor.
 The PMW3360 also needs MISO on a separate pin (GPIO7). A dual-footprint PCB
-must route GPIO5 to:
+must route GPIO6 to:
 
 - The PAW3204 SDIO pad (when PAW3204 is stuffed)
 - The PMW3360 MOSI pad (when PMW3360 is stuffed)
 
 These are electrically compatible since both are driven by the MCU in the
 outbound direction. The conflict is in the inbound direction: PAW3204 reads
-data back on the same pin (GPIO5 as input), while PMW3360 sends data back on
+data back on the same pin (GPIO6 as input), while PMW3360 sends data back on
 MISO (GPIO7). On a dual-footprint PCB:
 
-- GPIO5 trace routes to both the PAW3204 SDIO pad and the PMW3360 MOSI pad.
-  When PAW3204 is populated, GPIO5 does bidirectional serial. When PMW3360 is
-  populated, GPIO5 does MOSI only. The unstuffed sensor's pad is floating (no
+- GPIO6 trace routes to both the PAW3204 SDIO pad and the PMW3360 MOSI pad.
+  When PAW3204 is populated, GPIO6 does bidirectional serial. When PMW3360 is
+  populated, GPIO6 does MOSI only. The unstuffed sensor's pad is floating (no
   load, acceptable).
 - GPIO7 trace routes to the PMW3360 MISO pad only. When PAW3204 is populated,
   GPIO7 is unused (configure as input with pull-down to avoid floating).
 
-**This works.** GPIO4 and GPIO5 can be physically shared between both sensors
-on the same PCB traces. GPIO6 and GPIO7 are PMW3360-only traces that simply
+**This works.** GPIO4 and GPIO6 can be physically shared between both sensors
+on the same PCB traces. GPIO10 and GPIO7 are PMW3360-only traces that simply
 have no destination when PAW3204 is stuffed.
 
 ### Trace Routing Summary
@@ -296,8 +298,8 @@ have no destination when PAW3204 is stuffed.
 | Trace             | PAW3204 Build   | PMW3360 Build   | Shared Copper? |
 |-------------------|-----------------|-----------------|----------------|
 | GPIO4 -> SCLK    | Bit-bang clock   | SPI CLK         | **Yes**        |
-| GPIO5 -> SDIO/MOSI | Bidirectional serial | SPI MOSI | **Yes**        |
-| GPIO6 -> NCS     | Unused (floating)| SPI chip select | PMW3360 only   |
+| GPIO6 -> SDIO/MOSI | Bidirectional serial | SPI MOSI | **Yes**        |
+| GPIO10 -> NCS     | Unused (floating)| SPI chip select | PMW3360 only   |
 | GPIO7 -> MISO    | Unused           | SPI MISO        | PMW3360 only   |
 | GPIOx -> MOT     | Not present      | Motion interrupt | PMW3360 only   |
 | GPIOx -> NRESET  | Sensor reset     | Sensor reset    | **Yes**        |
@@ -385,9 +387,9 @@ approach.**
 
 ### What Works
 
-- **Signal routing is shareable.** GPIO4 (SCLK) and GPIO5 (SDIO/MOSI) can
+- **Signal routing is shareable.** GPIO4 (SCLK) and GPIO6 (SDIO/MOSI) can
   serve both sensors from the same traces, with firmware selecting bit-bang vs.
-  SPI mode at boot. GPIO6, GPIO7, and a MOT interrupt pin are PMW3360-only
+  SPI mode at boot. GPIO10, GPIO7, and a MOT interrupt pin are PMW3360-only
   traces that add 3 copper runs and occupy minimal routing area.
 - **Power routing is additive.** The PMW3360 needs one additional LDO and 3
   decoupling caps beyond what PAW3204 requires. These pads can be present and
@@ -430,8 +432,8 @@ as possible:
 | Sensor zone             | PAW3204 SOP-8 pads   | PMW3360 QFN-16 pads  | **No**  |
 | Sensor decoupling       | 1x 0.1uF             | 3x caps + 1.8V LDO  | **No**  |
 | GPIO4 trace (SCLK)     | To sensor SCLK       | To sensor SCLK       | **Yes** |
-| GPIO5 trace (data)     | To sensor SDIO       | To sensor MOSI       | **Yes** |
-| GPIO6 trace (NCS)      | Not routed           | To sensor NCS        | Pro only|
+| GPIO6 trace (data)     | To sensor SDIO       | To sensor MOSI       | **Yes** |
+| GPIO10 trace (NCS)      | Not routed           | To sensor NCS        | Pro only|
 | GPIO7 trace (MISO)     | Not routed           | To sensor MISO       | Pro only|
 | MOT interrupt trace    | Not routed           | To sensor MOT        | Pro only|
 | USB-C connector        | Identical            | Identical            | **Yes** |
@@ -449,7 +451,7 @@ USB-C, LDO, ground plane, and the main signal bus -- is identical copper.
 2. Place the PMW3360 QFN-16 footprint at the same optical aperture location.
 3. Add the 1.8V LDO (SOT-23-5) and its decoupling caps adjacent to the sensor.
 4. Add VDDIO decoupling cap.
-5. Route GPIO6 to NCS, GPIO7 to MISO, and one spare GPIO to MOT.
+5. Route GPIO10 to NCS, GPIO7 to MISO, and one spare GPIO to MOT.
 6. Adjust the LED drive circuit (PMW3360 LED_A is driven differently than
    PAW3204 VLED).
 7. Update the click area if the Pro variant uses piezo + LRA instead of dome.
@@ -504,8 +506,8 @@ enables field upgrade.
 | 1   | 3.3V      | Main power rail                    |
 | 2   | GND       | Ground                             |
 | 3   | GPIO4     | SCLK (bit-bang or SPI)             |
-| 4   | GPIO5     | SDIO / MOSI                        |
-| 5   | GPIO6     | NCS (PMW3360) / NC (PAW3204)       |
+| 4   | GPIO6     | SDIO / MOSI                        |
+| 5   | GPIO10     | NCS (PMW3360) / NC (PAW3204)       |
 | 6   | GPIO7     | MISO (PMW3360) / NC (PAW3204)      |
 
 The MOT interrupt and NRESET can share pins 5/6 via the daughter board's own
@@ -531,6 +533,6 @@ For a consumer product, it enables the CONSUMER-TIERS.md upgrade promise.
 | Is a dual-footprint (adjacent) PCB feasible?   | Technically yes, but wastes ~25% of PCB area. |
 | Is a dual-footprint PCB cost-effective?        | No. Two smaller PCBs are cheaper at any quantity. |
 | What is the minimum delta between two PCBs?    | ~8mm x 8mm sensor zone: footprint, LED circuit, decoupling, 1.8V LDO. |
-| What is shared between two PCBs?               | MCU, antenna, battery, charging, USB-C, 3.3V LDO, ground, GPIO4/5 routing (~75% of copper). |
+| What is shared between two PCBs?               | MCU, antenna, battery, charging, USB-C, 3.3V LDO, ground, GPIO4/6 routing (~75% of copper). |
 | Is field upgrade possible?                     | Yes, if a modular flex connector is used at the sensor boundary. |
 | Recommended approach?                          | Two PCB variants with shared base design. Optional daughter-board connector for consumer product upgrade path. |

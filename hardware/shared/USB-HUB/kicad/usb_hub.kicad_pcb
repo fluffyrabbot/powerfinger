@@ -189,6 +189,7 @@
 			(at 1.1 0.5)
 			(size 0.65 0.45)
 			(layers "F.Cu" "F.Mask" "F.Paste")
+			(net "unconnected-(U2-NC-Pad4)")
 			(uuid "b0e115bb-04b5-4bc9-8ddf-25de62c07c6f")
 		)
 		(pad "5" smd rect

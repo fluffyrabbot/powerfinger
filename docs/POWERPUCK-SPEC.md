@@ -1,5 +1,10 @@
 # PowerPuck Specification — Desktop Fingertip Mouse
 
+**Deferred firmware target.** The optical build uses GPIO8 for the dome.
+[ESP32-C3 deep sleep](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/sleep_modes.html)
+cannot use this pin for wake. The shared sleep driver uses timer recovery
+when no requested pin is eligible. Do not use the puck profile on an R30.
+
 Two small disc-shaped BLE HID mice that rest on a desk surface, operated by
 placing fingertips on top and sliding. The PowerPuck resolves the ring form
 factor's fundamental keyboard-coexistence problem: the user lifts their fingers
@@ -266,25 +271,21 @@ pinching. This is optional and not part of the P0 prototype — the single press
 down click is sufficient for concept validation. If users need right-click on a
 single puck, side squeeze is the candidate mechanism.
 
-### Pin Assignment (Preliminary — P-OLED Variant)
+### Optical development profile
 
-| GPIO | Function | Notes |
-|------|----------|-------|
-| GPIO0 | Sensor SPI CS | PAW3204 chip select |
-| GPIO1 | SPI MOSI | Shared SPI bus |
-| GPIO2 | SPI MISO | |
-| GPIO3 | SPI CLK | |
-| GPIO4 | Click dome | Internal pull-up, active-low, wake-capable |
-| GPIO5 | Sensor motion detect | PAW3204 MOTION pin, active-low, wake-capable |
-| GPIO6 | Reserved | Future: side squeeze FSR ADC |
-| GPIO7 | VBAT ADC | Battery voltage monitor via divider |
-| GPIO10 | USB D- | USB-C (charging + serial flash) |
-| GPIO18 | SDA (I2C, future IMU) | Reserved for IMU hybrid |
-| GPIO19 | SCL (I2C, future IMU) | Reserved for IMU hybrid |
+The current firmware selects a two-wire PAW3204. No puck PCB has been
+qualified. Review power sensing and select a deep-sleep input before wiring.
 
-**Pin assignment for P-BALL variant** follows the PowerPen layout (GPIO0–3 for
-4x Hall ADC, GPIO6 for Hall VCC gate, GPIO8 for DRV5032 wake). See
-POWERPEN-SPEC.md §Pin Assignment.
+| GPIO | Firmware assignment | Limitation |
+|------|---------------------|------------|
+| GPIO0 | VBAT ADC channel 0 | Board divider and conversion require a matching contract |
+| GPIO4 | PAW3204 serial clock | Occupied by the sensor |
+| GPIO5 | Bidirectional PAW3204 data | Occupied by the sensor |
+| GPIO8 | Active-low snap dome | Active use only, ineligible for deep-sleep wake |
+| GPIO9 | Hall power gate default | Review before using this on an optical board |
+
+The ball variant needs a separate pin review. The proposed PowerPen GPIO8
+Hall switch also cannot wake an ESP32-C3 from deep sleep.
 
 ---
 
@@ -416,16 +417,10 @@ means it exercises fewer features of the state machine, not more.
   └────────────────────┘
 ```
 
-**Wake sources for deep sleep:**
-- Click dome (GPIO4) — user presses puck down
-- Sensor motion detect (GPIO5, optical variant) — user slides puck
-- DRV5032 wake sensor (GPIO8, ball variant) — ball rotation triggers Hall switch
-
-**Idle/sleep timeout tuning:** The puck may need longer idle-to-sleep timeouts
-than the ring. A ring on a finger is clearly "in use" or "not in use." A puck
-sitting on a desk might be temporarily idle while the user types a sentence.
-Default: 60 seconds connected idle → deep sleep (vs ring's 30 seconds).
-Configurable via BLE characteristic.
+**Wake and idle timeout.** The current optical build requests the GPIO8
+dome, so only the recovery timer can wake the puck from normal deep sleep.
+Motion wake remains a proposal. The connected idle timeout is configured
+at build time (60 seconds for puck and 45 seconds for R30).
 
 ---
 

@@ -6,14 +6,20 @@ class SdkconfigProfileGenerator
   end
 
   def values(variant, board)
+    divider = fetch(board, %w[interfaces battery_and_charge_safety vbat_sense divider], ContractCheck::BOARD_REL)
+    call(:fail!, "R30 battery conversion requires equal R7/R8") unless divider == "100k_over_100k"
+    wake = fetch(board, %w[interfaces click primary_snap_dome wake_capable], ContractCheck::BOARD_REL)
+    dome = gpio_number(fetch(board, %w[interfaces click primary_snap_dome mcu_resource], ContractCheck::BOARD_REL))
+    call(:fail!, "R30 dome requires a deep-sleep GPIO") unless wake && dome && (0..5).cover?(dome.to_i)
     {
       selected_motion_sensor_symbol(variant) => "y",
       selected_click_symbol(variant) => "y",
       "CONFIG_POWERFINGER_SENSOR_SCLK_PIN" => gpio_number(fetch(board, %w[interfaces optical_sensor_shared_path pins sclk mcu_resource], ContractCheck::BOARD_REL)),
       "CONFIG_POWERFINGER_SENSOR_SDIO_PIN" => gpio_number(fetch(board, %w[interfaces optical_sensor_shared_path pins sdio_mosi mcu_resource], ContractCheck::BOARD_REL)),
       "CONFIG_POWERFINGER_SENSOR_NCS_PIN" => gpio_number(fetch(board, %w[interfaces optical_sensor_shared_path pins ncs_reserved_for_pmw3360 mcu_resource], ContractCheck::BOARD_REL)),
-      "CONFIG_POWERFINGER_DOME_PIN" => gpio_number(fetch(board, %w[interfaces click primary_snap_dome mcu_resource], ContractCheck::BOARD_REL)),
-      "CONFIG_POWERFINGER_WAKE_GPIO_MASK" => wake_mask_for_gpio(fetch(board, %w[interfaces click primary_snap_dome mcu_resource], ContractCheck::BOARD_REL)),
+      "CONFIG_POWERFINGER_DOME_PIN" => dome,
+      "CONFIG_POWERFINGER_WAKE_GPIO_MASK" => (1 << dome.to_i).to_s,
+      "CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL" => "y",
       "CONFIG_POWERFINGER_VBAT_ADC_CHANNEL" => adc_channel(fetch(board, %w[interfaces battery_and_charge_safety vbat_sense mcu_resource], ContractCheck::BOARD_REL)),
       "CONFIG_POWERFINGER_NTC_ADC_CHANNEL" => adc_channel(fetch(board, %w[interfaces battery_and_charge_safety cell_ntc mcu_resource], ContractCheck::BOARD_REL)),
       "CONFIG_POWERFINGER_VBUS_DETECT_PIN" => gpio_number(fetch(board, %w[interfaces battery_and_charge_safety vbus_detect mcu_resource], ContractCheck::BOARD_REL)),
@@ -58,6 +64,7 @@ class SdkconfigProfileGenerator
       "CONFIG_POWERFINGER_WAKE_GPIO_MASK=#{profile_values.fetch("CONFIG_POWERFINGER_WAKE_GPIO_MASK")}",
       "",
       "# Active-board battery and charge-safety path.",
+      "CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL=#{profile_values.fetch("CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL")}",
       "CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=#{profile_values.fetch("CONFIG_POWERFINGER_VBAT_ADC_CHANNEL")}",
       "CONFIG_POWERFINGER_NTC_ADC_CHANNEL=#{profile_values.fetch("CONFIG_POWERFINGER_NTC_ADC_CHANNEL")}",
       "CONFIG_POWERFINGER_VBUS_DETECT_PIN=#{profile_values.fetch("CONFIG_POWERFINGER_VBUS_DETECT_PIN")}",
@@ -98,12 +105,6 @@ class SdkconfigProfileGenerator
     channel = resource.to_s[/\bADC1_CH(\d+)\b/, 1]
     call(:fail!, "could not derive ADC channel from #{resource.inspect}") unless channel
     channel
-  end
-
-  def wake_mask_for_gpio(resource)
-    gpio = gpio_number(resource)
-    call(:fail!, "could not derive wake GPIO from #{resource.inspect}") unless gpio
-    (1 << gpio.to_i).to_s
   end
 
   def gpio_number(resource)

@@ -26,16 +26,23 @@
 static void reset(void)
 {
     mock_hal_reset();
+    // R30 R7 and R8 present half the cell voltage to the ADC.
+    mock_hal_set_adc_mv(1850);
+    mock_hal_set_adc_mv_channel(TEST_NTC_CH, NTC_ADC_MV_25C);
 }
 
 void test_init_primes_battery_cache_from_adc(void)
 {
     reset();
-    mock_hal_set_adc_mv(3700);
+    mock_hal_set_adc_mv(1850);
 
     TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
     TEST_ASSERT_EQUAL(3700, power_manager_get_last_battery_mv());
     TEST_ASSERT_EQUAL(50, power_manager_get_battery_level());
+    mock_hal_set_adc_mv(2100);
+    TEST_ASSERT_EQUAL(POWER_EVT_NONE, power_manager_tick(BATTERY_CHECK_INTERVAL_MS));
+    TEST_ASSERT_EQUAL(4200, power_manager_get_last_battery_mv());
+    TEST_ASSERT_EQUAL(100, power_manager_get_battery_level());
 }
 
 void test_motion_does_not_duplicate_pending_active_request(void)
@@ -146,7 +153,7 @@ void test_low_battery_cutoff_triggers_shutdown(void)
     reset();
     TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
 
-    mock_hal_set_adc_mv(LOW_VOLTAGE_CUTOFF_MV - 1);
+    mock_hal_set_adc_mv(LOW_VOLTAGE_CUTOFF_MV / 2 - 1);
     power_event_t evt = power_manager_tick(BATTERY_CHECK_INTERVAL_MS);
     TEST_ASSERT_EQUAL(POWER_EVT_LOW_BATTERY, evt);
 }
@@ -154,7 +161,7 @@ void test_low_battery_cutoff_triggers_shutdown(void)
 void test_boot_below_cutoff_reenters_low_battery_shutdown_immediately(void)
 {
     reset();
-    mock_hal_set_adc_mv(LOW_VOLTAGE_CUTOFF_MV - 1);
+    mock_hal_set_adc_mv(LOW_VOLTAGE_CUTOFF_MV / 2 - 1);
 
     TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
     TEST_ASSERT_EQUAL(POWER_EVT_LOW_BATTERY, power_manager_tick(1));
@@ -283,7 +290,7 @@ void test_deep_sleep_uses_configured_wake_gpio_mask(void)
     uint64_t mask = 0;
     bool level = true;
     mock_hal_get_last_wake_gpio_mask(&mask, &level);
-    TEST_ASSERT_TRUE(mask == 0x100ULL);
+    TEST_ASSERT_TRUE(mask == 0x20ULL);
     TEST_ASSERT_FALSE(level);
     TEST_ASSERT_EQUAL(1, mock_hal_get_wake_gpio_config_count());
     TEST_ASSERT_EQUAL(HAL_SLEEP_DEEP, mock_hal_get_last_sleep_mode());
@@ -308,7 +315,7 @@ void test_runtime_wake_gpio_mask_override_is_applied(void)
 void test_low_battery_lockout_prefers_vbus_wake_without_timer(void)
 {
     reset();
-    mock_hal_set_adc_mv(LOW_VOLTAGE_CUTOFF_MV - 1);
+    mock_hal_set_adc_mv(LOW_VOLTAGE_CUTOFF_MV / 2 - 1);
     TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
 
     TEST_ASSERT_EQUAL(POWER_EVT_LOW_BATTERY, power_manager_tick(1));
@@ -482,7 +489,7 @@ void test_overvoltage_disables_charging(void)
     TEST_ASSERT_TRUE(power_manager_is_charging_enabled());
 
     // VBAT exceeds overvoltage threshold during battery check
-    mock_hal_set_adc_mv(CHARGE_OVERVOLTAGE_MV + 10);
+    mock_hal_set_adc_mv((CHARGE_OVERVOLTAGE_MV + 10) / 2);
     mock_hal_set_gpio_input(TEST_VBUS_PIN, true);
 
     power_manager_tick(BATTERY_CHECK_INTERVAL_MS + 1);
@@ -712,9 +719,32 @@ void test_io_retry_uses_latest_active_policy_and_stops_after_confirmation(void)
     TEST_ASSERT_EQUAL(2, mock_hal_get_ble_conn_param_request_count());
 }
 
+static void test_invalid_measurements_inhibit_charge(void)
+{
+    reset();
+    mock_hal_set_gpio_input(TEST_VBUS_PIN, true);
+    mock_hal_set_adc_status(HAL_ERR_IO);
+    TEST_ASSERT_EQUAL(HAL_ERR_IO, power_manager_init());
+    TEST_ASSERT_FALSE(power_manager_is_charging_enabled());
+
+    reset();
+    TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
+    setup_charging(THERMAL_CHECK_INTERVAL_MS);
+    TEST_ASSERT_TRUE(power_manager_is_charging_enabled());
+    mock_hal_set_adc_mv_channel(TEST_NTC_CH, 0);
+    power_manager_tick(2 * THERMAL_CHECK_INTERVAL_MS);
+    TEST_ASSERT_FALSE(power_manager_is_charging_enabled());
+    setup_charging(3 * THERMAL_CHECK_INTERVAL_MS);
+    TEST_ASSERT_TRUE(power_manager_is_charging_enabled());
+    mock_hal_set_adc_status(HAL_ERR_IO);
+    power_manager_tick(4 * THERMAL_CHECK_INTERVAL_MS);
+    TEST_ASSERT_FALSE(power_manager_is_charging_enabled());
+}
+
 void run_power_manager_tests(void)
 {
     printf("Power manager tests:\n");
+    RUN_TEST(test_invalid_measurements_inhibit_charge);
     RUN_TEST(test_init_primes_battery_cache_from_adc);
     RUN_TEST(test_motion_does_not_duplicate_pending_active_request);
     RUN_TEST(test_idle_transition_requests_default_conn_params);

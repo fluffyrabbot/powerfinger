@@ -3,6 +3,9 @@
 
 **Disposition.** Engineering review only. Start with a current-limited bench supply and a dummy cell or battery simulator. Keep charging off the body. Use a separate donor fixture for participant work.
 
+- [ ] With power removed, verify SW1.1 to U1.19 and U2.3 to U1.20. Reject the GPIO8 dome wiring for this firmware.
+- [ ] Compare simulated battery voltage, TP_VBAT and reported battery millivolts at boot and during operation. A 3.70 V input should give about 1.85 V on the pad and 3700 mV in diagnostics. Record measured error.
+- [ ] With VBUS disconnected and the simulator supplying normal voltage, let a connected ring idle through the 45 s timeout. Measure sleep current. Press and release SW1, verify GPIO wake and reconnection, then verify one deliberate click and release without stuck buttons. Repeat after the advertising window expires. Record whether holding the wake press through reconnection causes an unintended click.
 - [ ] Verify the actual U2 marking, staggered lead drawing, pin-one orientation, lens datum and IR emitter assembly with the supplier. Overlay a dimensioned drawing or measured sample on the pad and drill plot.
 - [ ] With power removed, inspect isolation between U2 pins 7 and 8. Bring up VDD and measure VDDA separately. Verify emitter polarity and pulsed current. Read register 0x00 = 0x30 and the high nibble of 0x01 = 0xD, then capture signed motion on both axes.
 - [ ] Scope U1 EN and the regulated supply during startup, radio transmission and supply removal. With VBUS inserted and removed, verify U5 input and GPIO3 output, including absence of back-power when the board is off. The PCB thermistor is in the electronics pod. Attach an independent fixture probe to the cell and demonstrate that the fixture removes VBUS on overtemperature or sensor failure before using a real cell.

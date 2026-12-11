@@ -20,11 +20,7 @@ static const char *TAG = "click_dome";
 #include <stdatomic.h>
 #endif
 
-#ifdef CONFIG_POWERFINGER_DOME_PIN
 #define PIN_DOME ((hal_pin_t)CONFIG_POWERFINGER_DOME_PIN)
-#else
-#define PIN_DOME 8
-#endif
 
 // ISR-safe state: set by ISR, read by main loop
 static atomic_bool s_raw_pressed = false;
@@ -85,6 +81,5 @@ bool click_is_pressed(click_source_t source)
 
 hal_status_t click_deinit(void)
 {
-    hal_gpio_set_interrupt(PIN_DOME, HAL_GPIO_INTR_NONE, NULL, NULL);
-    return HAL_OK;
+    return hal_gpio_set_interrupt(PIN_DOME, HAL_GPIO_INTR_NONE, NULL, NULL);
 }

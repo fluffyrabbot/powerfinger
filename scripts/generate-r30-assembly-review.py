@@ -70,7 +70,10 @@ def check_schematic_connections(netlist: Path) -> None:
         "SENSOR_LED_DRIVE": {"LED1.2", "U2.5"},
         "VBUS_SAMPLE": {"R9.2", "R10.1", "U5.2"},
         "VBUS_DETECT": {"U5.4", "U1.6", "TP_VBUS.1"},
-        "CLICK_PRIMARY_N": {"U1.22", "SW1.1"},
+        "CLICK_PRIMARY_N": {"U1.19", "SW1.1"},
+        "SENSOR_SDIO": {"U1.20", "U2.3"},
+        "SENSOR_SCLK": {"U1.18", "R5.1"},
+        "VBAT_SENSE": {"R7.2", "R8.1", "U1.12", "TP_VBAT.1"},
     }
     for name, pins in required.items():
         missing = pins - nets.get(name, set())
