@@ -29,6 +29,8 @@
 
 * {
     box-sizing: border-box;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 html {
@@ -103,7 +105,6 @@ pre {
     padding: 2rem;
     border-radius: var(--radius-xl);
     background: linear-gradient(145deg, rgba(255, 251, 244, 0.94), rgba(248, 253, 250, 0.86));
-    animation: rise-in 420ms ease-out both;
 }
 
 .eyebrow,
@@ -124,8 +125,7 @@ pre {
 }
 
 .hero h1 {
-    max-width: 14ch;
-    font-size: clamp(2.3rem, 5vw, 4.2rem);
+    font-size: clamp(1.8rem, 4vw, 3rem);
 }
 
 .hero-copy,
@@ -163,7 +163,7 @@ pre {
 
 .layout {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: var(--space-lg);
     margin-top: var(--space-lg);
 }
@@ -172,7 +172,6 @@ pre {
     padding: 1.5rem;
     border-radius: var(--radius-lg);
     background: var(--panel);
-    animation: rise-in 500ms ease-out both;
 }
 
 .hero-panel {
@@ -211,6 +210,7 @@ pre {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
+    margin: 0;
     min-height: 2.4rem;
     padding: 0.2rem 0.8rem;
     border-radius: 999px;
@@ -256,7 +256,7 @@ pre {
 .chip-button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-    outline: 3px solid rgba(15, 123, 108, 0.22);
+    outline: 3px solid var(--accent-strong);
     outline-offset: 2px;
 }
 
@@ -332,14 +332,13 @@ select:focus-visible {
 }
 
 .ring-grid {
-    grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
 
 .ring-card {
     display: grid;
     gap: var(--space-md);
     padding: 1rem;
-    animation: rise-in 320ms ease-out both;
 }
 
 .ring-card-header,
@@ -567,22 +566,12 @@ select {
 
 .transcript-panel .code-pane {
     min-height: 20rem;
+    max-height: 32rem;
 }
 
 .danger-button {
     color: var(--danger);
     border-color: rgba(141, 43, 43, 0.18);
-}
-
-@keyframes rise-in {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 @media (max-width: 960px) {
@@ -603,6 +592,30 @@ select {
 
     .ring-settings-header {
         flex-direction: column;
+    }
+}
+
+@media (max-width: 520px) {
+    .page-shell {
+        width: calc(100% - 1rem);
+        padding-top: 0.5rem;
+    }
+
+    .hero, .panel, .ring-card {
+        padding: 1rem;
+    }
+
+    .toolbar, .ring-card-header, .ring-card-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .meta-pill {
+        border-radius: var(--radius-md);
+    }
+
+    .panel-header {
+        gap: var(--space-sm);
     }
 }
 

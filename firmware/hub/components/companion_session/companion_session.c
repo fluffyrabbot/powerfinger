@@ -6,6 +6,7 @@
 #include <string.h>
 
 #define COMMAND_TOO_LONG_RESPONSE "ERR 400 command_too_long\n"
+#define INVALID_COMMAND_RESPONSE "ERR 400 invalid_command\n"
 #define INTERNAL_ERROR_RESPONSE "ERR 500 internal_error\n"
 
 static hal_status_t emit_response(companion_session_t *session, const char *response)
@@ -65,41 +66,33 @@ hal_status_t companion_session_feed_bytes(companion_session_t *session,
     }
 
     for (size_t i = 0; i < len; i++) {
-        char ch = (char)bytes[i];
-
-        if (ch == '\r') {
-            continue;
-        }
-
-        if (session->dropping_overlong_line) {
-            if (ch == '\n') {
-                session->dropping_overlong_line = false;
-                session->line_len = 0;
-                hal_status_t rc = emit_response(session, COMMAND_TOO_LONG_RESPONSE);
-                if (rc != HAL_OK) {
-                    return rc;
-                }
-            }
-            continue;
-        }
-
+        uint8_t ch = bytes[i];
         if (ch == '\n') {
             session->line_buf[session->line_len] = '\0';
-            hal_status_t rc = process_complete_line(session);
+            hal_status_t rc = session->line_error
+                ? emit_response(session, session->line_error)
+                : process_complete_line(session);
             session->line_len = 0;
-            if (rc != HAL_OK) {
-                return rc;
-            }
+            session->carriage_return = false;
+            session->line_error = NULL;
+            if (rc != HAL_OK) return rc;
             continue;
         }
 
-        if (session->line_len >= COMPANION_PROTOCOL_COMMAND_LINE_MAX_LEN) {
-            session->dropping_overlong_line = true;
-            session->line_len = 0;
-            continue;
+        // Reject the entire command before dispatch. A NUL must never turn
+        // malformed input into a valid prefix, even across CDC transfers.
+        if (session->line_error) continue;
+        if (session->carriage_return) {
+            session->line_error = INVALID_COMMAND_RESPONSE;
+        } else if (ch == '\r') {
+            session->carriage_return = true;
+        } else if ((ch < ' ' && ch != '\t') || ch > '~') {
+            session->line_error = INVALID_COMMAND_RESPONSE;
+        } else if (session->line_len >= COMPANION_PROTOCOL_COMMAND_LINE_MAX_LEN) {
+            session->line_error = COMMAND_TOO_LONG_RESPONSE;
+        } else {
+            session->line_buf[session->line_len++] = (char)ch;
         }
-
-        session->line_buf[session->line_len++] = ch;
     }
 
     return HAL_OK;

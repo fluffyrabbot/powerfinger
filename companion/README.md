@@ -33,7 +33,9 @@ scripts/serve-companion-local.sh
 ```
 
 Then open `http://127.0.0.1:4173` in Chrome or Edge and connect to the hub over
-Web Serial.
+Web Serial. Only one command can be outstanding. A timeout, incomplete reply,
+or serial error closes the session. Reconnect and inspect the current state
+before repeating a write. The transcript keeps the latest 150 lines locally.
 
 The dependency-free protocol test is part of the repository verifier:
 

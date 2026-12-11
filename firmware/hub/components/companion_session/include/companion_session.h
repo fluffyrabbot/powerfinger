@@ -13,7 +13,8 @@
 #include "companion_protocol.h"
 #include "hal_types.h"
 
-#define COMPANION_SESSION_RESPONSE_MAX_LEN 256
+// A diagnostics snapshot with CALIBRATION_PENDING exceeds 256 bytes.
+#define COMPANION_SESSION_RESPONSE_MAX_LEN 320
 
 typedef void (*companion_session_hub_info_cb_t)(companion_protocol_hub_info_t *info_out,
                                                 void *arg);
@@ -25,7 +26,8 @@ typedef struct {
     void *cb_arg;
     char line_buf[COMPANION_PROTOCOL_COMMAND_LINE_MAX_LEN + 1];
     size_t line_len;
-    bool dropping_overlong_line;
+    bool carriage_return;
+    const char *line_error;
 } companion_session_t;
 
 hal_status_t companion_session_init(companion_session_t *session,

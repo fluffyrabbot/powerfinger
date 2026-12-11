@@ -14,6 +14,9 @@
 #include "freertos/task.h"
 #include "tinyusb_cdc_acm.h"
 
+_Static_assert(CONFIG_TINYUSB_CDC_TX_BUFSIZE >= COMPANION_SESSION_RESPONSE_MAX_LEN,
+               "CDC must accept a complete companion response");
+
 static const char *TAG = "companion_cdc";
 
 #define COMPANION_CDC_PORT TINYUSB_CDC_ACM_0

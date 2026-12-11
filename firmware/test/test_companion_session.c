@@ -142,6 +142,22 @@ void test_companion_session_rejects_overlong_line_and_recovers(void)
         s_emitted) == 0);
 }
 
+void test_companion_session_rejects_embedded_controls_before_dispatch(void)
+{
+    reset();
+    companion_session_t session = new_session();
+    TEST_ASSERT_EQUAL(ROLE_CURSOR, role_engine_get_role(MAC_A));
+    const uint8_t commands[] =
+        "SET_ROLE 10:11:12:13:14:15 MODIFIER\0ignored\n"
+        "SET_\rROLE 10:11:12:13:14:15 MODIFIER\n"
+        "GET_RINGS\r";
+    TEST_ASSERT_EQUAL(HAL_OK, companion_session_feed_bytes(&session, commands, sizeof(commands) - 1));
+    TEST_ASSERT_EQUAL(HAL_OK, companion_session_feed_bytes(&session, (const uint8_t *)"\n", 1));
+    TEST_ASSERT_EQUAL(ROLE_CURSOR, role_engine_get_role(MAC_A));
+    TEST_ASSERT_TRUE(strstr(s_emitted, "ERR 400 invalid_command\nERR 400 invalid_command\n") == s_emitted);
+    TEST_ASSERT_TRUE(strstr(s_emitted, "OK\n") != NULL);
+}
+
 void test_companion_session_routes_mutating_commands(void)
 {
     reset();
@@ -157,10 +173,25 @@ void test_companion_session_routes_mutating_commands(void)
     TEST_ASSERT_EQUAL(ROLE_MODIFIER, role_engine_get_role(MAC_A));
 }
 
+void test_companion_session_preserves_pending_calibration_snapshot(void)
+{
+    reset();
+    TEST_ASSERT_EQUAL(ROLE_CURSOR, role_engine_get_role(MAC_A));
+    mock_ble_central_set_connected_ring(0, MAC_A);
+    mock_ble_central_set_calibration_pending(0);
+    companion_session_t session = new_session();
+    const uint8_t query[] = "GET_RING_DIAGNOSTICS 10:11:12:13:14:15\n";
+    TEST_ASSERT_EQUAL(HAL_OK, companion_session_feed_bytes(&session, query, sizeof(query) - 1));
+    TEST_ASSERT_TRUE(strstr(s_emitted, "+ sensor_state=CALIBRATION_PENDING\n") != NULL);
+    TEST_ASSERT_TRUE(strstr(s_emitted, "+ diagnostics_version=1\nOK\n") != NULL);
+}
+
 void run_companion_session_tests(void)
 {
     RUN_TEST(test_companion_session_processes_chunked_commands);
     RUN_TEST(test_companion_session_ignores_carriage_return_and_handles_empty_lines);
     RUN_TEST(test_companion_session_rejects_overlong_line_and_recovers);
+    RUN_TEST(test_companion_session_rejects_embedded_controls_before_dispatch);
+    RUN_TEST(test_companion_session_preserves_pending_calibration_snapshot);
     RUN_TEST(test_companion_session_routes_mutating_commands);
 }

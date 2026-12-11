@@ -10,4 +10,4 @@ port="${POWERFINGER_COMPANION_PORT:-4173}"
 echo "Serving PowerFinger companion on http://127.0.0.1:${port}"
 echo "Use Chrome or Edge so Web Serial is available."
 
-exec python3 -m http.server "${port}" --directory "${repo_root}/companion/web"
+exec python3 -m http.server "${port}" --bind 127.0.0.1 --directory "${repo_root}/companion/web"

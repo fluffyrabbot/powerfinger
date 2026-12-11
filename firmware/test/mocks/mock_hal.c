@@ -377,6 +377,13 @@ void mock_ble_central_set_connected_ring(uint8_t ring_index, const uint8_t mac[6
     s_mock_ring_rssi[ring_index] = -54;
 }
 
+void mock_ble_central_set_calibration_pending(uint8_t ring_index)
+{
+    if (ring_index >= HUB_MAX_RINGS) return;
+    s_mock_ring_diagnostics[ring_index].sensor_state = HUB_RING_SENSOR_CALIBRATION_PENDING;
+    s_mock_ring_diagnostics[ring_index].calibration_valid = false;
+}
+
 void mock_ble_central_set_ring_rssi(uint8_t ring_index, int8_t rssi_dbm)
 {
     if (ring_index >= HUB_MAX_RINGS) {

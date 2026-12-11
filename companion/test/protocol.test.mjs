@@ -1,3 +1,4 @@
+import { SerialSession } from "../web/serial_session.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -260,4 +261,51 @@ test("parseCommandLine rejects blank commands", () => {
         () => parseCommandLine("   "),
         /empty/i,
     );
+});
+
+test("one submission cannot contain two commands or exceed the CDC line limit", () => {
+    for (const command of ["GET_RINGS\nGET_HUB_INFO", "GET_\rRINGS", "GET_RINGS\0", "A".repeat(129)]) {
+        assert.throws(() => parseCommandLine(command));
+    }
+});
+
+test("contradictory hub settings cannot overwrite each other", () => {
+    assert.throws(() => parseHubInfoResponse("+ usb_poll_ms=2\n+ usb_poll_ms=8\nOK\n"));
+});
+
+function openSession(write = () => {}) {
+    let input;
+    let closed;
+    const port = {
+        readable: new ReadableStream({ start(controller) { input = controller; } }),
+        writable: new WritableStream({ write }),
+        close() { closed = true; },
+    };
+    const session = new SerialSession(port, () => {}, () => {});
+    return { session, input, isClosed: () => closed };
+}
+
+test("a split CRLF reply belongs to only one request", async () => {
+    const { session, input, isClosed } = openSession();
+    const reply = session.send("GET_HUB_INFO");
+    await assert.rejects(session.send("GET_RINGS"), /in progress/);
+    for (const chunk of ["+ fw=0.1.0\r", "\nO", "K\r\n"]) {
+        input.enqueue(new TextEncoder().encode(chunk));
+    }
+    assert.deepEqual((await reply).dataLines, ["+ fw=0.1.0"]);
+    await session.close();
+    assert.ok(isClosed());
+});
+
+test("EOF, oversized replies and failed writes invalidate the entire session", async () => {
+    for (const failure of ["EOF", "overflow", "write"]) {
+        const { session, input } = openSession(() => {
+            if (failure === "write") throw new Error("write failed");
+        });
+        const reply = session.send("GET_RINGS");
+        if (failure === "EOF") input.close();
+        if (failure === "overflow") input.enqueue(new Uint8Array(1024).fill(65));
+        await assert.rejects(reply, /closed|limit|write failed/);
+        await assert.rejects(session.send("GET_RINGS"), /closed/);
+    }
 });

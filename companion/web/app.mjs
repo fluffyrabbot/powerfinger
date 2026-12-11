@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import {
     SERIAL_OPTIONS,
     SUPPORTED_GESTURE_ACTIONS,
@@ -19,23 +20,19 @@ import {
     parseCommandLine,
     parseGesturesResponse,
     parseHubInfoResponse,
-    parseProtocolResponse,
     parseRingDiagnosticsResponse,
     parseRingInfoResponse,
     parseRingSettingsResponse,
     parseRingsResponse,
 } from "./protocol.mjs";
 
-const COMMAND_TIMEOUT_MS = 4000;
+import { SerialSession } from "./serial_session.mjs";
 
+const TRANSCRIPT_LINES = 150;
+const transcript = [];
 const state = {
-    port: null,
-    reader: null,
-    writer: null,
-    readLoopPromise: null,
-    readBuffer: "",
-    disconnecting: false,
-    pendingResponse: null,
+    session: null,
+    busy: false,
     hubInfo: null,
     roles: [],
     gestures: {},
@@ -111,17 +108,15 @@ function appendTranscript(direction, line) {
     const prefix = direction === "out" ? ">>" : "<<";
     const nextLine = `[${stamp}] ${prefix} ${line}`;
 
-    if (elements.transcriptOutput.textContent.includes("Session transcript will appear here.")) {
-        elements.transcriptOutput.textContent = nextLine;
-    } else {
-        elements.transcriptOutput.textContent += `\n${nextLine}`;
-    }
-
+    transcript.push(nextLine);
+    if (transcript.length > TRANSCRIPT_LINES) transcript.shift();
+    elements.transcriptOutput.textContent = transcript.join("\n");
     elements.transcriptOutput.scrollTop = elements.transcriptOutput.scrollHeight;
 }
 
 function setBusy(disabled) {
-    const connected = Boolean(state.port);
+    state.busy = disabled;
+    const connected = Boolean(state.session);
 
     elements.refreshButton.disabled = disabled || !connected;
     elements.commandInput.disabled = disabled || !connected;
@@ -143,30 +138,22 @@ function setBusy(disabled) {
         control.disabled = disabled || !connected;
     });
 
-    elements.roleCards.querySelectorAll("[data-apply-role], [data-forget-ring], [data-inspect-ring], [data-load-settings], [data-load-diagnostics], [data-save-settings], [data-role-select], [data-setting-input]").forEach((control) => {
-        control.disabled = disabled || !connected;
+    elements.roleCards.querySelectorAll("button, input, select").forEach((control) => {
+        control.disabled = disabled || !connected || control.hasAttribute("data-offline");
     });
 }
 
 function updateConnectionUi() {
-    const connected = Boolean(state.port);
-    elements.connectButton.textContent = connected ? "Disconnect Hub" : "Connect Hub";
-    elements.refreshButton.disabled = !connected;
-    elements.commandInput.disabled = !connected;
-    elements.sendButton.disabled = !connected;
-    elements.hubUsbPoll.disabled = !connected;
-    elements.hubScanPolicy.disabled = !connected;
-    elements.hubExpectedRings.disabled = !connected;
-    elements.saveHubSettingsButton.disabled = !connected;
-    elements.saveGesturesButton.disabled = !connected;
-
-    if (!connected) {
-        setConnectionState("Disconnected", "meta-pill-neutral");
-    }
-
+    elements.connectButton.textContent = state.session ? "Disconnect Hub" : "Connect Hub";
+    if (!state.session) setConnectionState("Disconnected", "meta-pill-neutral");
     renderGestureControls();
     renderSwapSelectors();
     renderRoleCards();
+    setBusy(state.busy);
+}
+
+function escapeText(value) {
+    return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 function renderHubInfo() {
@@ -195,7 +182,7 @@ function renderHubInfo() {
             ([label, value]) => `
                 <div class="stat-card">
                     <dt>${label}</dt>
-                    <dd>${value}</dd>
+                    <dd>${escapeText(value)}</dd>
                 </div>
             `,
         )
@@ -268,10 +255,15 @@ function describeDiagnosticsStatus(diagnostics) {
     return parts.join(" · ");
 }
 
+function diagnosticLabel(code) {
+    const words = code.toLowerCase().replaceAll("_", " ");
+    return escapeText(words.charAt(0).toUpperCase() + words.slice(1));
+}
+
 function describeDiagnosticsFlags(diagnostics) {
     const parts = [
         diagnostics.calibrationValid ? "calibrated" : "calibration pending",
-        diagnostics.connParamRejected ? "conn params rejected" : "conn params accepted",
+        diagnostics.connParamRejected ? "interval change rejected" : "no interval rejection reported",
         diagnostics.connected ? "session connected" : "session disconnected",
     ];
 
@@ -418,7 +410,7 @@ async function finishPartiallySuccessfulAction(partialMessage, syncAfterSuccess,
 
 function renderRoleCards() {
     if (state.roles.length === 0) {
-        const message = state.port
+        const message = state.session
             ? "No persisted role assignments are stored on the hub yet."
             : "Connect the hub, then refresh to load known rings.";
 
@@ -458,15 +450,15 @@ function renderRoleCards() {
                                 </div>
                                 <div class="telemetry-stat">
                                     <span>Ring state</span>
-                                    <strong>${diagnostics.ringState}</strong>
+                                    <strong>${diagnosticLabel(diagnostics.ringState)}</strong>
                                 </div>
                                 <div class="telemetry-stat">
                                     <span>Sensor path</span>
-                                    <strong>${diagnostics.sensorState}</strong>
+                                    <strong>${diagnosticLabel(diagnostics.sensorState)}</strong>
                                 </div>
                                 <div class="telemetry-stat">
                                     <span>Bond state</span>
-                                    <strong>${diagnostics.bondState}</strong>
+                                    <strong>${diagnosticLabel(diagnostics.bondState)}</strong>
                                 </div>
                                 <div class="telemetry-stat">
                                     <span>Connection interval</span>
@@ -495,7 +487,7 @@ function renderRoleCards() {
                         </div>
                     </div>
 
-                    <p class="ring-link-note">${linkStatus}</p>
+                    <p class="ring-link-note">${escapeText(linkStatus)}</p>
 
                     <label class="field">
                         <span>Assigned role</span>
@@ -508,13 +500,13 @@ function renderRoleCards() {
                         <div class="ring-settings-header">
                             <div>
                                 <h4>Live tuning</h4>
-                                <p>${tuningStatus}</p>
+                                <p>${escapeText(tuningStatus)}</p>
                             </div>
                             <button
                                 class="secondary-button"
                                 type="button"
                                 data-load-settings="${entry.mac}"
-                                ${entry.connected ? "" : "disabled"}
+                                ${entry.connected ? "" : "disabled data-offline"}
                             >
                                 Load Tuning
                             </button>
@@ -522,7 +514,7 @@ function renderRoleCards() {
 
                         <div class="ring-settings-grid">
                             <label class="field">
-                                <span>DPI multiplier</span>
+                                <span>Pointer speed (10 = 1×)</span>
                                 <input
                                     type="number"
                                     min="1"
@@ -532,7 +524,7 @@ function renderRoleCards() {
                                     placeholder="${entry.connected ? "10 = 1.0x" : "Ring offline"}"
                                     data-setting-input="dpiMultiplier"
                                     data-setting-mac="${entry.mac}"
-                                    ${entry.connected ? "" : "disabled"}
+                                    ${entry.connected ? "" : "disabled data-offline"}
                                 >
                             </label>
 
@@ -547,7 +539,7 @@ function renderRoleCards() {
                                     placeholder="${entry.connected ? "50" : "Ring offline"}"
                                     data-setting-input="deadZoneTimeMs"
                                     data-setting-mac="${entry.mac}"
-                                    ${entry.connected ? "" : "disabled"}
+                                    ${entry.connected ? "" : "disabled data-offline"}
                                 >
                             </label>
 
@@ -562,7 +554,7 @@ function renderRoleCards() {
                                     placeholder="${entry.connected ? "10" : "Ring offline"}"
                                     data-setting-input="deadZoneDistance"
                                     data-setting-mac="${entry.mac}"
-                                    ${entry.connected ? "" : "disabled"}
+                                    ${entry.connected ? "" : "disabled data-offline"}
                                 >
                             </label>
                         </div>
@@ -578,7 +570,7 @@ function renderRoleCards() {
                                 class="secondary-button"
                                 type="button"
                                 data-load-diagnostics="${entry.mac}"
-                                ${entry.connected ? "" : "disabled"}
+                                ${entry.connected ? "" : "disabled data-offline"}
                             >
                                 Load Telemetry
                             </button>
@@ -595,7 +587,7 @@ function renderRoleCards() {
                             class="secondary-button"
                             type="button"
                             data-save-settings="${entry.mac}"
-                            ${entry.connected ? "" : "disabled"}
+                            ${entry.connected ? "" : "disabled data-offline"}
                         >
                             Save Tuning
                         </button>
@@ -611,6 +603,7 @@ function renderRoleCards() {
         })
         .join("");
 
+    setBusy(state.busy);
     elements.roleCards.querySelectorAll("[data-apply-role]").forEach((button) => {
         button.addEventListener("click", () => handleSetRole(button.dataset.applyRole));
     });
@@ -644,9 +637,9 @@ function renderSwapSelectors() {
 
     elements.swapMacA.innerHTML = placeholder + options;
     elements.swapMacB.innerHTML = placeholder + options;
-    elements.swapMacA.disabled = !state.port || state.roles.length < 2;
-    elements.swapMacB.disabled = !state.port || state.roles.length < 2;
-    elements.swapButton.disabled = !state.port || state.roles.length < 2;
+    elements.swapMacA.disabled = state.busy || !state.session || state.roles.length < 2;
+    elements.swapMacB.disabled = state.busy || !state.session || state.roles.length < 2;
+    elements.swapButton.disabled = state.busy || !state.session || state.roles.length < 2;
 }
 
 function renderGestureControls() {
@@ -661,7 +654,7 @@ function renderGestureControls() {
             return `
                 <label class="field gesture-field">
                     <span>${trigger.label}</span>
-                    <select data-gesture-select="${trigger.id}" ${state.port ? "" : "disabled"}>
+                    <select data-gesture-select="${trigger.id}" ${state.session ? "" : "disabled"}>
                         ${options}
                     </select>
                 </label>
@@ -669,7 +662,7 @@ function renderGestureControls() {
         })
         .join("");
 
-    elements.saveGesturesButton.disabled = !state.port;
+    elements.saveGesturesButton.disabled = !state.session;
 }
 
 function setLastResponse(response) {
@@ -691,7 +684,7 @@ function ensureWebSerialSupport() {
     if ("serial" in navigator) {
         setPillState(
             elements.supportHint,
-            "Web Serial available. Use Chrome or Edge on localhost.",
+            "Web Serial available.",
             "meta-pill-success",
         );
         return true;
@@ -707,205 +700,42 @@ function ensureWebSerialSupport() {
 }
 
 async function connectToHub() {
-    if (!ensureWebSerialSupport()) {
-        return;
-    }
-
+    if (!ensureWebSerialSupport()) return;
     const port = await navigator.serial.requestPort();
     await port.open(SERIAL_OPTIONS);
-
-    state.port = port;
-    state.writer = port.writable.getWriter();
-    state.disconnecting = false;
-    state.readBuffer = "";
-    state.readLoopPromise = startReadLoop();
-
+    try {
+        state.session = new SerialSession(port, appendTranscript, onDisconnect);
+    } catch (error) {
+        await port.close();
+        throw error;
+    }
+    transcript.length = 0;
     setConnectionState("Connected", "meta-pill-success");
     setStatusNote("Hub connected. Loading snapshot…", "meta-pill-success");
     updateConnectionUi();
+    elements.connectButton.disabled = false;
     await refreshAll();
 }
 
-function rejectPendingResponse(reason) {
-    if (!state.pendingResponse) {
-        return;
-    }
-
-    clearTimeout(state.pendingResponse.timeoutId);
-    state.pendingResponse.reject(reason);
-    state.pendingResponse = null;
-}
-
-async function disconnectFromHub(reason = "Disconnected.") {
-    if (!state.port) {
-        updateConnectionUi();
-        return;
-    }
-
-    state.disconnecting = true;
-    rejectPendingResponse(new Error(reason));
-
-    if (state.reader) {
-        try {
-            await state.reader.cancel();
-        } catch (error) {
-            // Ignore cancellation races during unplug or reload.
-        }
-    }
-
-    if (state.readLoopPromise) {
-        try {
-            await state.readLoopPromise;
-        } catch (error) {
-            // Read-loop cleanup should not block UI teardown.
-        }
-    }
-
-    if (state.writer) {
-        try {
-            state.writer.releaseLock();
-        } catch (error) {
-            // Ignore lock-release races during teardown.
-        }
-    }
-
-    try {
-        await state.port.close();
-    } catch (error) {
-        // Ignore close races after physical unplug.
-    }
-
-    state.port = null;
-    state.reader = null;
-    state.writer = null;
-    state.readLoopPromise = null;
-    state.readBuffer = "";
+function onDisconnect(error) {
+    state.session = null;
     state.hubInfo = null;
     state.roles = [];
     state.gestures = {};
     state.ringInfo = {};
     state.ringSettings = {};
     state.ringDiagnostics = {};
-    state.disconnecting = false;
-
+    elements.hubSettingsForm.reset();
+    elements.commandForm.reset();
     updateConnectionUi();
     renderHubInfo();
-    renderSwapSelectors();
-    renderRoleCards();
     setLastResponse(null);
-    setConnectionState("Disconnected", "meta-pill-neutral");
-    setStatusNote(reason, "meta-pill-neutral");
+    setStatusNote(error?.message ?? "Disconnected by user.", error ? "meta-pill-danger" : "meta-pill-neutral");
 }
 
-async function startReadLoop() {
-    const decoder = new TextDecoder();
-    state.reader = state.port.readable.getReader();
-
-    try {
-        while (state.port && !state.disconnecting) {
-            const { value, done } = await state.reader.read();
-            if (done) {
-                break;
-            }
-
-            if (value) {
-                handleIncomingText(decoder.decode(value, { stream: true }));
-            }
-        }
-
-        const tail = decoder.decode();
-        if (tail) {
-            handleIncomingText(tail);
-        }
-    } catch (error) {
-        if (!state.disconnecting) {
-            setStatusNote(`Serial read failed: ${error.message}`, "meta-pill-danger");
-        }
-    } finally {
-        try {
-            state.reader.releaseLock();
-        } catch (error) {
-            // Ignore duplicate release during teardown.
-        }
-        state.reader = null;
-    }
-}
-
-function handleIncomingText(chunk) {
-    state.readBuffer += chunk;
-
-    while (state.readBuffer.includes("\n")) {
-        const newlineIndex = state.readBuffer.indexOf("\n");
-        const line = state.readBuffer.slice(0, newlineIndex).replace(/\r$/, "");
-        state.readBuffer = state.readBuffer.slice(newlineIndex + 1);
-
-        if (line.length === 0) {
-            continue;
-        }
-
-        appendTranscript("in", line);
-        collectResponseLine(line);
-    }
-}
-
-function collectResponseLine(line) {
-    if (!state.pendingResponse) {
-        return;
-    }
-
-    state.pendingResponse.lines.push(line);
-
-    if (/^OK(?:\s+.*)?$/.test(line) || /^ERR\s+\d+\s+.+$/.test(line)) {
-        clearTimeout(state.pendingResponse.timeoutId);
-        const rawText = `${state.pendingResponse.lines.join("\n")}\n`;
-        const response = parseProtocolResponse(rawText);
-        state.pendingResponse.resolve(response);
-        state.pendingResponse = null;
-    }
-}
-
-async function sendCommand(command) {
-    if (!state.port || !state.writer) {
-        throw new Error("Connect to a hub before sending commands.");
-    }
-    if (state.pendingResponse) {
-        throw new Error("Another command is still waiting for a response.");
-    }
-
-    const normalized = command.trim();
-    if (!normalized) {
-        throw new Error("Command cannot be empty.");
-    }
-
-    appendTranscript("out", normalized);
-    const payload = new TextEncoder().encode(`${normalized}\n`);
-
-    const responsePromise = new Promise((resolve, reject) => {
-        const timeoutId = setTimeout(() => {
-            if (!state.pendingResponse) {
-                return;
-            }
-
-            state.pendingResponse = null;
-            reject(new Error(`Timed out waiting for response to: ${normalized}`));
-        }, COMMAND_TIMEOUT_MS);
-
-        state.pendingResponse = {
-            lines: [],
-            resolve,
-            reject,
-            timeoutId,
-        };
-    });
-
-    try {
-        await state.writer.write(payload);
-    } catch (error) {
-        rejectPendingResponse(error);
-        throw error;
-    }
-
-    return responsePromise;
+function sendCommand(command) {
+    if (!state.session) throw new Error("Connect to a hub before sending commands.");
+    return state.session.send(command);
 }
 
 async function refreshHubInfo() {
@@ -966,6 +796,7 @@ async function refreshConnectedRingInfo() {
         try {
             await loadRingInfo(entry.mac, false);
         } catch (error) {
+            if (!state.session) throw error;
             state.ringInfo[entry.mac] = {
                 mac: entry.mac,
                 role: entry.role,
@@ -1309,16 +1140,18 @@ async function handleManualCommand(event) {
 
 function bindEvents() {
     elements.connectButton.addEventListener("click", async () => {
-        if (state.port) {
-            await disconnectFromHub("Disconnected by user.");
-            return;
-        }
-
+        elements.connectButton.disabled = true;
         try {
-            setStatusNote("Waiting for Web Serial device selection…", "meta-pill-warning");
-            await connectToHub();
+            if (state.session) {
+                await state.session.close();
+            } else {
+                setStatusNote("Select the hub serial port.", "meta-pill-warning");
+                await connectToHub();
+            }
         } catch (error) {
             setStatusNote(error.message, "meta-pill-danger");
+        } finally {
+            elements.connectButton.disabled = false;
         }
     });
 
@@ -1337,8 +1170,8 @@ function bindEvents() {
 
     if ("serial" in navigator && typeof navigator.serial.addEventListener === "function") {
         navigator.serial.addEventListener("disconnect", async (event) => {
-            if (event.target === state.port) {
-                await disconnectFromHub("Hub disconnected.");
+            if (event.target === state.session?.port) {
+                await state.session.close(new Error("Hub disconnected."));
             }
         });
     }
@@ -1348,9 +1181,6 @@ function init() {
     ensureWebSerialSupport();
     bindEvents();
     renderHubInfo();
-    renderRoleCards();
-    renderGestureControls();
-    renderSwapSelectors();
     setLastResponse(null);
     updateConnectionUi();
 }

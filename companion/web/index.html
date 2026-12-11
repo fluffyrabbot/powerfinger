@@ -11,13 +11,8 @@
     <div class="page-shell">
         <header class="hero">
             <p class="eyebrow">PowerFinger Companion</p>
-            <h1>Role control and live ring tuning without a build step.</h1>
-            <p class="hero-copy">
-                This local Web Serial client talks directly to the hub's USB CDC control
-                port. It is intentionally small: useful today for role assignment,
-                swapping, ring-tuning relay, forgetting rings, and inspecting the raw
-                protocol surface.
-            </p>
+            <h1>Hub and ring settings</h1>
+            <p class="hero-copy">Connect the hub by USB, then select its serial port. Ring settings are available while the ring is connected.</p>
 
             <div class="toolbar">
                 <button id="connect-button" class="primary-button" type="button">
@@ -35,7 +30,7 @@
                 <p id="connection-state" class="meta-pill meta-pill-neutral">
                     Disconnected
                 </p>
-                <p id="status-note" class="meta-pill meta-pill-neutral">
+                <p id="status-note" role="status" aria-atomic="true" class="meta-pill meta-pill-neutral">
                     Waiting for a hub connection.
                 </p>
             </div>
@@ -46,44 +41,12 @@
                 <div class="panel-header">
                     <div>
                         <p class="panel-kicker">Hub</p>
-                        <h2>Current snapshot</h2>
+                        <h2>Hub status</h2>
                     </div>
                     <p class="panel-note">
-                        Backed by <code>GET_HUB_INFO</code> plus the current
-                        <code>SET_HUB</code> surface. This is the live USB CDC
-                        view of the hub, not a cached app model.
-                    </p>
+                        Refresh to read the latest values. Save changes to store them on the hub.</p>
                 </div>
-                <dl id="hub-info-grid" class="stats-grid">
-                    <div class="stat-card">
-                        <dt>Firmware</dt>
-                        <dd>—</dd>
-                    </div>
-                    <div class="stat-card">
-                        <dt>Hardware</dt>
-                        <dd>—</dd>
-                    </div>
-                    <div class="stat-card">
-                        <dt>Connected Rings</dt>
-                        <dd>—</dd>
-                    </div>
-                    <div class="stat-card">
-                        <dt>Capacity</dt>
-                        <dd>—</dd>
-                    </div>
-                    <div class="stat-card">
-                        <dt>USB Poll</dt>
-                        <dd>—</dd>
-                    </div>
-                    <div class="stat-card">
-                        <dt>Scan Policy</dt>
-                        <dd>—</dd>
-                    </div>
-                    <div class="stat-card">
-                        <dt>Expected Rings</dt>
-                        <dd>—</dd>
-                    </div>
-                </dl>
+                <dl id="hub-info-grid" class="stats-grid"></dl>
 
                 <form id="hub-settings-form" class="stack-form hub-settings-form">
                     <div class="hub-settings-grid">
@@ -133,11 +96,7 @@
                         <h2>Known rings</h2>
                     </div>
                     <p class="panel-note">
-                        The current hub firmware merges persisted roles with live
-                        connected/disconnected status and can now relay the live
-                        tuning surface plus battery, diagnostics, and RSSI
-                        readback for connected rings. OTA remains future work.
-                    </p>
+                        Assign pointing, scrolling or modifier controls. Inspect a connected ring to check its signal strength.</p>
                 </div>
                 <div id="role-cards" class="ring-grid">
                     <article class="empty-state">
@@ -150,11 +109,10 @@
                 <div class="panel-header">
                     <div>
                         <p class="panel-kicker">Swap</p>
-                        <h2>Two-ring role exchange</h2>
+                        <h2>Swap ring roles</h2>
                     </div>
                     <p class="panel-note">
-                        Sends <code>SWAP_ROLES</code> and reloads the persisted map.
-                    </p>
+                        Choose two different rings to exchange their assignments.</p>
                 </div>
                 <form id="swap-form" class="stack-form">
                     <label class="field">
@@ -178,12 +136,10 @@
                     <div class="panel-header gesture-header">
                         <div>
                             <p class="panel-kicker">Gestures</p>
-                            <h2>Chord mapping</h2>
+                            <h2>Simultaneous clicks</h2>
                         </div>
                         <p class="panel-note">
-                            Configures the hub-owned simultaneous-click gestures that
-                            currently map to middle, back, and forward mouse buttons.
-                        </p>
+                            Choose what happens when you press two or more rings together.</p>
                     </div>
 
                     <form id="gesture-form" class="stack-form">
@@ -202,9 +158,7 @@
                         <h2>Raw protocol</h2>
                     </div>
                     <p class="panel-note">
-                        Useful for commands the UI does not model yet. Responses render
-                        exactly as the hub returns them.
-                    </p>
+                        Send a single command to the hub and inspect its reply.</p>
                 </div>
 
                 <div class="quick-actions">
@@ -229,7 +183,8 @@
                             id="command-input"
                             type="text"
                             name="command"
-                            placeholder="FORGET_RING AA:BB:CC:DD:EE:FF"
+                            placeholder="GET_HUB_INFO"
+                            maxlength="128"
                             autocomplete="off"
                             spellcheck="false"
                             disabled
@@ -258,10 +213,10 @@
                         <h2>Session log</h2>
                     </div>
                     <p class="panel-note">
-                        Helpful when debugging parser or transport issues with a live hub.
+                        The latest 150 lines stay in this browser tab until you reconnect or reload.
                     </p>
                 </div>
-                <pre id="transcript-output" class="code-pane">Session transcript will appear here.</pre>
+                <pre id="transcript-output" tabindex="0" aria-label="Serial session log" class="code-pane">Session transcript will appear here.</pre>
             </section>
         </main>
     </div>

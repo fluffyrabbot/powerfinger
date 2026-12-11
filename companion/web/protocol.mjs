@@ -98,6 +98,9 @@ export function parseCommandLine(commandLine) {
         throw new TypeError("Command line must be a string.");
     }
 
+    if (/[^\x20-\x7e\t]/.test(commandLine) || commandLine.trim().length > 128) {
+        throw new Error("Enter one ASCII command of up to 128 characters.");
+    }
     const trimmed = commandLine.trim();
     if (!trimmed) {
         throw new Error("Command cannot be empty.");
@@ -297,7 +300,11 @@ export function parseKeyValueDataLines(dataLines) {
         if (!match) {
             throw new Error(`Expected key=value data line, got: ${line}`);
         }
-        values[match[1].trim()] = match[2].trim();
+        const key = match[1].trim();
+        if (!/^[a-z][a-z0-9_]*$/.test(key) || Object.hasOwn(values, key)) {
+            throw new Error(`Invalid or duplicate response field: ${key}`);
+        }
+        values[key] = match[2].trim();
     }
 
     return values;

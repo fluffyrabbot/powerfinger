@@ -268,8 +268,10 @@ Rules:
 - Role tokens are case-insensitive (`CURSOR`, `SCROLL`, `MODIFIER`).
 - MAC addresses use 6 colon-separated hex bytes (`AA:BB:CC:DD:EE:FF`).
 - Leading/trailing ASCII whitespace is ignored.
-- The current parser caps a normalized input line at 127 characters plus the
-  terminating NUL (`COMMAND_LINE_MAX_LEN = 128`).
+- The hub accepts up to 128 ASCII characters before LF or CRLF. It discards
+  malformed lines through the next LF, including lines with embedded NUL or CR.
+- A command has one terminal status. If the reply times out, the companion
+  closes the session because a late reply carries no request identifier.
 
 Responses are also text:
 
