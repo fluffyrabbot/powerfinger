@@ -2,7 +2,7 @@
 // PowerFinger — PowerPen DRV5032 wake debounce
 //
 // Tracks spurious DRV5032 deep-sleep wakes in retained memory so repeated
-// false wakes can temporarily disable GPIO8 as a wake source.
+// false wakes can temporarily disable a supported motion wake input.
 
 #include "pen_wake_debounce.h"
 
@@ -82,6 +82,7 @@ static PEN_WAKE_RTC_DATA_ATTR pen_wake_rtc_state_t s_rtc_state = {
     .drv5032_enabled = true,
 };
 
+static bool s_wake_sensor_available;
 static bool s_validation_pending = false;
 static uint32_t s_validation_deadline_ms = 0;
 
@@ -115,7 +116,7 @@ static void pen_wake_apply_mask(void)
 {
     uint64_t mask = WAKE_GPIO_MASK;
 
-    if (!s_rtc_state.drv5032_enabled) {
+    if (!s_wake_sensor_available || !s_rtc_state.drv5032_enabled) {
         mask &= ~(1ULL << PIN_WAKE_SENSOR);
     }
 
@@ -143,6 +144,7 @@ static void pen_wake_clear_validation(void)
 
 static void pen_wake_reset_counter(void)
 {
+    if (!s_wake_sensor_available) return;
     bool changed = (s_rtc_state.spurious_count != 0) || !s_rtc_state.drv5032_enabled;
 
     s_rtc_state.spurious_count = 0;
@@ -191,6 +193,16 @@ static void pen_wake_note_spurious(void)
 
 hal_status_t pen_wake_debounce_init(void)
 {
+    s_wake_sensor_available = false;
+    pen_wake_clear_validation();
+    // The current C3 can wake from the switches alone. Do not initialize
+    // an unused sensor pin or treat its level as evidence of a wake.
+    if (!(WAKE_GPIO_MASK & (1ULL << PIN_WAKE_SENSOR)) ||
+        !hal_sleep_gpio_can_wake(PIN_WAKE_SENSOR)) {
+        pen_wake_reset_rtc_state();
+        pen_wake_apply_mask();
+        return HAL_OK;
+    }
     hal_status_t rc = hal_gpio_init(PIN_BARREL, HAL_GPIO_INPUT_PULLUP);
     if (rc != HAL_OK) {
         return rc;
@@ -206,6 +218,7 @@ hal_status_t pen_wake_debounce_init(void)
         return rc;
     }
 
+    s_wake_sensor_available = true;
     hal_wake_cause_t wake_cause = hal_sleep_get_wake_cause();
     if (s_rtc_state.magic != PEN_WAKE_RTC_MAGIC ||
         wake_cause == HAL_WAKE_CAUSE_COLD_BOOT) {
@@ -226,7 +239,6 @@ hal_status_t pen_wake_debounce_init(void)
     bool wake_sensor_asserted = !hal_gpio_get(PIN_WAKE_SENSOR);
 
     pen_wake_apply_mask();
-    pen_wake_clear_validation();
 
     if (barrel_pressed) {
         pen_wake_reset_counter();
@@ -276,7 +288,7 @@ void pen_wake_debounce_note_validation_failure(void)
 
 bool pen_wake_debounce_drv5032_enabled(void)
 {
-    return s_rtc_state.drv5032_enabled;
+    return s_wake_sensor_available && s_rtc_state.drv5032_enabled;
 }
 
 uint8_t pen_wake_debounce_spurious_wake_count(void)

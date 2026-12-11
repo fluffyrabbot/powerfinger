@@ -1,5 +1,13 @@
 # PowerPen Specification — WSTD-BALL-NONE-NONE (Core PowerPen)
 
+**Build only.** The preliminary pen map assigns VBAT to ADC1 channel 7.
+The [ESP32-C3 ADC1 pin map](https://docs.espressif.com/projects/esp-idf/en/v4.4/esp32c3/api-reference/peripherals/adc.html)
+ends at channel 4. The four Hall inputs and the barrel switch already occupy
+GPIO0–4. Battery monitor initialization will fail before BLE starts. Keep
+the power check enabled. Before bench bring-up, review pin allocation and
+divider scaling together, then verify the reported voltage and cutoff with
+a battery simulator.
+
 **Wake limitation.** The [ESP32-C3 deep-sleep GPIO range](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/sleep_modes.html)
 excludes GPIO8. The current build supports barrel and tip wake on GPIO4 and
 GPIO5. Treat DRV5032 motion wake below as a design proposal that needs a
@@ -117,12 +125,9 @@ either direction generates a toggle.
 
 ```
 LDO 3.3V (always on) ──┬── VDD (DRV5032 pin 1)
-                        │
-                        ├── 100nF bypass cap ── GND
-                        │
-                        └── OUT (DRV5032 pin 3) ── GPIO8 (input only, no deep-sleep wake)
-                                                     │
-                        GND (DRV5032 pin 2) ── GND   └── ESP32-C3 deep sleep wake source
+                       └── 100nF bypass cap ── GND
+GND ────────────────────── GND (DRV5032 pin 2)
+GPIO8 (no wake) ────────── OUT (DRV5032 pin 3)
 ```
 
 The DRV5032 is powered from the LDO output, which stays live during deep sleep
@@ -146,20 +151,11 @@ must be set so that the rest-state field is clearly below the release threshold
 magnets at distances from 0.5mm to 5mm, recording output toggles over 60 seconds
 with no ball motion, to identify the safe placement zone.
 
-**Spurious wake debounce (firmware, required):** Even with correct placement,
-external magnetic interference or component variation can cause occasional false
-wakes. The power manager must implement a debounce policy:
-1. After DRV5032-triggered wake (GPIO8 low, GPIO4+GPIO5 high), if calibration
-   fails or no motion is detected within `WAKE_VALIDATION_MS` (default 200ms),
-   increment a spurious wake counter in RTC memory (survives deep sleep).
-2. After `SPURIOUS_WAKE_LIMIT` (default 3) spurious wakes within
-   `SPURIOUS_WAKE_WINDOW_MS` (default 30,000ms), disable GPIO8 as a wake source.
-   The pen falls back to barrel-switch-only and tip-dome-only wake.
-3. Reset the counter on: successful tracking session (motion above noise
-   threshold while connected), barrel switch press, or USB charging voltage
-   detected.
-4. A DRV5032-disabled state must be visible in the diagnostics snapshot
-   (`drv5032_wake_enabled`, `spurious_wake_count`).
+**Proposed motion wake.** The host tests simulate a supported wake pin.
+After a wake with the Hall switch asserted and both buttons up, a failed
+calibration or no movement within 200 ms increments a retained counter.
+Three such wakes in 30 seconds disable motion wake. A barrel press or
+movement resets the counter. This policy is inactive on the current C3 map.
 
 **Failure scenario without debounce:** Magnet at threshold → DRV5032 oscillates →
 wake → Hall gate-on (12mA) → calibration fail → sleep → repeat. This duty-cycles
@@ -171,10 +167,10 @@ DRV5032 is a convenience for motion wake, not a safety-critical component.
 Document in user-facing material that if the pen stops waking on ball roll,
 click-to-wake is the fallback.
 
-**Firmware integration.** The pen policy requests GPIO4, GPIO5 and GPIO8.
-The shared sleep driver filters this mask through ESP-IDF before arming
-wake. Only GPIO4 and GPIO5 remain. The pen policy's retained spurious wake
-counter cannot establish hardware support for GPIO8.
+**Firmware integration.** The default wake mask contains only GPIO4 and
+GPIO5. The pen checks the target’s wake capability even with an older mask.
+It skips initialization of the unused GPIO8 input and reports
+`drv5032_wake_enabled = false` with no pending validation.
 On wake, the power manager gates on the 4x DRV5053 array via the MOSFET and the
 ball+Hall driver applies `BALL_HALL_POWER_ON_MS` (current implementation: 2ms)
 before capturing baselines, which is the effective `HALL_STABILIZATION_MS`
@@ -211,7 +207,7 @@ logic as ring Phase 2.
 | GPIO4 | Barrel switch (Kailh GM8.0) | Internal pull-up, active-low, wake-capable |
 | GPIO5 | Tip dome (Snaptron SQ) | Internal pull-up, active-low, wake-capable |
 | GPIO6 | Hall VCC gate (MOSFET) | Active-low for P-ch MOSFET |
-| GPIO7 | VBAT ADC | Battery voltage monitor via divider |
+| GPIO7 | Invalid VBAT assignment | No ADC input here. Board review required. |
 | GPIO8 | DRV5032 output | Active-low input, unavailable during deep sleep |
 | GPIO10 | USB D- | USB-C (charging + serial) |
 | GPIO18 | SDA (I2C, future IMU) | Reserved for Phase 7 IMU hybrid |
@@ -266,7 +262,7 @@ the current codebase.
 
 | Component | Ring Location | What Changes |
 |-----------|---------------|-------------|
-| Click interface | `ring/components/click/` | `click_is_pressed()` is now source-aware and the pen build swaps in `click_pen.c` for barrel + tip GPIO handling |
+| Click interface | `ring/components/click/` | `click_read(source)` returns the stable state and whether the switch is settling. `click_gpio.c` tracks barrel and tip independently. |
 | Dead zone | `ring/components/click/dead_zone.c` | Caller-owned `dead_zone_ctx_t` instances let the pen suppress tip motion without suppressing barrel clicks |
 | Power manager | `ring/components/power/` | Shared code now supports wake GPIO masks, calibration-failure Hall gate-off, and a runtime wake-mask override used by DRV5032 debounce |
 | Diagnostics | `ring/components/diagnostics/` | Snapshot now carries `drv5032_wake_enabled` and `spurious_wake_count` so bring-up logs can show when motion wake has been disabled |
@@ -275,17 +271,17 @@ the current codebase.
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| Wake debounce | `pen/components/pen_wake/` | DRV5032 spurious-wake window tracking, GPIO8 wake disable/restore, and validation timing |
+| Wake debounce | `pen/components/pen_wake/` | DRV5032 spurious-wake window tracking, target capability check, and validation timing |
 
 ### PowerPen-Specific (Configuration Only)
 
 | Concern | What Changes | Approach |
 |---------|-------------|----------|
 | Pin assignments | Different GPIO map (+ DRV5032 wake pin) | Kconfig / `sdkconfig.defaults` per target |
-| Wake GPIO bitmask | Three wake sources vs ring's one | `CONFIG_POWERFINGER_WAKE_GPIO_MASK` in Kconfig |
+| Wake GPIO bitmask | Two wake switches | `CONFIG_POWERFINGER_WAKE_GPIO_MASK` in Kconfig |
 | Wake sensor debounce | Spurious wake counter + DRV5032 disable | See wake sensor circuit section |
-| Click topology | Two independent switches (barrel + tip) | Requires click interface extension (see table above) |
-| Dead zone tuning | Barrel: disabled. Tip: enabled | Requires dead zone instanceability (see table above) |
+| Click topology | Two independent switches (barrel + tip) | Uses the shared GPIO driver |
+| Dead zone tuning | Barrel: disabled. Tip: enabled | Uses the controller’s tip dead zone |
 | Hall power gating | GPIO for MOSFET gate | Already in power manager; pen just sets Kconfig pin |
 | DRV5032 circuit | Always-on LDO rail, GPIO8 | See wake sensor circuit section |
 | Device identity | BLE device name, appearance | Kconfig: "PowerPen" vs "PowerFinger Ring" |
@@ -317,9 +313,9 @@ centralized; the pen adds only the DRV5032 debounce component locally.
 | Click mapping | Barrel = left, tip = right | Barrel bypasses dead zone; tip uses dead zone |
 | Hall sensitivity | `10` (1.0x) | `CONFIG_POWERFINGER_HALL_SENSITIVITY` |
 | Hall settle delay | `BALL_HALL_POWER_ON_MS = 2ms` | Applied inside the ball+Hall driver after rail enable |
-| Wake GPIO mask | `0x130` | Requested mask. The ESP32-C3 arms only GPIO4 and GPIO5 (`0x30`). |
+| Wake GPIO mask | `0x30` | Barrel and tip switches on GPIO4 and GPIO5. |
 | Wake validation | `200ms` | `CONFIG_POWERFINGER_WAKE_VALIDATION_MS` |
-| Spurious wake policy | `3 wakes / 30s` | Disables GPIO8 only; barrel + tip remain wake-capable |
+| Spurious wake policy | `3 wakes / 30s` | Simulated motion wake only |
 | Sleep timeout | `45,000ms` | Current pen bring-up default |
 | Tip dead zone | `50ms`, `10 counts` | Inherited runtime defaults from shared ring settings |
 
@@ -355,9 +351,9 @@ lifecycle actions only (`start_advertising`, `stop_advertising`,
 `enter_deep_sleep`).
 
 ```
-                         gpio_interrupt
-  ┌────────────┐      (barrel switch, DRV5032    ┌──────────┐
-  │ DEEP_SLEEP │ ──── wake sensor, or tip dome) ► │ BOOTING  │
+                       GPIO wake
+  ┌────────────┐                                  ┌──────────┐
+  │ DEEP_SLEEP │ ─────── barrel or tip ─────────► │ BOOTING  │
   └────────────┘                                  └────┬─────┘
        ▲                                               │ calibration_complete
        │ sleep_timeout                                 ▼
@@ -374,12 +370,8 @@ lifecycle actions only (`start_advertising`, `stop_advertising`,
   └────────────────────┘
 ```
 
-**Wake sources for deep sleep (all three are GPIO interrupt sources):**
-- Barrel switch (GPIO4) — user picks up pen and clicks
-- Proposed DRV5032 wake sensor (requires rerouting from GPIO8) — user rolls pen on surface, magnet triggers
-  digital Hall switch (subject to spurious wake debounce — see wake sensor
-  section)
-- Tip dome (GPIO5) — user presses pen tip into surface
+The default wake sources are the barrel switch on GPIO4 and the tip dome on
+GPIO5. Both are active low.
 
 **Wake sequence:** GPIO interrupt fires → `RING_EVT_GPIO_WAKE` → transition to
 `RING_STATE_BOOTING` → power manager gates on Hall VCC (MOSFET) → wait
@@ -411,32 +403,24 @@ ring Phases 0–9.
 
 ### PP1 — Shared Interface Extensions
 
-Prerequisite work in shared components before the pen build target can function.
+The shared GPIO driver debounces the barrel (`CLICK_SOURCE_PRIMARY`) and tip
+(`CLICK_SOURCE_SECONDARY`) separately. Each poll consumes up to one stable
+transition per switch. A press held through connection must be released
+before that switch can click.
 
-**Click interface:** Add `click_source_t` enum (`CLICK_SOURCE_PRIMARY`,
-`CLICK_SOURCE_SECONDARY`). Change `click_is_pressed()` to accept a source
-parameter or return a bitmask. Ring callers pass `CLICK_SOURCE_PRIMARY` — no
-behavioral change for the ring.
+The controller owns one `dead_zone_ctx_t` for the tip. The barrel remains
+usable for dragging while the tip is up. Both switches can wake the pen via
+`CONFIG_POWERFINGER_WAKE_GPIO_MASK`. GPIO8 motion wake remains deferred.
 
-**Dead zone:** Convert `dead_zone.c` from module-level singleton state to
-instanceable `dead_zone_ctx_t`. `dead_zone_update()` takes a context pointer.
-Ring allocates one instance; pen allocates two (barrel: dead zone disabled,
-tip: dead zone enabled). Existing `test_dead_zone.c` updated.
-
-**Power manager wake:** Replace single-pin wake GPIO config in
-`power_manager_enter_sleep()` with Kconfig-driven
-`CONFIG_POWERFINGER_WAKE_GPIO_MASK` bitmask. Ring sets one bit (dome pin); pen
-sets three (barrel, tip dome, DRV5032). Add Hall gate-off on the calibration
-failure path.
-
-**Done when:** Ring firmware still passes all existing tests with the extended
-interfaces. `test_dead_zone.c` covers multi-instance operation.
+**Bench acceptance.** Verify independent and simultaneous clicks, a barrel
+drag, a tip click without cursor displacement, and release after reconnect.
+Preserve HID traces for comparison with the host tests.
 
 ### PP2 — PowerPen Build Target
 
 Stand up `firmware/pen/` with CMakeLists.txt that pulls shared components.
 Kconfig sets `POWERFINGER_FORM_FACTOR=PEN`, device name "PowerPen", pen pin map,
-three-GPIO wake mask. Verify `idf.py build` produces a binary. Flash to ESP32-C3
+two-switch wake mask. Verify `idf.py build` produces a binary. Flash to ESP32-C3
 dev board. Confirm BLE HID pairing works.
 
 **Done when:** `cd firmware/pen && idf.py build` succeeds and the binary pairs
@@ -449,7 +433,7 @@ left click (dead zone disabled), tip dome → right click (dead zone enabled).
 Verify independent operation including simultaneous press.
 
 **Done when:** Two switches on breadboard produce independent left/right click
-HID events. Barrel click is immediate; tip click has dead zone. Simultaneous
+HID events. Both switches debounce. Only tip presses suppress movement. Simultaneous
 press produces both buttons in HID report.
 
 ### PP4 — Ball+Hall Integration on PowerPen
@@ -465,24 +449,14 @@ three test angles. Per-axis sensitivity data documented.
 
 ### PP5 — Deep Sleep Wake and Hall Power Gating
 
-Combined DRV5032 wake sensor integration and Hall power gating validation — these
-are the same bench session with the same hardware rig.
+After board review, verify independent barrel and tip wake, Hall rail gating,
+settling before calibration, and a clean first click after release. Capture
+the sleep current with the Hall rail off and wake-to-first-report latency
+with a bonded peer. The proposed sleep current target is below 25 µA.
 
-Wire DRV5032 breakout near one roller spindle magnet. Configure three-GPIO wake
-bitmask. Verify:
-- DRV5032 triggers on ball rotation (magnet sweep past sensor)
-- ESP32-C3 wakes from deep sleep on each of the three wake sources independently
-- MOSFET gating of Hall VCC rail works (gate on → sensors stabilize → calibrate)
-- Spurious wake debounce engages after 3 false wakes in 30 seconds
-- Deep sleep current with Hall sensors gated: measure and confirm < 25µA
-- Wake-to-first-report latency with bonded peer: measure with logic analyzer
-
-**DRV5032 placement test:** Position 1x1mm N52 magnet at distances from 0.5mm to
-5mm from DRV5032FB. At each distance, record output toggles over 60 seconds with
-no ball motion. Identify the oscillation zone and the safe placement zone.
-
-**Done when:** All three wake sources work. Deep sleep current < 25µA. Spurious
-wake debounce verified. Bonded-peer wake-to-first-report latency documented.
+Keep the DRV5032 placement sweep and false-wake tests deferred until a
+wake-capable routing exists. The current profile must report motion wake
+disabled even if the sensor output is low at boot.
 
 ### PP6 — PowerPen Ergonomic Tuning
 
@@ -513,8 +487,8 @@ breadboard pen rig.
 |-------|--------|----------------|-----------------|
 | Barrel wake | Wakes from deep sleep | Pending bench | |
 | Tip wake | Wakes from deep sleep | Pending bench | |
-| DRV5032 wake | Wakes from deep sleep | Pending bench | |
-| Spurious wake disable | GPIO8 disabled after 3 false wakes / 30s | Software implemented, bench pending | |
+| DRV5032 wake | Disabled on GPIO8 | Requires rerouting | |
+| Spurious wake disable | Motion wake disabled after 3 false wakes / 30s | Host simulation only | |
 | Deep sleep current | `< 25µA` | Pending bench | |
 | Wake-to-first-report latency | `< 500ms` bonded best case | Pending bench | |
 | DRV5032 placement sweep | Safe zone identified | Pending bench | |

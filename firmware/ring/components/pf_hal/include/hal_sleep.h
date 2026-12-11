@@ -21,6 +21,9 @@ typedef enum {
 // the device reboots on wake. For LIGHT sleep, returns after wakeup.
 hal_status_t hal_sleep_enter(hal_sleep_mode_t mode);
 
+// Check the deep sleep capability of this GPIO on the target chip.
+bool hal_sleep_gpio_can_wake(hal_pin_t pin);
+
 // Configure a GPIO pin as a wake source for deep sleep.
 // Must be called before hal_sleep_enter(HAL_SLEEP_DEEP).
 // level: the GPIO level that triggers wake (true = high, false = low).

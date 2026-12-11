@@ -33,6 +33,16 @@ hal_status_t hal_sleep_enter(hal_sleep_mode_t mode)
     }
 }
 
+bool hal_sleep_gpio_can_wake(hal_pin_t pin)
+{
+#if SOC_GPIO_SUPPORT_HP_PERIPH_PD_SLEEP_WAKEUP
+    return pin < 64 && esp_sleep_is_valid_wakeup_gpio((gpio_num_t)pin);
+#else
+    (void)pin;
+    return false;
+#endif
+}
+
 hal_status_t hal_sleep_configure_wake_gpio(hal_pin_t pin, bool level)
 {
     if (pin >= 64) return HAL_ERR_INVALID_ARG;
@@ -49,7 +59,7 @@ hal_status_t hal_sleep_configure_wake_gpio_mask(uint64_t pin_mask, bool level)
     uint64_t supported = 0;
     for (uint8_t pin = 0; pin < 64; ++pin) {
         if (!(pin_mask & (1ULL << pin))) continue;
-        if (esp_sleep_is_valid_wakeup_gpio((gpio_num_t)pin)) {
+        if (hal_sleep_gpio_can_wake(pin)) {
             supported |= 1ULL << pin;
         } else {
             ESP_LOGW(TAG, "GPIO%u cannot wake from deep sleep", pin);

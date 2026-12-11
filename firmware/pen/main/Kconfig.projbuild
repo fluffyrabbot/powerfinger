@@ -93,6 +93,7 @@ menu "PowerFinger Configuration"
 
     config POWERFINGER_WAKE_SENSOR_PIN
         int "DRV5032 wake sensor GPIO pin"
+        range 0 63
         default 8
 
     config POWERFINGER_DOME_PIN
@@ -122,10 +123,10 @@ menu "PowerFinger Configuration"
 
     config POWERFINGER_WAKE_GPIO_MASK
         int "Deep sleep wake GPIO bitmask"
-        default 304
+        default 48
         help
             Bitmask of GPIOs enabled as deep sleep wake sources.
-            PowerPen default is GPIO4 | GPIO5 | GPIO8.
+            GPIO4 and GPIO5 wake the ESP32-C3. GPIO8 cannot wake this chip.
 
     config POWERFINGER_WAKE_VALIDATION_MS
         int "DRV5032 wake validation window (ms)"

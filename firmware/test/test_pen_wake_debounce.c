@@ -138,9 +138,29 @@ void test_tip_dome_wake_does_not_arm_drv5032_validation(void)
     TEST_ASSERT_EQUAL(0, pen_wake_debounce_spurious_wake_count());
 }
 
+// Even an older profile requesting GPIO8 must respect the actual chip.
+static void test_unavailable_motion_wake_stays_disabled_after_activity(void)
+{
+    mock_hal_reset();
+    mock_hal_set_supported_wake_pins(0x3f);
+    mock_hal_set_wake_cause(HAL_WAKE_CAUSE_GPIO);
+    mock_hal_set_gpio_input(8, false);
+    TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
+    TEST_ASSERT_EQUAL(HAL_OK, pen_wake_debounce_init());
+    TEST_ASSERT_FALSE(pen_wake_debounce_validation_pending());
+    pen_wake_debounce_note_motion();
+    pen_wake_debounce_note_barrel_press();
+    TEST_ASSERT_FALSE(pen_wake_debounce_drv5032_enabled());
+    power_manager_enter_sleep(true);
+    uint64_t mask = 0;
+    mock_hal_get_last_wake_gpio_mask(&mask, NULL);
+    TEST_ASSERT_TRUE(mask == 0x30ULL);
+}
+
 void run_pen_wake_debounce_tests(void)
 {
     printf("Pen wake debounce tests:\n");
+    RUN_TEST(test_unavailable_motion_wake_stays_disabled_after_activity);
     RUN_TEST(test_false_drv5032_wakes_disable_gpio8_after_limit);
     RUN_TEST(test_barrel_press_reenables_drv5032_wake);
     RUN_TEST(test_spurious_wake_window_expiry_resets_counter_before_disable);
