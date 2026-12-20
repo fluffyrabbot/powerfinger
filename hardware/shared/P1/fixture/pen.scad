@@ -82,6 +82,6 @@ module core_model() {
     color(board) translate([14,0,4.2]) slab(28,20,pcb);
     color(metal) translate([22.4,0,5.2]) slab(11.2,13.2,2.4);
     color(dark) translate([30.7,0,5.2]) slab(5.4,13.2,0.95);
-    // Active parts on left. Bottom 3.3 mm reserved for J2 and J4 tails.
+    // Active parts on left. Bottom 3.3 mm reserved for J2 tails and the bare J4 pads.
     color(dark) translate([8.25,1.4,5.2]) slab(16.5,16.2,1.6);
 }

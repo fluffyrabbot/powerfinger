@@ -4,7 +4,9 @@
 For new hardware use [P1 numbered connections and component targets](../shared/P1/parts.csv),
 [complete-device populations](../shared/P1/systems.csv) and the
 [quote check](../shared/P1/README.md#can-we-afford-it). All three forms use
-the shared P1 controller. The tables below are earlier variant estimates.
+the shared P1 controller. The [prototype budget](../contracts/prototype-bom.json)
+sets an inclusive $15 fitted limit on the lowest-cost complete ring and
+$25 per other variant. Include the full device even when reusing test parts. The tables below are earlier variant estimates.
 Their priority labels predate this board revision. Do not place orders from them.
 
 Pre-schematic BOMs for P0 and P1 prototype variants. These are intent documents
@@ -16,7 +18,7 @@ these files become reference.
 
 | File | Variant | BOM Target | Priority |
 |------|---------|-----------|----------|
-| `R30-OLED-NONE-NONE.csv` | Optical ring (30°, dome click) | ~$9 | P0 |
+| `R30-OLED-NONE-NONE.csv` | Optical ring (30°, dome click) | $15 maximum | P0 |
 | `R30-BALL-NONE-NONE.csv` | Ball+Hall ring (30°, dome click) | ~$11 | P1 |
 | `WSTD-BALL-NONE-NONE.csv` | Ball+Hall wand (standard tip) | ~$14 | P1 |
 | `USB-HUB.csv` | USB hub dongle (BLE central + USB HID) | ~$5–6 | P0 |

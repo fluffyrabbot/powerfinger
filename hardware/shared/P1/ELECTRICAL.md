@@ -70,6 +70,10 @@ The [Espressif supply guidance](https://docs.espressif.com/projects/esp-hardware
 
 ### Passive switch margin
 
+The [5.3 mm double-sided pad drawing](https://www.snaptron.com/products/pcb-pads/double-sided-contact-pad/) gives Ø2.03 centre, Ø4.00 inner ring, Ø5.76 outer ring and Ø0.41 vent. These agree with CONTACT. The top mask opening is Ø5.96. Require an open plated vent, exposed ring, clean flat switch land and no paste. Obtain an explicit [contact finish and thickness](https://www.snaptron.com/products/pcb-pads/plating-venting/) suitable for the intended cycle count from the dome supplier and check it against board-house capabilities. Confirm the return path after the retainer and [actuator](fixture/README.md#swappable-tops) are installed.
+
+[RCG05200N specifications](https://www.snaptron.com/products/standard-domes/rcg-series/) list a 0.05 mA lower switching current. With only the external pull, the 3 V, 1 kΩ stress case below gives about 0.115 mA at the weak-pull corner including modelled leakage. Recheck current, bounce and voltage on a physical board, including when asleep. Check the jack and plug separately for dry-circuit service.
+
 The regulator's ±2% accuracy at its specified test point allows 3.366 V on a nominal 3.3 V rail. D1 uses a **5.2 V** working rating for headroom on an open switch. The [D1 characteristics](https://assets.nexperia.com/documents/data-sheet/PESD5V2S2UT.pdf#page=4) give 1 µA maximum leakage at 5.2 V and 25 °C, up to 200 pF at zero bias and a clamp as high as 9 V at the specified 1 A pulse. R6 and R7 limit transient current. Neither the diode nor this calculation guarantees the GPIO survives ESD. Keep the ground return short. Test the complete housing, cable and socket with qualified equipment.
 
 Use `scripts/p1_limits.py` for the slow contact path. The [module inputs](https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf#page=21) require ≤0.25 VDD closed and ≥0.75 VDD open. Use 1% resistor bounds, 50 nA GPIO leakage and 2 pF typical pin capacitance. At 3.0 V, a **hypothetical** 1 kΩ switch loop with the external pull alone leaves about 363 mV low margin. With 2 µA extra leakage and 2 nF of cable capacitance the lumped model leaves about 675 mV high margin and reaches high in 79 µs from zero. At 3.6 V expect up to 150.3 µA per held short contact from the pull-up alone. As a sensitivity check, adding a 22.5 kΩ internal pull-up (half the typical 45 kΩ, no guaranteed minimum) would leave only 73 mV low margin. Measure resistance, release waveform, current and both levels on the actual arrangement including sleep and wake. Keep powered accessories off J3.
@@ -90,6 +94,8 @@ The screen uses the [ESP32-C3 calibrated ADC specification](https://documentatio
 
 ### Controller copper
 
+CORE uses a 0.20 mm minimum trace width and different-net clearance, shared with LIGHT, AXIS and CONTACT. Two ground vias by J3 and C1 moved to (0.59, 7.485) and (8.25, 2.67), with Y positive down. This raised the minimum plotted separation from 0.1882 to 0.2000 while preserving the pad positions, stack and via count. See the [process comparison](SOURCING.md#process-checks-before-quoting) for drill and edge results.
+
 The longest straight section from the regulator to the radio is 0.96 mm wide on the back, narrowing to 0.56 mm beside the GPIO2 strap via. The earlier 0.52 mm route modelled 11.43 mV for the larger loop loss below. A 1.20 mm trial cut that to 9.24 mV but interrupted the narrow outer ground strip. The selected width preserves that strip and leaves the same component positions and board outline.
 
 Use `scripts/p1_review.py --dc` for `drops.json`. It solves four-neighbour resistor grids on the two Gerber copper layers after subtracting bores. Assume standard annealed copper at 20 °C, 35 µm sheets, 1 mm long plated barrels with 20 µm walls and equipotential rims one cell wide. Use [NBS Copper Wire Tables, p. 59](https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular31.pdf#page=63) for 1.7241 × 10⁻⁸ Ω m and a resistance coefficient of 0.00393 per °C. These are modelling assumptions. Require actual finished copper specifications from the fabricator.
@@ -100,7 +106,7 @@ Distribute a hypothetical 500 mA across 0.30 mm diameter disks at pad centres. M
 |---|---:|---:|
 | 62.5 µm grid | 9.53 | 9.76 |
 | 40 µm grid | 9.40 | 9.63 |
-| 40 µm grid, half copper and via wall thicknesses at 60 °C | 21.75 | 22.29 |
+| 40 µm grid, half copper and via wall thicknesses at 60 °C | 21.74 | 22.29 |
 
 On the fine nominal grid the separate contributions are 0.82 mV from J1 to Q1, 1.29 mV from Q1 to U2, 6.11 mV from U2 to the module and 1.17–1.41 mV back to J1. The thin, hot case scales all resistances by 2.3144 for sensitivity. The total gives a scale to compare with the 82 mV planning allowance. Do not subtract the whole loop from that allowance. VIN is sensed after Q1 and the ADC ground, regulator ground and return to J1 occupy different positions.
 

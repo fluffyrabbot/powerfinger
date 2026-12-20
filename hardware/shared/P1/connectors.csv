@@ -1,12 +1,12 @@
-use,mpn,ring,puck,pen,fixture,from_pieces,usd_each,second_from,second_usd,third_from,third_usd,fourth_from,fourth_usd,checked_utc,link,other_listing,style
-J1 source socket housing,SYP-02T-1,1,1,1,1,5,0.0839,,,,,,,2026-12-20,https://www.lcsc.com/product-detail/C595370.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYP-02T-1/2206861,both
-J1 board pin housing,SYR-02T,1,1,1,1,5,0.1257,,,,,,,2026-12-20,https://www.lcsc.com/product-image/C595371.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYR-02T/2409499,both
-J1 source sockets,SYF-001T-P0.6,2,2,2,2,1,0.1000,10,0.0630,,,,,2026-12-20,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYF-001T-P0-6/2027280,https://www.lcsc.com/product-detail/C2983905.html,both
-J2 core socket housing,SMP-04V-BC,1,1,2,1,5,0.1035,,,,,,,2026-12-20,https://www.lcsc.com/product-image/C398477.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SMP-04V-BC/7230521,both
-J2 head pin housing,SMR-04V-B,1,1,2,1,5,0.1143,,,,,,,2026-12-20,https://www.lcsc.com/product-detail/C161714.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SMR-04V-B/2137107,both
-J2 core sockets,SHF-001T-0.8BS,4,4,8,4,100,0.0218,,,,,,,2026-12-20,https://www.lcsc.com/product-detail/C141769.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SHF-001T-0-8BS/527351,both
-J1 board and J2 head pins,SYM-001T-P0.6(N),6,6,10,6,100,0.0296,,,,,,,2026-12-20,https://www.lcsc.com/product-image/C246760.html,https://www.tme.eu/en/details/sym-001t-p0.6/raster-signal-connectors-2-50mm/jst/sym-001t-p0-6-n/,both
-J3 switch socket,FE-ADT-333,1,1,2,1,1,0.80,2,0.74,6,0.70,11,0.67,2026-12-20,https://www.mycablemart.com/store/cart.php?m=product_detail&p=7577,,inline
-J3 switch plug,FE-ADT-331,1,1,2,2,1,1.09,2,0.98,6,0.92,11,0.86,2026-12-20,https://www.mycablemart.com/store/cart.php?m=product_detail&p=7575,,inline
-J3 panel socket,A-865,1,1,2,1,1,0.22,50,0.20,100,0.18,500,0.16,2026-12-20,https://www.taydaelectronics.com/hardware-tools/3-5mm-plugs-jacks/3-5mm-mono-enclosed-socket.html,https://www.taydaelectronics.com/datasheets/files/A-865.pdf,panel
-J3 panel plug,A-2238,1,1,2,2,1,0.12,,,,,,,2026-12-20,https://www.taydaelectronics.com/3-5mm-mono-plug.html,,panel
+use,mpn,ring,puck,pen,fixture,from_pieces,usd_each,second_from,second_usd,third_from,third_usd,fourth_from,fourth_usd,checked_utc,link,other_listing,style,other_usd_one,other_usd_ten
+J1 source socket housing,SYP-02T-1,1,1,1,1,5,0.0839,,,,,,,2026-12-20,https://www.lcsc.com/product-detail/C595370.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYP-02T-1/2206861,both,0.1400,0.1210
+J1 board pin housing,SYR-02T,1,1,1,1,5,0.1257,,,,,,,2026-12-20,https://www.lcsc.com/product-image/C595371.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYR-02T/2409499,both,0.2000,0.1710
+J1 source sockets,SYF-001T-P0.6,2,2,2,2,1,0.1000,10,0.0630,,,,,2026-12-20,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYF-001T-P0-6/2027280,https://www.lcsc.com/product-detail/C2983905.html,both,,
+J2 core socket housing,SMP-04V-BC,1,1,2,1,5,0.1035,,,,,,,2026-12-20,https://www.lcsc.com/product-image/C398477.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SMP-04V-BC/7230521,both,0.1600,0.1330
+J2 head pin housing,SMR-04V-B,1,1,2,1,5,0.1143,,,,,,,2026-12-20,https://www.lcsc.com/product-detail/C161714.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SMR-04V-B/2137107,both,0.1800,0.1560
+J2 core sockets,SHF-001T-0.8BS,4,4,8,4,100,0.0218,,,,,,,2026-12-20,https://www.lcsc.com/product-detail/C141769.html,https://www.digikey.com/en/products/detail/jst-sales-america-inc/SHF-001T-0-8BS/527351,both,,
+J1 board and J2 head pins,SYM-001T-P0.6(N),6,6,10,6,100,0.0296,,,,,,,2026-12-20,https://www.lcsc.com/product-image/C246760.html,https://www.tme.eu/en/details/sym-001t-p0.6/raster-signal-connectors-2-50mm/jst/sym-001t-p0-6-n/,both,,
+J3 switch socket,FE-ADT-333,1,1,2,1,1,0.80,2,0.74,6,0.70,11,0.67,2026-12-20,https://www.mycablemart.com/store/cart.php?m=product_detail&p=7577,,inline,,
+J3 switch plug,FE-ADT-331,1,1,2,2,1,1.09,2,0.98,6,0.92,11,0.86,2026-12-20,https://www.mycablemart.com/store/cart.php?m=product_detail&p=7575,,inline,,
+J3 panel socket,A-865,1,1,2,1,1,0.22,50,0.20,100,0.18,500,0.16,2026-12-20,https://www.taydaelectronics.com/hardware-tools/3-5mm-plugs-jacks/3-5mm-mono-enclosed-socket.html,https://www.taydaelectronics.com/datasheets/files/A-865.pdf,panel,,
+J3 panel plug,A-2238,1,1,2,2,1,0.12,,,,,,,2026-12-20,https://www.taydaelectronics.com/3-5mm-mono-plug.html,,panel,,

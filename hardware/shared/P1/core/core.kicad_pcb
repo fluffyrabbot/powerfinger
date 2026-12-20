@@ -3895,7 +3895,7 @@
 		(uuid "9194aade-e1c9-543d-a4fc-6e6b0b15f870")
 	)
 	(via
-		(at 1.09 7.47)
+		(at 0.59 7.485)
 		(size 0.55)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
@@ -3935,7 +3935,7 @@
 		(uuid "c5a73a37-4b50-5f4c-926a-1b678cc37ec2")
 	)
 	(via
-		(at 8.11 2.61)
+		(at 8.25 2.67)
 		(size 0.55)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")

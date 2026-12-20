@@ -10,7 +10,20 @@ remote_pivot_z = stop_z + hub_r;
 arm_bore = 3.05;  // finished bore around a smooth 3 mm axle
 plate_gap = stop_z-button_deck;
 projection = striker + plate_gap;
-lift_angle = asin(stroke/arm);
+// At rest the lower edge of the tilted flat tip just reaches the unloaded plane.
+// Solve a sin(theta) + b (1-cos(theta)) = stroke using tan(theta/2).
+tip_arm = arm-striker_d/2;
+tip_depth = hub_r+projection;
+lift_angle = 2*atan(stroke/(tip_arm+sqrt(tip_arm*tip_arm+stroke*(2*tip_depth-stroke))));
+tip_shift = abs(arm*(1-cos(lift_angle))-tip_depth*sin(lift_angle));
+tip_step = 0.8;    // Reduced nose of captive M2 adjuster, clear of the switch.
+assert(tip_step>stroke && projection-tip_step>1);
+module remote_adjuster() {
+    translate([0,0,-projection]) {
+        cylinder(d=striker_d,h=tip_step+eps);
+        translate([0,0,tip_step]) cylinder(d=2,h=7-tip_step);
+    }
+}
 remote_error = 0; // displaced stop for the interference test only
 assert(arm_bore>=3 && arm_bore<=3.25);
 assert(plate_gap>=1.8 && projection>1.4 && projection<5);
@@ -61,7 +74,7 @@ module remote() {
     translate([0,0,2*explode]) contact_model();
     translate([0,0,3*explode]) press_pose(lift_angle) {
         color(top) remote_paddle();
-        color(accent) translate([0,0,-projection]) cylinder(d=2,h=7);
+        color(accent) remote_adjuster();
     }
     color(metal) translate([0,0,3*explode]) remote_axis() across(3,53);
 }
@@ -77,6 +90,6 @@ module remote_collisions() {
     intersection() {
         ring_plate();
         for(a=[0,lift_angle/2,lift_angle])
-            press_pose(a) translate([0,0,-projection]) cylinder(d=2,h=7);
+            press_pose(a) remote_adjuster();
     }
 }

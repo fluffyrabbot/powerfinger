@@ -1,0 +1,5 @@
+{
+  "license": "CERN-OHL-S-2.0",
+  "base_ring_max_usd": 15,
+  "per_variant_max_usd": 25
+}

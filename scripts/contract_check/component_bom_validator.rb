@@ -70,8 +70,8 @@ class ComponentBomValidator < BaseValidator
     target_cost = call(:fetch, variant, %w[bom target_usd_prototype], ContractCheck::VARIANT_REL)
     total_rows = bom.select { |row| row["Ref"].to_s.empty? && row["Description"].to_s.include?("TARGET BOM") }
     fail!("BOM missing TARGET BOM row") if total_rows.empty?
-    unless total_rows.any? { |row| row["Unit Cost (1-10)"].to_s.include?("~$#{target_cost}") }
-      fail!("BOM target row must include ~$#{target_cost}")
+    unless total_rows.length == 1 && total_rows.first["Unit Cost (1-10)"] == "$#{target_cost}"
+      fail!("expected a single BOM target row of $#{target_cost}")
     end
   end
 

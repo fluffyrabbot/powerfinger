@@ -19,8 +19,11 @@ with a concrete recommended follow-up and its acceptance criteria.
 - **Accessibility-first.** Every design decision must work for users with limited
   mobility, not just able-bodied desk users. If a feature helps gamers but hurts
   accessibility, cut it.
-- **BOM ceiling.** No single variant may exceed $25 BOM at prototype scale. The
-  cheapest ring variant must stay under $10.
+- **Prototype BOM.** The lowest-cost complete ring has a target ceiling of
+  **$15 USD**. Every other variant has a **$25 USD** ceiling. Both include
+  equality and apply to fitted materials per unit. Track minimum purchases,
+  assembly, tools, taxes and delivery separately. Keep the canonical limits in
+  [hardware/contracts/prototype-bom.json](hardware/contracts/prototype-bom.json).
 - **License compliance.** All hardware files: CERN-OHL-S 2.0. All firmware/software:
   MIT. Never introduce proprietary dependencies. Never use a permissive hardware
   license — the reciprocal requirement and patent retaliation clause are load-

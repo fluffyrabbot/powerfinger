@@ -67,7 +67,7 @@ PowerFinger project.
 - **URL:** https://hackaday.io/
 - **What:** Where EEs who build weird things for fun hang out. Projects get
   featured on the Hackaday front page.
-- **Why:** A $9 ring mouse with a corny name and an accessibility mission is
+- **Why:** A ring mouse with a $15 parts target and an accessibility mission is
   exactly the kind of project that gets Hackaday featured — worth more than any
   cold outreach. Also serves as a defensive publication venue (indexed,
   timestamped, searchable by patent examiners).
@@ -167,8 +167,8 @@ for jewelry and merchandise. We'd like to officially license the association.
   "One Ring" that *distributes* agency rather than *concentrating* surveillance
   would be a quiet, elegant counterstatement. The contrast markets itself.
 - **Revenue is possible.** We'd offer a small equity stake or per-unit royalty on
-  any commercial kits sold under the "One Ring" branding. The dollar amounts are
-  tiny (it's a $9 BOM device) but the gesture is real.
+  any commercial kits sold under the "One Ring" branding. The $15 parts target leaves
+  the price of a finished kit open.
 
 **Why they'll probably say no:**
 

@@ -3,8 +3,8 @@
 PowerFinger prototypes validate sensing, firmware, and form factor. This document
 asks: if this becomes a consumer product, where should the SKU lines be drawn?
 
-The prototype BOM ceiling ($25/unit, $10 floor) optimizes for validation speed and
-accessibility. A consumer product can afford to price up where the
+Prototype fitted parts may cost up to $15 for the least expensive complete
+ring and up to $25 per other variant. A consumer product can afford to price up where the
 ergonomic/reliability return justifies it. This RFC identifies the two sharpest
 Pareto knees in the design space and recommends them as canonical tiers.
 
@@ -68,7 +68,7 @@ The two tiers should:
 | Glide | Raised structural rim + UHMWPE pads | $0.05–0.10 |
 | Shell | 3D-printed parametric ring, 30° angle | $0.50–1.00 |
 | PCB | Flex or rigid-flex | $2.00–5.00 |
-| **Total** | | **$6.50–12.00 (~$9 target)** |
+| **Total** | | **$6.50–12.00 (~$9 early estimate)** |
 
 Standard sourcing note: the active first-board packet uses a PAW3204DB-TJ3L
 sensor/lens/emitter kit. ADNS-2080 is the verified Western-source fallback
@@ -383,7 +383,7 @@ These changes are already reflected in the hardware BOMs:
 
 Adopt two-tier Standard/Pro model as the canonical consumer product structure,
 with:
-- **Standard** = R30-OLED (optical LED, snap dome, ~$9 BOM)
+- **Standard** = R30-OLED (optical LED, snap dome, ~$9 early estimate, $15 prototype ceiling)
 - **Pro** = R30-OPTB + piezo sealed click (optical-on-ball, piezo+LRA, ~$17 BOM)
 
 Both tiers share MCU, firmware base, companion app, hub dongle, battery, charging,

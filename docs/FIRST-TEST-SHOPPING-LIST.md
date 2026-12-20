@@ -3,8 +3,9 @@
 
 > **Reuse first. Hold orders.** Use a working pointer and the
 > [offline comparison](BENCH-INPUT-COMPARISON.md). If hardware is later
-> justified, start with a single controller and verified head. Check the
+> justified, start with one CORE and one CONTACT off body. Check the
 > [P1 cost and source gaps](../hardware/shared/P1/README.md#can-we-afford-it)
+> with the [two-board feasibility brief](../hardware/shared/P1/BENCH-DFM.md)
 > and [board-specific acceptance record](../hardware/shared/P1/BRINGUP.md).
 > The earlier development-board and hub list below is reference only. A
 > USB-powered development kit has a different supply, wiring and RF envelope.
@@ -108,9 +109,9 @@ the existing ring and hub coupon ledgers.
    The routed P0 uses off-board USB/battery service pads and fixture-controlled
    charge VBUS; it has no onboard USB-C receptacle or MCU charge cutoff.
 
-Bench equipment is a reusable development expense. The ring's roughly $9 BOM
-target and the project ceilings still need validation against actual component
-and assembly quotes; this shopping list does not establish those costs.
+The base ring has a $15 prototype budget for installed parts. Use complete
+quotes to check it. Track reusable bench equipment, supplier minimums,
+freight and assembly separately.
 
 For a partner-run bench, use the [prototype partner brief](PROTOTYPE-PARTNERS.md)
 and [comparison worksheet](BENCH-INPUT-COMPARISON.md).

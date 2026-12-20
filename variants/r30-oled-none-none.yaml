@@ -9,7 +9,7 @@ intended_use:
   surface_claim: opaque rigid surfaces only; glass is not claimed
 bom:
   source: hardware/bom/R30-OLED-NONE-NONE.csv
-  target_usd_prototype: 9
+  target_usd_prototype: 15
   component_contract: hardware/contracts/components.r30-oled-active.yaml
 contracts:
   board: hardware/contracts/board.r30-rigid-p0.yaml

@@ -44,6 +44,25 @@ class PlotTests(unittest.TestCase):
         self.mutate(".gtl", "%TO.N,/KEY_EXT*%", "%TO.N,/GND*%")
         self.assertEqual(self.audit()["net_endpoints"], 4)
 
+    def test_contact_vent_is_distinct_from_tented_vias(self):
+        values = self.audit()
+        self.assertEqual(values["min_bore_gap_mm"], 2.75)
+        self.assertEqual(values["min_via_to_other_net_mm"], .3505)
+        self.assertEqual(values["min_pad_bore_to_other_net_mm"], 1.0105)
+        self.assertEqual(values["min_via_to_mask_opening_mm"], .5351)
+        self.assertEqual(values["min_outer_edge_mm"], .2805)
+
+    def test_via_wall_exposure_on_either_side(self):
+        box = self.cam.geo.box
+        layers = [[("A", box(-1, -1, 1, 1))], [("B", box(2, -1, 4, 1))]]
+        drills = [("A", 0, 0, .25), ("B", 3, 0, .25)]
+        values = self.cam.bore_clearances(layers, drills, [[box(.25, 0, .5, 1)], []])
+        self.assertEqual(values["min_via_to_mask_opening_mm"], .125)
+        self.assertIsNone(values["min_pad_bore_to_other_net_mm"])
+        for openings in ([[box(.12, 0, .5, 1)], []], [[], [box(.12, 0, .5, 1)]]):
+            with self.assertRaisesRegex(ValueError, "mask opening over a via"):
+                self.cam.bore_clearances(layers, drills, openings)
+
     def test_trace_break(self):
         self.mutate(".gtl", "X4000000Y-11400000D01*", "X4000000Y-9300000D01*")
         with self.assertRaisesRegex(ValueError, "plotted open"):

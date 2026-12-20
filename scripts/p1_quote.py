@@ -13,9 +13,9 @@ import sys
 from urllib.parse import urlsplit
 
 if __package__:
-    from .check_p1 import FORMS, P1, population, require, rows, targets
+    from .check_p1 import BOM_LIMITS, FORMS, P1, population, require, rows, targets, under_cap
 else:
-    from check_p1 import FORMS, P1, population, require, rows, targets
+    from check_p1 import BOM_LIMITS, FORMS, P1, population, require, rows, targets, under_cap
 
 FIXED = ("form", "units", "item", "where", "per_device", "required", "target_each_usd")
 INPUTS = ("supplier_part", "quote_reference", "quoted_on", "alternate_source",
@@ -111,6 +111,19 @@ def listing_type(source):
     return "same MPN"
 
 
+def housing_price(row, needed):
+    """Exact JST housing in singles or at the ten-piece break, never a terminal substitution."""
+    part = row["mpn"]
+    if part not in ("SYP-02T-1", "SYR-02T", "SMP-04V-BC", "SMR-04V-B"):
+        require(not row["other_usd_one"] and not row["other_usd_ten"], f"unverified listing for {part}")
+        return ""
+    other = urlsplit(row["other_listing"])
+    require(other.scheme == "https" and other.hostname == "www.digikey.com" and
+            f"/jst-sales-america-inc/{part}/" in other.path, f"wrong housing source for {part}")
+    one, ten = (dollars(row[key], positive=True) for key in ("other_usd_one", "other_usd_ten"))
+    return ten if needed >= 10 else one
+
+
 def connectors(form, units):
     """Price the separable bench harness. First listed break can exceed batch size."""
     require(form in FORMS and units in (1, 10), "unsupported harness screen")
@@ -147,7 +160,8 @@ def connectors(form, units):
         yield dict(form=form, units=units, style=style, end=row["use"], mpn=part, each_device=n, required=n*units,
                    rate_at_pieces=start, usd_each=rate, fitted_per_unit_usd=rate*n,
                    pieces_for_rate=pieces, batch_at_break_usd=rate*pieces,
-                   priced_above_demand="yes" if start > n*units else "no")
+                   priced_above_demand="yes" if start > n*units else "no",
+                   digikey_housing_each_usd=housing_price(row, n*units))
     require(not counts, f"missing connector rows {list(counts)}")
 
 
@@ -164,6 +178,36 @@ def wire_lengths(form):
     require(counts == [4, 20 if form == "pen" else 8, {"pen": 9, "fixture": 6}.get(form, 4)],
             f"incomplete lead schedule for {form}")
     return sum(n*length for n, length in routes.values())
+
+
+def single_options(details, connector_lines):
+    """Return the exact-MPN choices that can minimize cash at some fitted allowance.
+
+    Compare singles only at existing distributors. Each changed line must lower batch cash.
+    Keep the least cash at each fitted cost and discard choices beaten on both measures.
+    """
+    moved = []
+    for d in details:
+        if d["second_type"] == "same MPN" and d["supplier"] != "DigiKey":
+            moved.append((d["mpn"], int(d["per_device"]), int(d["required"]), d["each_usd"],
+                          d["batch_usd"], d["digikey_each_usd"]))
+    for d in connector_lines:
+        if d["digikey_housing_each_usd"]:
+            require(d["style"] == "both", "price comparison must use a common connector")
+            moved.append((d["mpn"], d["each_device"], d["required"], d["usd_each"],
+                          d["batch_at_break_usd"], d["digikey_housing_each_usd"]))
+    choices = [(Decimal(0), Decimal(0), "")]
+    require(len(moved) <= 8, "review scope of singles comparison")
+    for code, count, needed, rate, batch, alternate in moved:
+        gain = batch - needed * alternate
+        if gain > 0:
+            choices += [(change + count*(alternate-rate), saved + gain, (codes+" "+code).strip())
+                        for change, saved, codes in choices]
+    best = []
+    for change, saved, codes in sorted(choices, key=lambda c: (c[0], -c[1], c[2])):
+        if not best or saved > best[-1][1]:
+            best.append((change, saved, codes))
+    return best
 
 
 def catalog(form, units):
@@ -218,14 +262,25 @@ def catalog(form, units):
     def terminations(style, key="fitted_per_unit_usd"):
         return sum(d[key] for d in connector_lines if d["style"] in ("both", style))
 
+    change, saved, chosen = single_options(details, connector_lines)[-1]
     mm = wire_lengths(form)
     # A-7127 is described as 1 ft (30 cm) per $0.06. Use the shorter unit.
     wire = Decimal("0.06")*mm/300
     wire_batch = Decimal("0.06")*((mm*units+299)//300)
     no_harness = fitted+unpriced-allowance
     panel = no_harness + terminations("panel") + wire
+    inline = no_harness + terminations("inline") + wire
+    limit = BOM_LIMITS[form]
     radio, = (d["each_usd"] for d in details if d["mpn"] == "ESP32-C3-MINI-1-N4X")
     reference = panel-radio+Decimal("1.80")
+    base_batch = cash+units*(unpriced-allowance)+wire_batch
+    panel_batch = base_batch + terminations("panel", "batch_at_break_usd")
+    inline_batch = base_batch + terminations("inline", "batch_at_break_usd")
+    unresolved = {d["item"]: d["target_only_per_unit_usd"] for d in details if not d["mpn"]}
+    kit = unresolved.get("PAW3204DB-TJ3L / TJ3L_Trial", Decimal(0))
+    pack = unresolved.get("Protected pack", Decimal(0))
+    require((kit > 0) == (form != "pen") and (pack > 0) == (form != "fixture"),
+            "recheck optical kit and protected pack assumptions")
     return dict(form=form, units=units, listed_fitted_per_unit_usd=fitted, listed_batch_usd=cash,
                 target_only_per_unit_usd=unpriced, mixed_fitted_per_unit_usd=fitted+unpriced,
                 mixed_batch_usd=cash+units*unpriced, digikey_plus_targets_per_unit_usd=retail+unpriced,
@@ -233,9 +288,13 @@ def catalog(form, units):
                 harness_target_usd=allowance, j1_j2_usd=terminations("both"), j1_j2_j3_usd=terminations("inline"),
                 mixed_with_connectors_before_wire_per_unit_usd=no_harness+terminations("inline"),
                 panel_connectors_usd=terminations("panel"), example_conductor_mm=mm, example_wire_usd=wire,
-                inline_and_wire_per_unit_usd=no_harness+terminations("inline")+wire, panel_and_wire_per_unit_usd=panel,
-                panel_and_wire_batch_usd=(cash+units*(unpriced-allowance)+wire_batch+
-                                          terminations("panel", "batch_at_break_usd")),
+                inline_and_wire_per_unit_usd=inline, panel_and_wire_per_unit_usd=panel,
+                fitted_limit_usd=limit, panel_margin_usd=limit-panel, inline_margin_usd=limit-inline,
+                panel_and_wire_batch_usd=panel_batch, inline_and_wire_batch_usd=inline_batch,
+                kit_allowance_usd=kit, pack_allowance_usd=pack,
+                panel_kit_pack_limit_usd=limit-panel+kit+pack, inline_kit_pack_limit_usd=limit-inline+kit+pack,
+                same_mpn_to_digikey=chosen, same_mpn_fitted_change_usd=change, same_mpn_batch_saving_usd=saved,
+                panel_same_mpn_per_unit_usd=panel+change, panel_same_mpn_batch_usd=panel_batch-saved,
                 panel_and_wire_radio_reference_per_unit_usd=reference), details
 
 
@@ -262,10 +321,6 @@ def check(quote, form, units):
         cash += unit * buying
     require(not required, f"missing quote lines {list(required)}")
     return fitted, cash
-
-
-def under_cap(form, amount):
-    return amount < 10 if form == "ring" else amount <= 25
 
 
 def main(argv=None):
@@ -297,7 +352,8 @@ def main(argv=None):
                 writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
                 writer.writeheader()
                 writer.writerows(batch)
-            print(f"Unpriced design target USD {targets(population())[args.form]} per device. HOLD.")
+            print(f"Fitted limit USD {BOM_LIMITS[args.form]:.2f}. "
+                  f"Unquoted allowances total USD {targets(population())[args.form]} per device. HOLD.")
             return 0
         require(args.extras_usd is not None and args.tools_usd is not None,
                 "supply --extras-usd and --tools-usd, including explicit zeros")
@@ -307,6 +363,8 @@ def main(argv=None):
         print(f"Fitted BOM per device USD {fitted}. Materials including minimums USD {cash}.")
         print(f"Batch extras USD {extras}. Reusable equipment USD {tools}. "
               f"Total outlay USD {cash + extras + tools} for {args.units} device(s).")
+        limit = BOM_LIMITS[args.form]
+        print(f"Fitted limit USD {limit:.2f} per device. Remaining USD {limit - fitted}.")
         require(under_cap(args.form, fitted), "fitted BOM violates the project ceiling")
         if not under_cap(args.form, (cash + extras) / args.units):
             print("Minimums or extras put delivered cost per device above the parts ceiling.")

@@ -8,15 +8,18 @@
 The first product question remains whether one ring supports everyday input.
 Verify that before duplicating a radio or building the USB hub.
 
-| Form | Bench population | What can be compared | Complete-device target |
+| Form | Bench population | What can be compared | Parts allowances |
 |---|---|---|---:|
 | Ring | One core, one LIGHT, one CONTACT or remote | 30° floating finger support and optional offset low support | $9.52 |
 | Puck | Reuse the same optics and primary switch | Flat, unretained concave top with remote click | $9.92 |
 | Pen | Reuse the optical base for grip trials. Test X and Y magnetic boards separately | Adjustable grip and enlarged radio tray. Roller coupling remains open | $15.84 |
 | Comparison fixture | One core and LIGHT with two independently selectable contacts | Three forms, fixed and floating low supports and passive paddle. External simulator priced as a tool | $18.17 |
 
-Prices are targets. The sampled retail ring exceeds the ceiling. Direct
-optical tracking remains surface-dependent, especially on clear glass.
+The complete base ring has a $15 fitted-parts limit. Other variants have a
+$25 limit. The table adds up planning allowances. The fixed-socket ring
+estimate is $11.34 at one and $10.83 each at ten. Pricing and supplier
+drawings remain incomplete. Direct optical tracking remains surface-dependent,
+especially on clear glass.
 Magnetic sensing measures shaft rotation, so slip can still defeat tracking.
 Record actual performance on wood, glass, fabric, paper, glossy magazine
 and matte plastic. Keep any matte-tile repeats separate.
@@ -130,7 +133,7 @@ form factor.
 - **Relaxed weight budget.** 12–18g is fine (vs ring's 8–12g). Enables larger
   battery (150–200mAh) without ergonomic penalty.
 - **Simpler click.** Press the whole device down.
-- **Cheapest variant.** ~$7 BOM for optical, under the $10 floor.
+- **Low parts cost.** This earlier optical puck concept has a ~$7 estimate.
 
 **Tradeoff:** No passive retention — the puck must be found and touched after
 typing. For users who need off-desk pointing (wheelchair, bed, presenting), the
@@ -238,9 +241,9 @@ fingertip.
 | Wristband + fingertip sleeve | Body | ~$1–2 |
 | **Total** | | **~$7–10** |
 
-Under the $10 target for the cheapest ring. The tethered architecture is as
-cheap as the self-contained ring but with better ergonomics, better battery
-life, and better thermal/antenna performance.
+This estimate fits the $15 base-ring target. Include both wrist and fingertip
+parts when quoting it. Compare comfort, battery life, temperature and antenna
+performance with a self-contained ring before choosing a configuration.
 
 **Status:** Concept, but architecturally simple — it's the self-contained ring
 with the heavy components moved to the wrist and a flex cable in between. No
@@ -420,7 +423,7 @@ adjustment.
 
 | Variant ID | Sensing | Camera | Laser | BOM Est. | Priority |
 |-----------|---------|--------|-------|----------|----------|
-| **R30-OLED-NONE-NONE** | Optical LED | — | — | **~$9** | **P0 — Build first** |
+| **R30-OLED-NONE-NONE** | Optical LED | — | — | **≤$15 target** | P0 reference, DFM only |
 | R30-BALL-NONE-NONE | Ball+Hall | — | — | ~$11 | P1 — Surface-agnostic baseline |
 | R30-OLED-NONE-DOT | Optical LED | — | Laser | ~$12 | P2 — Presentation variant |
 | R30-OPTB-NONE-NONE | Optical/ball | — | — | ~$15 | P2 — Premium cursor |
@@ -724,8 +727,9 @@ time, both fit alongside any sensor — see CLICK-MECHANISMS.md):
 | Metal snap dome (default) | +$0.10 | 5–10M cycles | Real mechanical snap | No |
 | Piezo film + haptic LRA (premium) | +$1.50 | Infinite | Simulated (good, not perfect) | Yes — fully sealed ring |
 
-BOM impact is negligible. The R30-OLED-NONE-NONE ring with dome click is
-**~$9.** With piezo click it's **~$11.** Both are well under the $25 ceiling.
+The early R30 estimates were about $9 with a dome and $11 with piezo.
+Check a complete base ring against the $15 target after quoting its
+actuator, retainer, cabling and housing.
 
 ### USB Hub Dongle
 
@@ -788,10 +792,10 @@ fingers** as the intended first full workflow, with roles assigned in software:
 | **Middle** (Ring 1) | Primary | Cursor X/Y | Left click |
 | **Index** (Ring 2) | Secondary | Scroll (vertical drag) | Right click |
 
-**Total BOM: ~$24** (two R30-OLED-NONE-NONE rings with dome click + USB hub).
-
-This is the target two-ring workflow: two copies of the same $9 device and a $6
-USB hub. If Gates 1-4 pass, the hub pairs with both rings over BLE, assigns
+The early two-ring estimate of about $24 used two $9 estimates and a $6 hub.
+With two base rings at the $15 limit and the same hub allowance, fitted parts
+would total $36. Quote the rings and hub separately. If Gates 1-4 pass, the
+hub pairs with both rings over BLE, assigns
 roles, and presents to the host OS as one standard USB HID mouse with no
 host-side remapping software.
 

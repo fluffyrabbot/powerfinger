@@ -489,7 +489,7 @@ position. This assumption holds for most populations but fails for:
 | **Latency** | 7.5-15 ms (BLE connection interval) | ~8 ms (USB HID) | ~10 ms (USB) | ~15 ms (BLE) | 10 ms (100 fps camera) | ~10 ms |
 | **Tremor filtering** | Firmware (planned Stage 2 EMA filter) | Dead zone on joystick | Configurable per-axis dead zone | Gyroscope smoothing | Software smoothing + speed control | Software smoothing |
 | **Click mechanism** | Snap dome / piezo (on-device) | Sip/puff (air pressure) | Sip/puff + external switches | Bite switch | Dwell click (software timer) | Dwell click / external switch |
-| **Cost** | ~$9-18 (ring pair, BOM) | ~$175-325 (assembled) | ~$100-150 (kit) | ~$400-500 | ~$500 | ~$1000+ |
+| **Cost** | $15 target per base ring (parts only) | ~$175-325 (assembled) | ~$100-150 (kit) | ~$400-500 | ~$500 | ~$1000+ |
 | **Open source** | Yes (CERN-OHL-S + MIT) | Yes (GPL-3.0, OSHWA certified) | Yes (MIT + CC) | No | No | No |
 | **Hands-free** | No (requires finger) | Yes | Partially (lip mode yes, finger mode no) | Yes | Yes | Yes |
 | **Surface required** | Yes (desk, pad, any flat surface) | No | No | No | No | No |
@@ -508,9 +508,9 @@ upper limb paralysis (C1-C4 SCI, advanced ALS, MACS V CP) cannot use a ring
 mouse. For these users, LipSync, FLipMouse, GlassOuse, or eye tracking is
 appropriate.
 
-**PowerFinger's cost advantage:** At $9-18 BOM, PowerFinger is 10-100x cheaper
-than commercial assistive pointing devices. This is significant for users in
-low-resource settings where $500+ devices are inaccessible.
+**Affordability.** The prototype budget covers fitted parts. Estimate what a
+person must actually pay for an assembled device, including minimum orders,
+setup, support and delivery, before comparing it with commercial equipment.
 
 ---
 

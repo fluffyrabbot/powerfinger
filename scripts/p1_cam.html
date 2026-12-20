@@ -80,7 +80,10 @@ Inspect one layer at a time for overlapping tracks.</p>
 <hr>
 <h2>Plotted clearances</h2>
 <dl><dt>Between nets</dt><dd id="gap"></dd><dt>Mask web</dt><dd id="web"></dd>
-<dt>Copper to edge</dt><dd id="edge"></dd><dt>Top stencil openings</dt><dd id="stencils"></dd></dl>
+<dt>Copper to any edge</dt><dd id="edge"></dd><dt>Copper to perimeter</dt><dd id="outer"></dd>
+<dt>Between bores</dt><dd id="drills"></dd><dt>Via to other net</dt><dd id="via"></dd>
+<dt>Pad bore to other net</dt><dd id="pad"></dd><dt>Via to mask opening</dt><dd id="cover"></dd>
+<dt>Top stencil openings</dt><dd id="stencils"></dd></dl>
 <a href="cam.json">Measurements for all boards</a>
 </aside>
 </main>
@@ -91,6 +94,7 @@ two copper layers through continuous annular lands. Each resulting conductor mus
 of schematic pins. A split net, bridge or floating island fails the check. Clearances use the
 full calculation geometry. Only this preview simplifies the outlines.</p>
 <p>Mask outlines show exposed areas. All paste is on top. Drill outlines include vias and component holes.
+Bore distances start at the hole wall. The perimeter excludes interior cutouts.
 The calculation assumes plated barrels and nominal alignment. Physical continuity, plating, etching,
 solderability, optical alignment, assembly tolerances and electrical performance still need separate checks.</p>
 </section>
@@ -154,6 +158,12 @@ function draw() {
   el("gap").textContent = b.stats.min_spacing_mm+" mm";
   el("web").textContent = b.stats.min_mask_web_mm+" mm";
   el("edge").textContent = b.stats.min_edge_mm+" mm";
+  el("outer").textContent = b.stats.min_outer_edge_mm+" mm";
+  el("drills").textContent = b.stats.min_bore_gap_mm+" mm";
+  el("via").textContent = b.stats.min_via_to_other_net_mm+" mm";
+  el("pad").textContent = b.stats.min_pad_bore_to_other_net_mm === null ?
+    "None" : b.stats.min_pad_bore_to_other_net_mm+" mm";
+  el("cover").textContent = b.stats.min_via_to_mask_opening_mm+" mm";
   el("stencils").textContent = b.stats.top_stencil;
 }
 function changeBoard() {

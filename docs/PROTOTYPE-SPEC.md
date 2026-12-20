@@ -38,7 +38,7 @@ be combined with P1.
 | Glide | Raised structural rim (POM or nylon) with replaceable UHMWPE glide pads |
 | Focal distance | 2.4-3.2mm, maintained by rim height |
 | Sensor cavity | Matte black interior (prevent LED wash-out) |
-| BOM target | ~$9 each |
+| Current base-ring target | Up to $15 each for fitted parts |
 
 Two identical units. The hub assigns the default roles (cursor + left click on
 one, scroll + right click on the other); a companion app may reassign later.
@@ -195,8 +195,8 @@ These are non-negotiable — see CLAUDE.md and the design docs for full rational
   — see [BATTERY-SAFETY.md](BATTERY-SAFETY.md) §5 thermal analysis.
 - **Hall sensor: DRV5053** (not SS49E). ~3mA vs 6mA per sensor. Must be
   power-gated via MOSFET in sleep.
-- **BOM ceiling:** No single variant may exceed $25. The cheapest ring must stay
-  under $10.
+- **Prototype BOM.** Allow up to $15 in fitted parts for the lowest-cost
+  complete ring and up to $25 for each other variant.
 - **BLE HID latency < 20ms.** Default 15ms connection interval with adaptive
   switch to 7.5ms during active tracking.
 - **Ring height budget: ~10mm** finger-to-surface. Sensor + PCB + battery must

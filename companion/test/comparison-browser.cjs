@@ -160,11 +160,11 @@ async function exercise(engine) {
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         assert.equal(await donor.getAttribute("width"), "46");
-        for (const [id, value] of Object.entries({mouseHeight:"39.17", high:"31.27", fixed:"7.71", floating:"9.11"}))
+        for (const [id, value] of Object.entries({mouseHeight:"39.15", high:"31.25", fixed:"7.71", floating:"9.09"}))
             assert.equal(await byId(id).textContent(), value);
-        assert.match(await byId("room").textContent(), /0\.89 mm/);
+        assert.match(await byId("room").textContent(), /0\.91 mm/);
         await field("ring-angle").fill("40");
-        assert.equal(await byId("floating").textContent(), "10.42");
+        assert.equal(await byId("floating").textContent(), "10.40");
         assert.match(await byId("room").textContent(), /exceeds/);
         await field("donor-width").fill("39");
         assert(await byId("heights").isHidden());

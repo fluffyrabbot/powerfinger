@@ -19,7 +19,7 @@ module light_leads() {
 }
 module contact_leads(base) {
     color(lead_colour) for(x=[-1,1])
-        translate([x,-14.4,base+pcb+eps+wire_error]) slab(wire_d,16,wire_d);
+        translate([x,-14.4,base+contact_pcb+eps+wire_error]) slab(wire_d,16,wire_d);
 }
 module axis_leads() {
     color(lead_colour) for(i=[2:2:8])

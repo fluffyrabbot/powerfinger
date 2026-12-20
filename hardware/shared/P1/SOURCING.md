@@ -14,6 +14,8 @@ Can you supply one complete, traceable **PAW3204DB-TJ3L** assembly, and repeat i
 
 The [TJ3L brief](https://www.epsglobal.com/Media-Library/EPSGlobal/Products/files/pixart/PAW3204DB-TJ3L.pdf?ext=.pdf) lists the lens. The [older family layout](https://datasheet.datasheetarchive.com/originals/library/Datasheet-090/DSA0010688.pdf#page=27) informed the provisional cutouts. Neither establishes the fit of a delivered set.
 
+[PixArt's Americas distributor list](https://www.pixart.com/sales_support-distribution/3/AMERICA) identifies WPG Americas and Electronic Product Services (EPS Global). Use [WPG's PixArt contact](https://wpgacorp.com/pixart/) and the EPS channel in the manufacturer list for separate inquiries. Two distributors for the same kit still depend on PixArt. No price, drawing or availability follows from a listing.
+
 ## Questions for fabrication and assembly
 
 Quote **single line items**, separating bare boards, panel and tooling, passive population, module or sensor placement, manual joints, inspection and electrical test. Keep freight, assembly minimums, spares and attrition explicit. The drawings are for feasibility review.
@@ -28,6 +30,28 @@ Quote **single line items**, separating bare boards, panel and tooling, passive 
 Ask the fabricator to return a marked drawing of panel edges, rails, tooling, fiducials and break points. Require support for two copper layers, nominal 1.0 mm finished FR-4, all **finished** hole sizes, remaining annuli, mask registration, tenting, paste, edge clearances and routed interior shapes. Request tool radius and guaranteed inward error for the LIGHT window and both post holes. No breakaway nibs under the optical stack, antenna, switch or sliding surfaces. Leave the module antenna free after separation. Confirm fixture access, no solder on the dome electrodes or probes and no stencil apertures for hand-wired tails. Confirm dome contact finish and retainer with the switch supplier. Identify which X-ray or other checks cover hidden joints.
 
 Use the [connection list](connectors.csv) and [length examples](leads.csv) for a separate harness quote, including both ends, wire types, branch construction, crimp data, covers, mounting hardware and a replacement quantity of one. Keep the three [complete devices and test fixture](systems.csv) separate when comparing prices. Record source, evidence and actual cost in the [quote sheets](README.md#check-a-real-quote). Do not send participant records or internal budgets with an inquiry.
+
+## Process checks before quoting
+
+Use [the two-board feasibility brief](BENCH-DFM.md) for the first step. The local review generates `CORE-CONTACT-DFM-HOLD.zip`. Its `START-HERE.md`, editable sources, plots, drills, schematic PDFs, 25 CORE placements and price-free `bench-bom.csv` cover only those two designs. It excludes drafts, quotes and the other boards. Review contents, source revision and checksums before any separate decision to share. Keep the complete review private.
+
+### Nominal copper and drills
+
+These are **minimum edge gaps in mm** reconstructed from plotted metal, mask openings and drill positions by `scripts/p1_review.py --cam`. The outer edge excludes internal routing. Every board uses a two-sided return fill. The Ø0.25 circuit vias are tented. Open plated pads are LIGHT leads and the CONTACT vent.
+
+| Board | Different nets | Outer edge | Between bores | Via bore to other net | Open bore to other net | Via bore to mask opening |
+|---|---:|---:|---:|---:|---:|---:|
+| CORE | 0.2000 | 0.2805 | 0.5587 | 0.3500 | — | 0.1851 |
+| LIGHT | 0.2005 | 0.2805 | 0.6024 | 0.3505 | 0.4905 | 0.2879 |
+| AXIS | 0.2005 | 0.2805 | 1.0347 | 0.3505 | — | 0.2564 |
+| CONTACT | 0.2005 | 0.2805 | 2.7500 | 0.3505 | 1.0105 | 0.5351 |
+
+The following published limits were reviewed on 2026-12-20. Reconfirm the process and tolerances in writing. None of these comparisons guarantees an assembled board.
+
+- **Route the outlines.** [JLCPCB](https://jlcpcb.com/capabilities/pcb-capabilities) specifies 0.20 to routed edges and 0.40 to V-cuts. [PCBWay](https://www.pcbway.com/pcb_prototype/PCB_Manufacturing_tolerances.html) lists 0.25 and 0.35 respectively. All four clear both nominal routing limits and fall short for both V-cuts. PCBWay flags extra cost below 0.30 drill. Quote the Ø0.25 vias explicitly. [OSH Park's standard two-layer service](https://docs.oshpark.com/services/two-layer/) uses 1.6 board thickness and 0.381 edge keep-out. It would require a new layout and fit review.
+- **Support the module.** CORE's 5.4 overhang needs a [carrier review](https://jlcpcb.com/help/article/pcb-assembly-fixtures). The [standard assembly service](https://jlcpcb.com/capabilities/pcb-assembly-capabilities) lists a 70 × 70 minimum. The smaller economic service lists hot-air solder levelling at 1.0 thickness. Avoid changing stack or electrode finish to fit a price tier. Request separate pricing for a routed panel with [process rails and tooling](https://jlcpcb.com/help/article/specifications-for-adding-process-edges-and-positioning-holes) or a supported single-board assembly.
+- **Keep CONTACT open.** The [dome drawing](https://www.snaptron.com/products/pcb-pads/double-sided-contact-pad/) specifies the 0.41 vent. It is a plated pad hole, distinct from [circuit vias](https://jlcpcb.com/help/article/pcb-via-covering). JLCPCB recommends ≥0.50 to reduce blockage risk. Ask for a guaranteed open vent, clean flat lands and inspect every hole. Obtain [finish and actuator approval](https://www.snaptron.com/products/pcb-pads/plating-venting/) at the intended switch current and life. Confirm retainer, preload, release and stop limits for a flat Ø1.20 face, including the remote lever's nominal 0.73° swing and 0.10 lateral excursion. A serviceable external passive switch can bypass this board.
+- **Keep LIGHT provisional.** With JLCPCB's +0.13/−0.08 through-hole tolerance a 0.72 nominal finished bore could be 0.64–0.85. A 0.075 radial position error leaves at most 0.490 centred diameter for a guaranteed fit at the small end. If 0.075 applies independently on both axes, only `0.64 − 2 × √2 × 0.075 ≈ 0.428` remains. Both are below even the provisional 0.524 lead diagonal before splay. Ask which convention applies and what tighter registration the actual process supports. Both suppliers list ±10% at 1.0 thickness and ±0.20 for normal routing. A 0.20 inward error would exceed the 0.177 chamfer budget below. Get separate bounds for internal cuts and tool radii.
 
 ## Check LIGHT against the actual kit
 

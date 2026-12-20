@@ -112,9 +112,62 @@ class BoardChecks(unittest.TestCase):
                          {"core": 29, "light": 10, "axis": 5, "contact": 2})
         budget = p1.targets(groups)
         radio = groups["core"]["U1"]
-        radio["target_each_usd"] = str(Decimal(radio["target_each_usd"]) + 10 - budget["ring"])
+        at_limit = Decimal(radio["target_each_usd"]) + 15 - budget["ring"]
+        radio["target_each_usd"] = str(at_limit)
+        self.assertEqual(p1.targets(groups)["ring"], Decimal("15"))
+        radio["target_each_usd"] = str(at_limit + Decimal(".0001"))
         with self.assertRaisesRegex(ValueError, "ring target over"):
             p1.targets(groups)
+
+
+class BenchReview(unittest.TestCase):
+    def setUp(self):
+        from scripts import p1_review
+        self.review = p1_review
+        self.parts = p1.population()
+        self.picks = [dict(Ref=r, Val=p["value"], Package=p["footprint"], Side="top", Operation="SMT review")
+                      for r, p in self.parts["core"].items() if not r.startswith("J")]
+
+    def test_bench_codes_and_quantities(self):
+        bom = self.review.bench_bom(self.parts, self.picks)
+        smt = {line["order_code"]: line for line in bom if line["operation"] == "top SMT"}
+        self.assertEqual(len(smt), 14)
+        self.assertEqual(25, sum(line["qty_for_1"] for line in smt.values()))
+        self.assertEqual(250, sum(line["qty_for_10"] for line in smt.values()))
+        self.assertEqual(smt["PESD5V2S2UT,215"]["refs"], "D1")
+        self.assertEqual(smt["CL21A106KPCLQXC"]["qty_for_10"], 30)
+        self.assertEqual(bom[-1]["order_code"], "RCG05200N")
+        self.assertEqual(len(bom), 17)
+        for picks in (self.picks[1:], self.picks + self.picks[:1],
+                      [dict(self.picks[0], Ref="J4"), *self.picks[1:]]):
+            with self.assertRaises(ValueError):
+                self.review.bench_bom(self.parts, picks)
+        self.parts["contact"]["SW1"]["value"] = "different"
+        with self.assertRaisesRegex(ValueError, "switch"):
+            self.review.bench_bom(self.parts, self.picks)
+
+    def test_local_inquiry_excludes_private_and_nonbench_material(self):
+        import zipfile
+        r = self.review
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = r.P1.relative_to(r.ROOT)
+            for name in [*r.bench_files(self.parts), source / "BENCH-DFM.md"]:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("review")
+            for extra in ("ring-unpriced.csv", source / "catalog.csv", "core/draft.txt",
+                          "core/plots/private.gbr", source / "core/core.kicad_prl"):
+                (root / extra).write_text("private")
+            r.emit(root / "core/core-smt-review.csv", list(self.picks[0]), self.picks)
+            r.bench_packet(root, self.parts, dict(revision="a"*40, dirty=True))
+            with zipfile.ZipFile(root / (r.BENCH + ".zip")) as archive:
+                names = archive.namelist()
+                self.assertIn(r.BENCH + "/core/plots/core-PTH.drl", names)
+                self.assertIn(r.BENCH + "/contact/plots/contact-F_Mask.gts", names)
+                self.assertIn(b"local edits", archive.read(r.BENCH + "/START-HERE.md"))
+                self.assertFalse(any("axis" in n or "light" in n for n in names))
+                self.assertFalse(any(b"private" in archive.read(n) for n in names))
+                self.assertNotIn(b"usd", archive.read(r.BENCH + "/bench-bom.csv").lower())
 
 
 class CostChecks(unittest.TestCase):
@@ -149,8 +202,50 @@ class CostChecks(unittest.TestCase):
         a.update(stock=7)
         with self.assertRaisesRegex(ValueError, "stock"):
             self.quote(self.items)
-        self.assertFalse(p1_quote.under_cap("ring", Decimal("10")))
-        self.assertTrue(p1_quote.under_cap("puck", Decimal("25")))
+
+    def test_complete_unit_limits(self):
+        from scripts import p1_quote
+        for form, cap in {"ring": 15, "puck": 25, "pen": 25, "fixture": 25}.items():
+            with self.subTest(form=form):
+                self.assertTrue(p1_quote.under_cap(form, Decimal(cap)))
+                self.assertFalse(p1_quote.under_cap(form, Decimal(cap) + Decimal(".00000001")))
+                self.assertFalse(p1_quote.under_cap(form, Decimal("-1")))
+                for qty in (1, 10):
+                    row, _ = p1_quote.catalog(form, qty)
+                    self.assertEqual(row["fitted_limit_usd"], cap)
+                    for style in ("panel", "inline"):
+                        self.assertEqual(row[style+"_margin_usd"] + row[style+"_and_wire_per_unit_usd"], cap)
+        with self.assertRaisesRegex(ValueError, "unknown population"):
+            p1_quote.under_cap("typo", Decimal("11"))
+
+    def test_fitted_quote_includes_equality_and_excludes_minimums(self):
+        import csv
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        from scripts import p1_quote
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "quote.csv"
+            items = [dict(item, supplier_part="test", quote_reference="local A",
+                          alternate_source="local B", quoted_on="2026-01-01",
+                          unit_usd=item["target_each_usd"], minimum=1, multiple=1, stock=1000)
+                     for item in p1_quote.template("ring", 1)]
+            radio, = [r for r in items if r["where"] == "core.U1"]
+            others = sum(Decimal(r["unit_usd"]) * int(r["per_device"]) for r in items if r != radio)
+            for fitted, code in [("10", 0), ("11.3408", 0), ("15", 0), ("15.00000001", 1)]:
+                with self.subTest(usd=fitted):
+                    radio.update(minimum=20, unit_usd=str(Decimal(fitted)-others))
+                    with file.open("w", newline="") as stream:
+                        writer = csv.DictWriter(stream, fieldnames=p1_quote.FIELDS)
+                        writer.writeheader()
+                        writer.writerows(items)
+                    log = io.StringIO()
+                    with redirect_stdout(log), redirect_stderr(log):
+                        result = p1_quote.main(["ring", "--check", str(file), "--extras-usd", "9",
+                                                "--tools-usd", "25"])
+                    self.assertEqual(result, code, log.getvalue())
+                    self.assertIn("Fitted limit USD 15.00", log.getvalue())
+                    self.assertIn("HOLD", log.getvalue())
+                    self.assertIn("violates" if code else "Minimums or extras", log.getvalue())
 
     def test_comparison_fixture_charges_for_both_switches_and_one_radio(self):
         from scripts import p1_quote
@@ -246,10 +341,52 @@ class CostChecks(unittest.TestCase):
         self.assertEqual(single["panel_connectors_usd"] - single["j1_j2_usd"], Decimal("0.34"))
         self.assertEqual(single["panel_and_wire_per_unit_usd"], Decimal("11.3408"))
         self.assertEqual(single["panel_and_wire_batch_usd"], Decimal("23.4885"))
+        self.assertEqual(single["panel_margin_usd"], Decimal("3.6592"))
+        self.assertEqual(single["inline_margin_usd"], Decimal("2.1092"))
         self.assertEqual(single["panel_and_wire_radio_reference_per_unit_usd"], Decimal("9.8808"))
         ten, _ = catalog("pen", 10)
         self.assertEqual(ten["panel_connectors_usd"] - ten["j1_j2_usd"], Decimal("0.68"))
         self.assertEqual(ten["panel_and_wire_per_unit_usd"], Decimal("17.3419"))
+
+    def test_singles_tradeoff_matches_every_subset_at_each_budget(self):
+        from itertools import product
+        from scripts import p1_quote as q
+
+        one, details = q.catalog("ring", 1)
+        self.assertEqual(one["panel_kit_pack_limit_usd"], Decimal("6.8592"))
+        self.assertEqual(one["inline_kit_pack_limit_usd"], Decimal("5.3092"))
+        self.assertEqual(one["panel_same_mpn_per_unit_usd"], Decimal("12.1617"))
+        self.assertEqual(one["panel_same_mpn_batch_usd"], Decimal("21.1930"))
+        self.assertEqual(one["same_mpn_batch_saving_usd"], Decimal("2.2955"))
+        ten, _ = q.catalog("ring", 10)
+        self.assertEqual(ten["panel_kit_pack_limit_usd"], Decimal("7.3742"))
+        self.assertEqual(ten["same_mpn_batch_saving_usd"], 0)
+        self.assertEqual(ten["same_mpn_to_digikey"], "")
+        self.assertEqual(q.catalog("pen", 1)[0]["kit_allowance_usd"], 0)
+        self.assertEqual(q.catalog("fixture", 1)[0]["pack_allowance_usd"], 0)
+        # All candidate pairs in 0.0001 USD, independently from the one-unit lists.
+        # AO3401A costs more in singles even before shipping.
+        prices = [(1593, 3235), (938, 4110), (3152, 1040), (561, 2795),
+                  (743, 4285), (565, 3575), (657, 3915)]
+        possible = [(sum(cost*x for (cost, _), x in zip(prices, mask)),
+                     sum(saved*x for (_, saved), x in zip(prices, mask)))
+                    for mask in product([0, 1], repeat=len(prices))]
+        choices = q.single_options(details, q.connectors("ring", 1))
+        for threshold, _ in possible:
+            expected = max(gain for cost, gain in possible if cost <= threshold)
+            eligible = [(d, s, codes) for d, s, codes in choices if d*10000 <= threshold]
+            self.assertEqual(eligible[-1][1]*10000, expected)
+        self.assertFalse(any("AO3401A" in codes or "CL21" in codes for _, _, codes in choices))
+
+    def test_only_matching_housings_with_both_rates(self):
+        from scripts.p1_quote import housing_price
+        rows = list(p1.rows(p1.P1/"connectors.csv"))
+        self.assertEqual(housing_price(rows[0], 1), Decimal(".14"))
+        self.assertEqual(housing_price(rows[0], 10), Decimal(".121"))
+        for case in (dict(rows[0], other_listing=rows[1]["other_listing"]),
+                     dict(rows[1], other_usd_ten=""), dict(rows[2], other_usd_one="0.05")):
+            with self.assertRaises(ValueError):
+                housing_price(case, 1)
 
     def test_reject_incomplete_or_stale_quotes(self):
         for bad in (self.items[1:], self.items + self.items[:1]):
@@ -308,9 +445,27 @@ class EngineeringControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "active Hall"):
             list(field_screen(dict(dims, hall_x=5, hall_y=4.1)))
 
+    def test_dome_face_and_paddle_rest(self):
+        from scripts.p1_fixture import check_actuator
+        dims = dict(dome_diameter=5.3, dome_tip=1.20, remote_arm=24, remote_hub_radius=3.6,
+                    remote_dome_projection=4.12, travel=.30, remote_lift_deg=.733034,
+                    remote_tip_shift=.0968017, contact_pcb=1, dome_stack=.33, dome_stop_gap=.03,
+                    contact_vent=.41, dome_striker=.57, press_striker=1.57)
+        check_actuator(dims)
+        for bad in (dict(dome_tip=2), dict(dome_tip=1.326), dict(remote_tip_shift=.05),
+                    dict(remote_lift_deg=math.degrees(math.asin(.3/24))), dict(travel=.32),
+                    dict(contact_pcb=1.1), dict(contact_pcb=.9), dict(contact_vent=.50),
+                    dict(dome_striker=.60), dict(press_striker=1.59), dict(remote_dome_projection=4.0),
+                    dict(dome_stack=.30), dict(dome_stop_gap=.04)):
+            with self.subTest(change=bad), self.assertRaises(ValueError):
+                check_actuator(dims | bad)
+
     def test_remote_resistance_and_leakage(self):
         from scripts.p1_limits import switch_limits
         margins = switch_limits()
+        current = "Switch minimum closed current at 3 V (uA)"
+        self.assertAlmostEqual(margins[current], 115.0, delta=.1)
+        self.assertLess(switch_limits(contact_ohm=2000)[current], margins[current])
         low = "Switch LOW margin at 3 V (mV)"
         self.assertAlmostEqual(margins[low], 363.3, delta=.1)
         self.assertAlmostEqual(switch_limits(pull_ohm=22500)[low], 73.4, delta=.1)
@@ -504,12 +659,17 @@ class ServiceEvidence(unittest.TestCase):
 
     def test_placement_filter(self):
         from scripts.p1_review import classify
-        for board in ("light", "axis", "contact"):
+        for board in ("core", "light", "axis", "contact"):
             group = p1.population()[board]
             raw = [dict(Ref=r, Val=p["value"], Package=p["footprint"], Side="top", Rot="0")
                    for r, p in group.items()]
             placed = classify(board, group, raw, "axis-Y" if board == "axis" else board)
             smt = {p["Val"] for p in placed if p["Operation"] == "SMT review"}
+            if board == "core":
+                ops = {p["Ref"]: p["Operation"] for p in placed}
+                self.assertEqual("bare service pads", ops["J4"])
+                self.assertEqual({"J1", "J2", "J3"}, {r for r, op in ops.items() if op == "solder wires by hand"})
+                self.assertEqual(25, list(ops.values()).count("SMT review"))
             if board == "light":
                 self.assertNotIn(group["U1"]["value"], smt)
                 self.assertEqual({p["Ref"] for p in placed if p["Side"] == "top" and

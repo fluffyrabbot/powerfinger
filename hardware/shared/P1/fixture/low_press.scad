@@ -5,7 +5,8 @@
 press_floor=1.4;
 press_stop=4;
 press_ear=2.6;
-press_striker=press_stop+travel-press_floor-pcb-dome_stack;
+press_striker=press_stop+travel-press_floor-contact_pcb-dome_stack;
+low_vent_error=0; // displace the underside bore in the collision control
 press_front=5;
 press_mid=1.4+press_front*tan(ring_angle);
 press_y=offset_y;
@@ -30,7 +31,7 @@ module press_carrier() {
         at_press() {
             // Flat annular support under the copper. Keep the vent open.
             translate([0,-1.5,press_floor]) slab(10+2*fit,13+2*fit,5,.4);
-            bore(3,press_stop);
+            translate([low_vent_error,0,0]) bore(3,press_stop);
             translate([0,-9,1]) slab(6,8,4);
             press_guides() translate([0,0,.7]) bore(1.65,press_stop);
             for(s=[-1,1]) translate([s*19,0,press_stop-1.6]) slab(9,10,2,.6);
@@ -57,7 +58,7 @@ module press_shoe() {
 }
 module press_actuator() {
     color(top) press_shoe();
-    color(accent) translate([0,0,-press_striker]) cylinder(d=2,h=press_striker);
+    color(accent) translate([0,0,-press_striker]) cylinder(d=dome_tip,h=press_striker);
 }
 module low_press() {
     color(navy) light_base();
@@ -70,6 +71,19 @@ module low_press() {
     }
 }
 module press_checks() {
+    // At the lowest allowed pad stack a Ø0.30 path can turn into a 0.15 high
+    // slot above the flat surface and exit laterally between the pads.
+    intersection() {
+        union() {
+            press_carrier();
+            at_press() contact_model(false,press_floor);
+            press_pads() cylinder(d=5,h=feet);
+        }
+        at_press() {
+            translate([0,0,-0.12]) cylinder(d=0.30,h=press_floor+contact_pcb+0.12-eps);
+            translate([12,0,-0.20]) slab(24.2,0.30,0.15);
+        }
+    }
     intersection() {press_carrier(); translate([0,0,-eps]) light_base();}
     intersection() {press_carrier(); translate([0,0,sole_z]) light_sole();}
     difference() {

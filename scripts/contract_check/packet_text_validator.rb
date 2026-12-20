@@ -7,7 +7,7 @@ class PacketTextValidator < BaseValidator
     target_cost = call(:fetch, variant, %w[bom target_usd_prototype], ContractCheck::VARIANT_REL)
 
     fail!("manifest must name active variant ID") unless manifest.include?("Variant ID: `#{ContractCheck::EXPECTED_VARIANT_ID}`")
-    fail!("manifest must name active BOM target") unless manifest.include?("BOM target: `~$#{target_cost}`")
+    fail!("manifest must name active BOM target") unless manifest.include?("BOM target: `$#{target_cost}` maximum")
 
     %w[
       GPIO4

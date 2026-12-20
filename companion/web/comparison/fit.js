@@ -10,9 +10,10 @@
     // comparison.scad and low_press.scad, nominal dome, feet and optics.
     function heights(h, angle) {
         const slope = Math.tan(angle * Math.PI / 180);
-        const shoe = 4.8 + .32 + 3.7 + 11*slope;
+        const travel = .30; // RCG05200N reference. Installed stroke still needs measurement.
+        const shoe = 4.8 + travel + 3.7 + 11*slope;
         return {mouseHeight:h + 6 + shoe, high:16.10 + shoe, fixed:.5 + 2.3 + 8.5*slope,
-            floating:.5 + 4 + .32 + 1.4 + 5*slope};
+            floating:.5 + 4 + travel + 1.4 + 5*slope};
     }
 
     function draw(w, h, front, back, finger, angle, grip, tilt) {

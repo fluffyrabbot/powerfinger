@@ -114,7 +114,7 @@ This checklist is the execution contract for the active ring hardware lane.
   `COUPON-RESULTS.md` before changing stackup, manifest, or checklist closure
   state from generated worksheet rows
 - [ ] Verify the chosen service fastener path still fits inside the current
-  `~$9` ring BOM assumptions
+  $15 base-ring limit
 - [ ] Confirm the shell still supports battery replacement without destructive
   rework, service-fixture removal, antenna disturbance, or glide-rim
   disturbance

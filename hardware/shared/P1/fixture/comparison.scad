@@ -18,7 +18,11 @@ focus = 2.45;      // provisional midpoint of 2.4–2.5 mm overlap, verify exact
 tact = false;       // true for the removable six mm pushbutton alternative
 tact_height = 4.3;  // measured housing base to relaxed plunger top
 tact_stroke = 0.25;
-travel = 0.32;     // measured installed stroke to hard stop
+travel = 0.30;     // RCG05200N reference only. Replace with verified installed stroke to stop.
+contact_pcb = 1;   // Measured thickness under the dome, independent of the optical board.
+contact_vent = 0.41;
+dome_diameter = 5.3;
+dome_tip = 1.20;   // Flat centred face. Check maximum finished diameter, including tolerance.
 dome_stack = 0.33; // replace with actual dome plus retainer
 gap = 1.25;        // package top to retained cup underside
 chip = 1.45;       // measured DBV package above soldered board
@@ -49,6 +53,8 @@ assert(grip>=16 && grip<=32 && pen_angle>=30 && pen_angle<=70);
 assert(grip_length>=45 && grip_length<=100);
 assert(donor_width>=40 && donor_back>=19 && donor_front>=22 && donor_height>12);
 assert(drop>=4 && drop<=9 && feet>=0.25 && feet<=1.2 && focus>=2.4 && focus<=3.2);
+assert(contact_pcb>=0.90 && contact_pcb<=1.10);
+assert(dome_tip>0 && dome_tip<=dome_diameter/4, "Dome actuator exceeds a quarter diameter");
 assert(travel>=0.15 && travel<dome_stack && dome_stack<=0.55);
 assert(gap>=0.8 && gap<=4 && chip>=1 && chip<=1.6);
 assert(pin==3 && magnet==4 && magnet_t==2);
@@ -206,8 +212,9 @@ module donor_model() {
 // Adjust the replaceable thin centre striker and shoulder shims after testing.
 button_deck=tact ? 6.4 : deck;
 stroke=tact ? tact_stroke : travel;
+striker_d=tact ? 2 : dome_tip;
 floor_z=tact ? 1.5 : 3.2;
-striker=button_deck+stroke-floor_z-(tact ? tact_height : pcb+dome_stack);
+striker=button_deck+stroke-floor_z-(tact ? tact_height : contact_pcb+dome_stack);
 assert(tact_height>=3.8 && tact_height<=4.8 && tact_stroke>=0.1 && tact_stroke<=0.4);
 assert(striker>0);
 module guides() {for(x=[-15,15],y=[-8.5,8.5]) translate([x,y,0]) children();}
@@ -220,7 +227,7 @@ module ring_plate() {
         } else {
             translate([0,-1.5,floor_z]) slab(10+2*fit,13+2*fit,deck,0.4);
             translate([0,0,-eps]) cylinder(h=deck+2*eps,d=3);
-            translate([0,-9,-eps]) slab(4.5,19,1.35); // lateral vent under plate
+            translate([0,-9,-eps]) slab(4.5,19,1.35-vent_error); // lateral vent under plate
             translate([0,-12,1.1]) slab(6,14,5); // recessed wire exit
         }
         guides() translate([0,0,0.7]) bore(1.65,button_deck);
@@ -233,8 +240,23 @@ module contact_model(use_tact=tact,base=floor_z) {
         color(dark) translate([0,0,floor_z]) slab(6,6,3.5,0.3);
         color(accent) translate([0,0,floor_z+3.5]) cylinder(d=3,h=tact_height-3.5);
     } else {
-        color(board) translate([0,-1.5,base]) slab(10,13,pcb);
-        color(metal) translate([0,0,base+pcb]) cylinder(d1=5.3,d2=1.6,h=dome_stack);
+        color(board) translate([0,0,base]) difference() {
+            translate([0,-1.5,0]) slab(10,13,contact_pcb);
+            bore(contact_vent,contact_pcb);
+        }
+        color(metal) translate([0,0,base+contact_pcb]) cylinder(d1=dome_diameter,d2=1.6,h=dome_stack);
+    }
+}
+// Keep a continuous test path through the finished hole and under the plate.
+// The lateral passage opens behind the support, even on a flat mounting face.
+vent_error = 0;
+module plate_vent_check() {
+    if(!tact) intersection() {
+        union() {ring_plate(); contact_model(); remote_base();}
+        union() {
+            translate([0,0,0.55]) cylinder(d=0.30,h=floor_z+contact_pcb-0.55-eps);
+            translate([0,-9.5,0.45]) slab(0.30,19.2,0.30);
+        }
     }
 }
 module ring_shoe() {
@@ -262,7 +284,7 @@ module ring_shoe() {
 }
 module button_model() {
     translate([0,0,button_deck+stroke]) {
-        color(accent) translate([0,0,-striker]) cylinder(h=striker,d=2);
+        color(accent) translate([0,0,-striker]) cylinder(h=striker,d=striker_d);
         color(top) ring_shoe();
     }
 }
@@ -364,15 +386,19 @@ if(part=="interference") echo("P1-DIM", [
     ["optical_z",-surface], ["optical_board_width",46], ["optical_board_depth",20],
     ["optical_cover_clearance",cover_z-seat-pcb-6.38],
     ["optical_flange_above_sole",flange_z], ["optical_board_top",focus+drop+pcb],
+    ["dome_diameter",dome_diameter], ["dome_tip",dome_tip],
+    ["contact_pcb",contact_pcb], ["contact_vent",contact_vent],
+    ["dome_stop_gap",dome_stack-travel],
+    ["remote_lift_deg",lift_angle], ["remote_tip_shift",tip_shift],
     ["travel",travel], ["dome_stack",dome_stack], ["tact_height",tact_height],
     ["tact_stroke",tact_stroke], ["gap",gap], ["chip",chip], ["probe_bore",probe_bore],
-    ["guide_h",guide_h], ["dome_striker",deck+travel-3.2-pcb-dome_stack],
+    ["guide_h",guide_h], ["dome_striker",deck+travel-3.2-contact_pcb-dome_stack],
     ["switch_striker",6.4+tact_stroke-1.5-tact_height],
-    ["remote_arm",arm], ["remote_axle_bore",arm_bore],
+    ["remote_arm",arm], ["remote_hub_radius",hub_r], ["remote_axle_bore",arm_bore],
     ["socket_bore",6+2*fit], ["socket_bushing_out",5.5-socket_y],
     ["wire_envelope",wire_d], ["coupled_bend_radius",bend_r],
     ["coupled_loom_to_lid",lid_z-ball_z-arc_z-bend_r-wire_d/2],
-    ["remote_dome_projection",stop_z+travel-3.2-pcb-dome_stack],
+    ["remote_dome_projection",stop_z+travel-3.2-contact_pcb-dome_stack],
     ["remote_tact_projection",stop_z+tact_stroke-1.5-tact_height],
     ["remote_far_travel_dome",3*travel], ["remote_far_travel_tact",3*tact_stroke],
     ["ball_diameter",ball_diameter], ["sleeve_diameter",roller_diameter],

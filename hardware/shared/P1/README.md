@@ -15,7 +15,7 @@ Start with [the offline comparison](../../../companion/web/comparison/index.html
 | Puck, C | Same motion base, gain and image as B for comparisons | Same remote and site as B | Concave support, no band. Use `puck` for separate product tests |
 | Pen posture, D | Same motion base, gain and image as B | Same remote and site as B | Adjustable 30–70° grip, 16–32 mm diameter. Park the optional wider radio tray |
 | Low support, E | `light` only on its native lower carrier | Same remote | 30° rest behind the lens. Test height and steering separately |
-| Low local and remote, F and G | Same short sole and electronics as E with the [low floating support](fixture/README.md#low-floating-support) | Move the A contact to the rear shoe. Connect it in F and use the B remote in G | Finger centre 9.11 mm above the surface before lining at default dimensions. Keep the 39 mm offset fixed |
+| Low local and remote, F and G | Same short sole and electronics as E with the [low floating support](fixture/README.md#low-floating-support) | Move the A contact to the rear shoe. Connect it in F and use the B remote in G | Finger centre 9.09 mm above the surface before lining at default dimensions. Keep the 39 mm offset fixed |
 | Pen sensing | `core` + `axis` X, then parallel X and Y, `pen` for two axes | Barrel switch primary, `contact` or remote auxiliary | Independent rotating magnets. Verify both shafts before trying the [closed ball carriage](fixture/README.md#coupled-ball-carriage) |
 
 One controller and one optical board serve A through G. Keep one contact on the moving shoe. Use an existing compatible passive remote or a second stationary contact under the three-position [paddle](fixture/README.md#remote-switch-paddle). Plug in only one primary at a time. Alternatively use one intact donor tracking system for A through D. Add **one copy of the same magnetic board artwork per shaft** for the separate pen experiment. The pen posture test does not demonstrate rolling performance. These are comparison assemblies, including an oversized finger fixture. A finished wearable ring, pocket pen and self-contained puck still need packaging and physical qualification.
@@ -33,7 +33,7 @@ All four use two copper layers and nominal 1.0 mm FR-4. Keep the shared symbol a
 
 1. Check access with an existing mouse and the [comparison fixture](fixture/README.md). Qualify each support off the hand. Let a participant skip any condition. Preserve misses, assistance and early stops.
 2. Read the [electrical drawing notes and cable map](ELECTRICAL.md). Resolve the matching optics, mechanical stack, sourcing and finish with the [review and bring-up checklist](BRINGUP.md) before ordering anything. New input hardware has **no charger or USB power**. Only a current-limited simulator belongs on the bench. A future qualified pack would be removed for supervised external charging.
-3. Review the one controller and switch first. Measure the optical head and one roller independently. Proceed to a second roller only after the first yields reproducible signed turns. Defer duplicating the radio or buying a hub until one input earns it.
+3. Review [one controller and one switch](BENCH-DFM.md) first. Measure the optical head and one roller independently. Proceed to a second roller only after the first yields reproducible signed turns. Defer duplicating the radio or buying a hub until one input earns it.
 
 P1 replaces the R30 power architecture for new experiments. The earlier R30 and the USB hub are separate checked projects. Their support for diagnostics and the historical gate records remain useful. Never interchange R30 wiring or firmware with P1. Mechanical interchangeability does not establish electrical compatibility.
 
@@ -48,7 +48,7 @@ python3 scripts/p1_fixture.py --images
 python3 scripts/p1_review.py --output build-kicad/P1/review
 ```
 
-Open `build-kicad/P1/review/index.html`. The script repeats strict CAD checks, produces plots, Excellon drills, schematics, drawings, placements, a continuity worksheet, A4 fit checks, assembly views and solids, and makes an offline review ZIP with `SHA256SUMS`. The ZIP includes the four editable projects, mechanical sources, blank quote sheets and comparison tool. Use the repository for firmware, the full verifier and project-wide references. Nothing uploads, flashes or purchases. Copy worksheets outside generated directories before filling them in.
+Open `build-kicad/P1/review/index.html`. The script repeats strict CAD checks, produces plots, Excellon drills, schematics, drawings, placements, a continuity worksheet, A4 fit checks, assembly views and solids, and makes an offline review ZIP with `SHA256SUMS`. The ZIP includes the four editable projects, mechanical sources, blank quote sheets and comparison tool. The separate `CORE-CONTACT-DFM-HOLD.zip` includes only the [first two board designs](BENCH-DFM.md) and a price-free parts list for technical review. Use the repository for firmware, the full verifier and project-wide references. Nothing uploads, flashes or purchases. Copy worksheets outside generated directories before filling them in.
 
 Add `--readable` to either review command with Pandoc 3 installed to include printable HTML guides with linked sections. Extract the entire ZIP before opening the index. Equipment references and other project documents marked ↗ open online. Packet generation checks local links and section anchors without making network requests.
 
@@ -75,16 +75,48 @@ The default verifier checks R30, P1 optical and hub builds plus all six boards. 
 
 ## Can we afford it?
 
-**Do not order yet.** The cost targets include every module. The sampled estimates mix published prices with targets where prices are missing. Both include an independently replaceable switch. The cheaper fixed socket is the first option to investigate. Keep it on a stationary support.
+**The [base ring target](../../contracts/prototype-bom.json) is $15 USD or less** in fitted prototype parts. Other variants may cost up to $25. Keep the controller, protected pack, removable leads, replaceable switch and support in each complete device estimate. Apply the limit to the unrounded total. Report stock minimums and non-material costs separately.
 
-| Complete unit | Materials target | Project ceiling | Estimate at one, fixed socket | Each at ten, fixed socket |
+The allowances column sums the original component budgets. The estimates replace those amounts with published prices where available, including both ends of the leads and example wire. Both switch options fit the ring budget on paper. Start with the fixed socket on a stationary support. Actual quotes and fit checks remain open.
+
+| Complete unit | Parts allowances | Project ceiling | Estimate at one, fixed socket | Each at ten, fixed socket |
 |---|---:|---:|---:|---:|
-| Ring | $9.52 | below $10 | **$11.34** | **$10.83** |
+| Ring | $9.52 | up to $15 | **$11.34** | **$10.83** |
 | Puck | $9.92 | up to $25 | $11.74 | $11.23 |
 | Pen | $15.84 | up to $25 | $18.23 | $17.34 |
 | Comparison fixture A–G | $18.17 | up to $25 | $19.06 | $18.55 |
 
 The $0.40 head PCB allowance needs a fresh quote for the 46 × 20 optical board with three internal routes. The three device targets include an eventual protected pack, all populated boards, leads, mechanics and contacts. The comparison fixture uses an external simulator priced under reusable tools, without a pack, donor or magnetic experiment. Per-board fitted component targets before PCB and shared items are $3.28 core, $1.79 light, $1.48 per axis and $0.15 contact. Do not hide a shared controller or power supply by advertising only an incremental head price. Do not reduce the protection or remove an accessible switch to hit a target.
+
+### Room for the optical kit and protected pack
+
+Start from the quantity and switch option you intend to build. Replace the **combined** $3.20 optical kit and pack allowance with a real price. Each extra dollar spent on other fitted parts reduces the combined allowance by a dollar. The kit includes sensor, matching lens, emitter, clip and stops. Count every pack lead and termination once.
+
+| Ring | Fitted estimate | Remaining to $15 | Maximum kit and pack together |
+|---|---:|---:|---:|
+| Fixed socket, one | $11.3408 | $3.6592 | $6.8592 |
+| Fixed socket, each at ten | $10.8258 | $4.1742 | $7.3742 |
+| Inline socket, one | $12.8908 | $2.1092 | $5.3092 |
+| Inline socket, each at ten | $12.1058 | $2.8942 | $6.0942 |
+
+For a single fixed-socket ring, a $4.00 **complete** kit would leave at most $2.8592 for the protected pack. That example is arithmetic only. A kit quote cannot resolve board tolerances, emitter limits or availability of a suitable pack. Keep unqualified hardware off the body. No cell connects to the current bench build.
+
+### Spend less on one without changing a part
+
+Open **Try a kit or pack price** in the local review, or open `prices.html`. Choose the quantity and socket, then enter the **complete** kit and protected pack prices for that quantity. Apply each minimum and order multiple to the batch only. Pen uses a pack with two magnetic heads. The external comparison fixture uses a kit without a pack. Blank prices retain the original allowances. The calculator keeps the two quantities separate and works offline. It does not save entries. Use the [quote sheets](#check-a-real-quote) to keep supplier evidence.
+
+The normal price screen favors inexpensive installed parts. For a **single ring**, paying more for a few installed parts can reduce cash outlay. Compare DigiKey singles with the listed LCSC quantities. Keep the exact manufacturer, suffix and packaging for assembly. Only distributor and quantity may change in this calculation. Check reel and cut tape handling before switching.
+
+| Same part numbers at one | Fitted per ring | Cash with known minimums | Maximum kit and pack together |
+|---|---:|---:|---:|
+| Standard fixed socket estimate | $11.3408 | $23.4885 | $6.8592 |
+| Four housings and three active parts in singles | $12.1617 | $21.1930 | $6.0383 |
+
+The four housing listings on 2026-12-20 were [SYP-02T-1](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYP-02T-1/2206861) at $0.14, [SYR-02T](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SYR-02T/2409499) at $0.20, [SMP-04V-BC](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SMP-04V-BC/7230521) at $0.16 and [SMR-04V-B](https://www.digikey.com/en/products/detail/jst-sales-america-inc/SMR-04V-B/2137107) at $0.18. These save $1.4570 on a single set compared with five of each. U2, U3 and D1 save another $0.8385. Keep Q1 at its five-piece break. Each required housing and crimp contact remains in the count. See [both price breaks](connectors.csv) and [active parts](catalog.csv). These are advertised prices. Check actual stock, fees and minimums.
+
+The calculator tries the combinations of singles that reduce batch outlay without changing part numbers. For one build these seven choices give 128 combinations. With a hypothetical $5 kit and $1.50 pack only five of those seven parts move to singles in the best affordable combination. The fitted total is $14.9872, with $24.9205 needed for materials. At ten the original prices win without switching any lines. Delivery, spares, tools or a house minimum can change the choice. No lower-cost supplier mix earns automatic approval.
+
+To test the page with a local Playwright installation and browsers, run `node scripts/test-p1-prices.cjs build-kicad/P1/review`. It checks the unrounded boundary, minimums, the form-specific fields, keyboard focus, narrow screens and local operation.
 
 ### The removable cable cost
 
@@ -112,7 +144,7 @@ The [18 candidate lines](catalog.csv) record advertised USD prices seen on 2026-
 | Pen | $6.32 | $11.82 | $9.60 | $15.92 | $15.11 |
 | Fixture | $4.05 | $9.59 | $14.80 | $18.85 | $18.41 |
 
-This table isolates the electronics and retains the original harness allowance. For one ring, 15 of 25 lines have electronic listings. Applying their minimums and all the other targets gives **$15.74** before fees. At ten, the same estimate is **$99.39 for the batch**, assuming no other minimums. Only $0.2424 of fitted margin per ring remains. With every other assumption fixed, the optical kit and protected pack together would have to cost **less than $3.4424 per ring**. Do not depend on that combination. The quote must also cover the PCBs, switch and retainer, housing, harness, feet and band. No current route has cleared the ceiling.
+This table isolates the electronics and retains the original harness allowance. For one ring, 15 of 25 lines have electronic listings. Applying their minimums and all the other targets gives **$15.74** before fees. At ten, the same estimate is **$99.39 for the batch**, assuming no other minimums. This simpler model leaves $5.2424 per ring at ten. Use the cable-inclusive table above for sourcing. The quote must also cover the PCBs, switch and retainer, housing, harness, feet and band. No route has complete quote evidence.
 
 Run `python3 scripts/p1_quote.py ring --catalog --units 10` or use one unit. The review includes `cost-screen.csv`, `cost-detail.csv` and `connector-detail.csv` for each population. Use lines marked `both` and just one socket style. Fitted means installed material per device. Batch includes minimum buys on listed lines only. Both mixed figures exclude shipping, tax, tools, assembly and yield losses. Blank price sheets stay blank until actual quotes arrive.
 
@@ -147,9 +179,9 @@ A US retail spot check on the same date isolates just the five active controller
 | [PESD5V2S2UT,215](https://www.digikey.com/en/products/detail/nexperia-usa-inc/PESD5V2S2UT-215/1157475) | 0.42 | 0.255 | 0.12 |
 | **Five parts** | **4.70** | **3.738** | **2.91** |
 
-Holding every other target fixed gives **$11.31 at one or $10.35 at ten** for the ring. To keep the other targets and meet the ceiling, these five parts together must cost **less than $3.39**. The optical kit and pack could also break the budget. One [sensor listing](https://www.win-source.net/products/detail/pixart-imaging-inc/paw3204db-tj3l.html) showed $4.3879 each at a 15-piece minimum without verified matching optics. An [example 100 mAh cell](https://www.adafruit.com/product/1570) was $5.95. Neither is qualified here. The five singles, that sensor and that example cell alone would be $15.04 fitted. For pen sourcing, keep [A2](https://www.digikey.com/en/products/detail/texas-instruments/TMAG5273A2QDBVR/15666965) and [B2](https://www.digikey.com/en/products/detail/texas-instruments/TMAG5273B2QDBVR/24753650) distinct. There is no verified sub-$10 complete wireless build yet.
+Holding every other target fixed gives **$11.31 at one or $10.35 at ten** for the ring. Under these assumptions the five parts together may cost **up to $8.39**. The optical kit and pack could also break the budget. One [sensor listing](https://www.win-source.net/products/detail/pixart-imaging-inc/paw3204db-tj3l.html) showed $4.3879 each at a 15-piece minimum without verified matching optics. An [example 100 mAh cell](https://www.adafruit.com/product/1570) was $5.95. Neither is qualified here. The five singles, that sensor and that example cell alone would be $15.04 fitted. For pen sourcing, keep [A2](https://www.digikey.com/en/products/detail/texas-instruments/TMAG5273A2QDBVR/15666965) and [B2](https://www.digikey.com/en/products/detail/texas-instruments/TMAG5273B2QDBVR/24753650) distinct. A complete wireless ring at or below $15 still needs verification.
 
-[Espressif lists a $1.80 sample reference](https://www.espressif.com/en/products/modules/esp32/ordering-information) for the exact N4X. In the **fixed socket and wire** estimate, replacing the $3.26 radio at one or $2.819 at ten with this reference gives **$9.8808 or $9.8068** respectively. The same reference with the inline parts and wire gives $11.4308 or $11.0868. At one, even the cheaper route leaves less than 12 cents for all overruns. For example, the remaining allowance for the **kit and pack combined** would be strictly below $3.3192 with every other assumption unchanged. The reference confirms neither stock nor access to the $1.70 matched kit or $1.50 protected pack. Never count it as an available build.
+[Espressif lists a $1.80 sample reference](https://www.espressif.com/en/products/modules/esp32/ordering-information) for the exact N4X. In the **fixed socket and wire** estimate, replacing the $3.26 radio at one or $2.819 at ten with this reference gives **$9.8808 or $9.8068** respectively. The same reference with the inline parts and wire gives $11.4308 or $11.0868. At one, this hypothetical fixed-socket route would leave $5.1192 for overruns and allow $8.3192 in total for the kit and pack if everything else held. The reference confirms neither stock nor access to the $1.70 matched kit or $1.50 protected pack. Never count it as an available build.
 
 ### Check a real quote
 

@@ -18,7 +18,7 @@ pin connectivity. Regenerate plots and assembly worksheets together.
 - Lane: active validation lane
 - Publication state: BOM-backed hardware packet plus first routed rigid P0 PCB pass
 - BOM source: [hardware/bom/R30-OLED-NONE-NONE.csv](../../bom/R30-OLED-NONE-NONE.csv)
-- BOM target: `~$9` at prototype scale
+- BOM target: `$15` maximum in fitted parts per complete base ring at prototype scale
 - Source skeletons:
   - `kicad/` — KiCad-oriented schematic/layout inputs, hierarchy scaffolds, placement notes, and first routed PCB pass
   - `cad/` — OpenSCAD lower-shell plus service-lid packet for the first-board ring pass
@@ -49,9 +49,8 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   lateral pod)
 - The current CAD keeps the rim and glide-pad geometry on the lower shell so
   battery service does not require disturbing the focal-distance features
-- The current seam assumption should remain inside the existing `~$9` ring BOM
-  target; if the fasteners stay required after fit validation, lock them into
-  the BOM rather than treating them as invisible hardware
+- Include all fasteners required after fit validation in the complete $15
+  base-ring budget.
 
 ## Replaceable Subassemblies
 
@@ -759,8 +758,8 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   are checked
 - Confirmed service fastener size and whether limited-dexterity repair needs a
   captured-hardware follow-up instead of loose screws
-- Confirmation that the larger top PCB pod still preserves the active `~$9`
-  ring intent after printable wall thickness, fasteners, and service features
+- Confirmation that the larger top PCB pod still fits the $15
+  base-ring limit after printable wall thickness, fasteners, and service features
   are costed
 
 ## Required First-Hardware Evidence

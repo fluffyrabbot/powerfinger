@@ -15,10 +15,10 @@ import tempfile
 
 if __package__:
     from .p1_limits import field_screen
-    from .check_p1 import TAILS, SIZES, DRAWINGS, REGISTRATION, WINDOW, CLIP_X, CLIP_Y, CLIP_RADIUS
+    from .check_p1 import TAILS, SIZES, DRAWINGS, REGISTRATION, WINDOW, CLIP_X, CLIP_Y, CLIP_RADIUS, CONTACT_VENT
 else:
     from p1_limits import field_screen
-    from check_p1 import TAILS, SIZES, DRAWINGS, REGISTRATION, WINDOW, CLIP_X, CLIP_Y, CLIP_RADIUS
+    from check_p1 import TAILS, SIZES, DRAWINGS, REGISTRATION, WINDOW, CLIP_X, CLIP_Y, CLIP_RADIUS, CONTACT_VENT
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "hardware/shared/P1/fixture/comparison.scad"
@@ -252,6 +252,33 @@ def export(path, part, params, camera=None, *, dimensions=None):
             raise ValueError(f"{part} {params}: {error}") from error
 
 
+def check_actuator(data, tact=False):
+    """Check flat-tip geometry independently of the OpenSCAD half-angle equation."""
+    if data["dome_diameter"] != 5.3 or not 0 < data["dome_tip"] <= 5.3 / 4:
+        raise ValueError("RCG05200N actuator diameter")
+    board = data["contact_pcb"]
+    gap = data["dome_stack"] - data["travel"]
+    if not (.9 <= board <= 1.1 and data["contact_vent"] == CONTACT_VENT
+            and gap > 0 and abs(gap - data["dome_stop_gap"]) < 1e-5):
+        raise ValueError("CONTACT thickness, dome stroke or open vent")
+    for field, deck, floor in (("dome_striker", 4.8, 3.2), ("press_striker", 4, 1.4),
+                               ("remote_dome_projection", 8.35, 3.2)):
+        at_stop = deck - floor - board - data[field]
+        if not (at_stop > 0 and abs(at_stop - gap) < 1e-5):
+            raise ValueError(f"check CONTACT stack at stop for {field}")
+    arm = data["remote_arm"]
+    radius = 1 if tact else data["dome_tip"] / 2
+    height = data["remote_hub_radius"] + data["remote_tact_projection" if tact else "remote_dome_projection"]
+    stroke = data["tact_stroke" if tact else "travel"]
+    angle = math.radians(data["remote_lift_deg"])
+    shift = abs(arm * (1 - math.cos(angle)) - height * math.sin(angle))
+    edge = (arm - radius) * math.sin(angle) + height * (1 - math.cos(angle))
+    # OpenSCAD echoes dimensions rounded to six significant figures.
+    if not (0 < angle < math.pi/2 and abs(shift-data["remote_tip_shift"]) < 1e-5
+            and abs(edge-stroke) < 1e-5):
+        raise ValueError("remote tip does not meet the relaxed switch")
+
+
 def check_fits(directory, params, dimensions):
     probe = directory / "interference.stl"
     export(probe, "light_registration", params)
@@ -261,12 +288,15 @@ def check_fits(directory, params, dimensions):
             cases.append(dict(fit=.45 if large else .15, finger=26 if large else 14,
                               grip=32 if large else 16, grip_length=100 if large else 45, pen_angle=angle, tact=large,
                               ring_angle=40 if large else 20, gap=4 if large else .8,
+                              contact_pcb=.9 if angle < 50 else 1.1,
                               donor_width=40 if large else 65, drop=9 if large else 4, focus=3.2 if large else 2.4,
                               ball_diameter=26 if large else 24, feet=1.2 if angle <= 40 else .25,
                               chip=1.6 if large else 1, roller_bore=3.25 if large else 3,
                               roller_diameter=6.4 if angle >= 52 else 5.6))
     for i, case in enumerate(cases):
-        _, volume, lo, hi, _ = export(probe, "interference", case, dimensions=dimensions if i == 0 else None)
+        measured = dimensions if i == 0 else {}
+        _, volume, lo, hi, _ = export(probe, "interference", case, dimensions=measured)
+        check_actuator(measured, case.get("tact", False))
         if lo != (100,)*3 or hi != (101,)*3 or abs(volume-1) > 1e-5:
             raise ValueError(f"unexpected overlap in {case}")
         _, volume, lo, hi, _ = export(probe, "ball_test", case)
@@ -279,7 +309,7 @@ def check_fits(directory, params, dimensions):
     # be distinct solids. A missing intersection test cannot pass silently.
     for change in ({"probe_error": 1}, {"lens_error": .8}, {"remote_error": .4},
                    {"pad_error": 3}, {"ball_error": 1}, {"socket_error": 1}, {"wire_error": 1},
-                   {"bend_r": 5.5}, {"press_error": 1}):
+                   {"bend_r": 5.5}, {"press_error": 1}, {"vent_error": 1.05}, {"low_vent_error": 2}):
         try:
             export(probe, "ball_test" if {"ball_error", "bend_r"} & change.keys() else "interference", change)
         except ValueError as error:
@@ -341,13 +371,16 @@ def render(output, params, images=False):
         with (folder / "switch-check.csv").open("w", newline="") as stream:
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(["site", "arm_mm", "ideal_force_ratio", "nominal_stroke_mm",
+                             "nominal_dome_tip_mm", "model_projection_mm", "actual_pcb_mm",
+                             "actual_dome_stack_mm", "actual_projection_mm", "actual_stop_gap_mm",
+                             "vent_clear", "actual_tip_mm", "max_offset_mm", "stroke_limit_source",
                              "switch_and_retainer", "orientation", "actual_stroke_mm", "trip_N", "release_N",
                              "force_at_rest_N", "returns_freely", "stops_verified", "single_click", "notes"])
-            for marks in range(4):
-                writer.writerow(["local A" if not marks else f"paddle {marks}", marks*dimensions["remote_arm"],
-                                 round(1/max(marks, 1), 3), round(dimensions["travel"]*max(marks, 1), 3),
-                                 *([""]*10)])
-            writer.writerow(["local F", 0, 1, dimensions["travel"], *([""]*10)])
+            for site, marks in (("local A", 0), ("paddle 1", 1), ("paddle 2", 2), ("paddle 3", 3), ("local F", 0)):
+                key = "remote_dome_projection" if marks else "press_striker" if site == "local F" else "dome_striker"
+                writer.writerow([site, marks*dimensions["remote_arm"], round(1/max(marks, 1), 3),
+                                 round(dimensions["travel"]*max(marks, 1), 3), dimensions["dome_tip"],
+                                 dimensions[key], *([""]*18)])
         (folder / "fits.json").write_text(json.dumps({
             "license": "CERN-OHL-S-2.0", "status": "unbuilt engineering review",
             "overrides": params, "dimensions_mm_unless_deg": dimensions,
@@ -359,13 +392,14 @@ def render(output, params, images=False):
             "undersize_lip_detected_mm": 1, "glide_overhang_detected_at_displacement_mm": 3,
             "socket_shift_detected_mm": 1, "low_contact_shift_detected_mm": 1,
             "contact_cable_lift_detected_mm": 1, "overlarge_bend_detected_radius_mm": 5.5,
+            "vent_depth_loss_detected_mm": 1.05, "low_vent_shift_detected_mm": 2,
             "scope": "Idealized rigid envelopes with 0.02 mm separation at intended contacts. "
                      "Includes wire exit envelopes. Excludes flex, fasteners, retention and human fit.",
         }, indent=2) + "\n")
         for path in folder.iterdir():
             if path.name != "interference.stl":
                 path.replace(output / path.name)
-    print(f"{len(table)} closed parts, {len(fits)} fit cases, nine collision controls detected. {output}")
+    print(f"{len(table)} closed parts, {len(fits)} fit cases, eleven collision controls detected. {output}")
 
 
 def main():
@@ -374,7 +408,7 @@ def main():
     parser.add_argument("--images", action="store_true", help="also render nominal assembly views")
     for arg in ("finger", "ring-angle", "grip", "grip-length", "pen-angle", "fit",
                 "donor-width", "donor-back", "donor-height", "donor-front", "drop",
-                "feet", "focus", "travel", "dome-stack", "tact-height", "tact-stroke", "gap", "chip",
+                "feet", "focus", "travel", "contact-pcb", "dome-stack", "tact-height", "tact-stroke", "gap", "chip",
                 "probe-bore", "guide-h", "arm-bore", "ball-diameter", "roller-diameter", "roller-bore"):
         parser.add_argument("--"+arg, type=float)
     args = vars(parser.parse_args())

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
 
+require "json"
+
 class ContractSchemaValidator < BaseValidator
   def validate_variant(variant)
     fail!("variant_id must be #{ContractCheck::EXPECTED_VARIANT_ID}") unless variant["variant_id"] == ContractCheck::EXPECTED_VARIANT_ID
@@ -27,7 +29,12 @@ class ContractSchemaValidator < BaseValidator
     if call(:fetch, variant, %w[bom], ContractCheck::VARIANT_REL).key?("active_component_anchors")
       fail!("variant BOM anchors must live in component_contract, not inline")
     end
-    call(:require_number, call(:fetch, variant, %w[bom], ContractCheck::VARIANT_REL), "target_usd_prototype", ContractCheck::VARIANT_REL)
+    bom = call(:fetch, variant, %w[bom], ContractCheck::VARIANT_REL)
+    target = call(:require_number, bom, "target_usd_prototype", ContractCheck::VARIANT_REL)
+    policy = "hardware/contracts/prototype-bom.json"
+    call(:expect_file, policy, "fitted parts limits")
+    limits = JSON.parse(File.read(call(:full, policy)))
+    fail!("base ring BOM target disagrees with #{policy}") unless target == limits["base_ring_max_usd"]
     call(:require_array, variant, "known_limits", ContractCheck::VARIANT_REL)
     variant.fetch("evidence_sources", []).each { |path| call(:expect_file, path, "variant evidence source") }
 

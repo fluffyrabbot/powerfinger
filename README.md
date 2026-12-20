@@ -82,10 +82,14 @@ To configure a connected hub, run `scripts/serve-companion-local.sh` and open
 | Physical evidence | [R30 bring-up](hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md), [surface tests](docs/SURFACE-TEST-PROTOCOL.md), [acceptance criteria](docs/GO-NO-GO-RUBRIC.md) |
 | Other designs | [Variant matrix](docs/COMBINATORICS.md), [wand](hardware/wand/WSTD-BALL-NONE-NONE/MANIFEST.md), [active scope](docs/ACTIVE-LANE-CHECKLIST.md) |
 
-The prototype parts budget is at most $25 per variant. The lowest-cost ring
-must stay below $10. The P1 ring target is $9.52. The current
-[estimate with a fixed switch socket](hardware/shared/P1/README.md#can-we-afford-it)
-is $11.34 at one, with unquoted items still at target. The matched sensor kit is unresolved. Parts must be replaceable and shells reopenable. Direct
+The base ring has a **$15 USD** prototype target for all installed parts.
+Other variants have a $25 limit. The [fixed-socket estimate](hardware/shared/P1/README.md#can-we-afford-it)
+is $11.34 for one ring or $10.83 each at ten. Both use allowances for
+unquoted items, including the matched optical kit and protected pack.
+Minimum purchases could put the first ring at $23.49 before delivery.
+[Buying some identical parts as singles](hardware/shared/P1/README.md#spend-less-on-one-without-changing-a-part)
+could bring that to $21.19 with $12.16 fitted.
+Parts must be replaceable and shells reopenable. Direct
 optical sensing does not cover clear glass. Ball and Hall sensor alternatives
 remain experimental.
 

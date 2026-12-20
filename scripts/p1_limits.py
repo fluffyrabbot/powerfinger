@@ -32,9 +32,14 @@ def switch_limits(*, contact_ohm=1000, pull_ohm=None, leakage_ua=2, cable_pf=200
     r_rise = 22000*1.01 + series
     tvs = 1e-6
     high = rail - r_rise*(tvs + gpio + leakage_ua*1e-6)
+    # Lowest dome current with weak external pull, no parallel pull and all
+    # leakage sinking at the far end. The RCG05200N starts at 50 microamps.
+    minimum_ua = 1e6 * high / (r_rise + contact_ohm)
     require(closed < vil and high > vih, "switch input has no static margin")
+    require(minimum_ua >= 50, "insufficient RCG05200N contact current")
     release_us = -math.log1p(-vih/high)*r_rise*(cable_pf+200+2)*1e-6
     return {
+        "Switch minimum closed current at 3 V (uA)": minimum_ua,
         "Switch LOW margin at 3 V (mV)": 1000*(vil-closed),
         "Switch HIGH margin at 3 V (mV)": 1000*(high-vih),
         "Switch loop resistance at LOW threshold (ohm)": contact_limit,

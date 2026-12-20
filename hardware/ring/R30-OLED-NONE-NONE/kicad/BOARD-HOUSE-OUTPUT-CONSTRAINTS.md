@@ -63,8 +63,8 @@ the ring annex becomes a PCB fab/assembly quote path.
 - RF behavior with the real shell, hand, battery, and service hardware.
 - PAW3204 lens/emitter sourcing, assembly yield, click force, or battery
   service reliability.
-- Real prototype cost. The `~$9` ring BOM target remains a repo target until
-  vendor quotes and physical evidence exist.
+- Real prototype cost. Checking the $15 base-ring limit requires vendor
+  quotes and physical evidence.
 
 ## Closure Rule
 

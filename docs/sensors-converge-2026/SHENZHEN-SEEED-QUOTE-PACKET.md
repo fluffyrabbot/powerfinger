@@ -49,8 +49,8 @@ features as part of this starter packet.
 - License posture: hardware files are CERN-OHL-S 2.0; firmware/software are
   MIT. Any manufacturer-side hardware modifications that are conveyed must come
   back as editable source suitable for upstream publication.
-- BOM honesty: the active ring target is `~$9` prototype-scale BOM; the hub
-  target is `~$5-6`. Treat these as repo targets, not vendor commitments.
+- The base ring has a $15 maximum fitted prototype BOM. The hub target is
+  `~$5-6`. Both need itemized quotes.
 - No invented measurements: printed fit, focal-distance, RF, click ergonomics,
   connector strain, adjacent-port clearance, yield, lead time, and realized COGS
   are not measured yet unless a packet evidence file says otherwise.

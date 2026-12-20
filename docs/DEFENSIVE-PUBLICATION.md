@@ -33,8 +33,8 @@ creation form.*
 
 ### Tagline
 
-Fingertip rings and pen wands that work as BLE HID mice on any surface, for
-anyone, at $9 BOM. Hardware: CERN-OHL-S 2.0. Firmware: MIT.
+Open BLE pointing devices with replaceable controls and a $15 fitted-parts
+target for a complete base ring. Hardware uses CERN-OHL-S 2.0 and firmware uses MIT.
 
 ### Project Description
 
@@ -202,7 +202,8 @@ fingertip. MCU, battery, BLE radio, and click switch live on a wrist module
 (5--8g). A 6-conductor flex ribbon cable connects them along the dorsal finger
 surface under a silicone sleeve. This separates weight from precision: the
 fingertip feels like a bare finger with a sticker, while the wrist carries all
-the heavy components. BOM ~$7--10, under the $10 floor target. Battery can be
+the heavy components. The ~$7–10 concept estimate is within the $15
+base-ring target. Battery can be
 200--500mAh (weeks of life), antenna is in free air (no detuning from finger
 proximity), thermal management is trivial. The firmware is identical to the
 self-contained ring; the SPI bus simply runs through a longer cable.
@@ -231,7 +232,9 @@ BOM). The ball-in-pen-tip concept has expired prior art dating to 1991
 via spring + sleeve mechanism when not in use. Protects the sensing element from
 pocket debris. +$2 BOM over standard tip.
 
-#### BOM Estimates
+#### Earlier BOM estimates
+
+The figures below describe early design assumptions. The [current prototype budget](../hardware/contracts/prototype-bom.json) allows up to $15 in fitted parts for a complete base ring. Supplier pricing remains open.
 
 | Variant | BOM | Description |
 |---------|-----|-------------|
@@ -351,8 +354,8 @@ engine assigning semantic meaning (cursor, scroll, click) to each ring. We
 detail six sensing mechanisms -- mechanical ball with Hall effect, direct
 optical LED, direct laser VCSEL, optical-on-captive-ball, 6-axis IMU, and
 hybrid surface/air -- with tradeoff analysis for resolution, surface
-compatibility, power draw, and bill of materials cost. The cheapest viable
-ring achieves a $9 BOM using commodity components (ESP32-C3, PAW3204 optical
+compatibility, power draw, and bill of materials cost. The base ring
+targets up to $15 in fitted parts using commodity components (ESP32-C3, PAW3204 optical
 sensor, metal snap dome switch, 80mAh LiPo) and the Pro variant achieves
 surface agnosticism with 100-12,000 CPI resolution at a $17 BOM using a
 PMW3360 optical sensor reading a captive ball with piezoelectric sealed click

@@ -1,0 +1,232 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>P1 · Parts and minimum purchases</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,sans-serif;color:#152f3b;background:#f8f8f4;line-height:1.55;font-variant-numeric:tabular-nums}
+body{max-width:77rem;margin:auto;padding:1.2rem clamp(1rem,4vw,3.2rem) 3rem}
+header,footer,.split{display:flex;gap:.7rem 1.4rem;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header,footer{padding:1rem 0;font-size:.96rem}
+header{border-bottom:2px solid;padding-top:0}
+footer{border-top:1px solid #b1c3bf}
+a{color:#005e56;text-underline-offset:.22em;font-weight:650;overflow-wrap:anywhere}
+strong,#error{color:#84340f}
+h1,h2{line-height:1.1;letter-spacing:-.027em}
+h1{font-size:clamp(2.1rem,5vw,3.6rem);margin:1.6rem 0 .55rem}
+h2{font-size:1.44rem;margin:.6rem 0}
+p{max-width:78ch;margin:.65rem 0}
+main{display:grid;grid-template-columns:1fr 1.1fr;gap:1.5rem;align-items:start;margin:1.6rem 0}
+section,aside{min-width:0;border:1px solid #bececc;border-radius:.78rem;background:white;padding:clamp(.85rem,2vw,1.45rem)}
+label,legend{display:block;font-weight:650}
+select,input,button{min-height:3rem;display:block;border-radius:.38rem;font:inherit;color:inherit;border:1px solid #627978;
+padding:.55em .65em;background:white;margin-top:.25rem;width:100%;min-width:0}
+select,button{cursor:pointer}button{background:white;color:#005651;font-weight:650}
+a.primary{display:inline-block;color:white;background:#005e56;border-radius:.38rem;padding:.66em 1em}
+select,input{font-weight:450}input::placeholder{color:#4e6569;opacity:1}
+:focus-visible{outline:solid .22rem #b24a0b;outline-offset:.19rem}
+[aria-invalid=true]{border:2px solid #8e2c0a}
+.grid{display:grid;gap:.8rem;grid-template-columns:1.5fr 1fr 1fr}.grid label{min-width:0}
+.grid.two{grid-template-columns:1fr 1fr;margin-bottom:.78rem}
+fieldset{margin:1rem 0 0;padding:.85rem 0 0;border:none;border-top:1px solid #c1ceca;min-width:0}
+legend{font-size:1.14rem;padding:0 .6rem 0 0}
+small,.hint{font-size:.93rem;color:#455d62}
+.banner{background:#e1f1ed;padding:1rem;border-radius:.5rem;color:#004c48}
+.banner b{display:block;font-size:clamp(1.7rem,4vw,2.8rem);line-height:1.2;letter-spacing:-.018em;overflow-wrap:anywhere}
+.banner.over{background:#ffe9d9;color:#792704}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1.2rem;margin:1rem 0}
+dt,dd{margin:0;padding:.15rem 0}dd{text-align:right;font-weight:700;overflow-wrap:anywhere;max-width:15rem}
+#codes{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+h2.sep{border-top:1px solid #bececc;padding-top:1.1rem;margin-top:1.08rem}
+[hidden],#error:empty{display:none}
+@media(max-width:56rem){main{grid-template-columns:1fr}.grid{max-width:31rem}}
+@media(max-width:28rem){.grid,.grid.two{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr);gap:0}dd{text-align:left;margin-bottom:.45rem}}
+@media print{body{padding:0;font-size:10pt}button,footer a{display:none}section,aside{break-inside:avoid}}
+</style>
+<header><a href="index.html">← PowerFinger / P1</a><strong>Estimate only · Hold fabrication and orders</strong></header>
+<h1>What can the parts cost?</h1>
+<p>Compare the parts installed in one device with the money needed to buy a whole batch.
+Prices stay in this tab. No data is sent or saved by the page.</p>
+<noscript>For the full static comparison open <a href="cost-screen.csv">the cost sheet</a>.</noscript>
+<main>
+<section aria-label="Cost assumptions" id="controls">
+<div class="grid two">
+<label>Design<select id="form">
+<option value="ring">Ring</option><option value="puck">Puck</option><option value="pen">Pen</option>
+<option value="fixture">Fixture A–G</option></select></label>
+<label>Quantity<select id="units"><option value="1">One</option><option value="10">Ten</option></select></label>
+</div>
+<label>Switch socket<select id="socket"><option value="panel">Fixed in a case</option>
+<option value="inline">Inline on the lead</option></select></label>
+<p class="hint">Use USD per set at this quantity, with a decimal point. Minimum and order multiple
+are numbers of sets. A blank field uses the displayed assumption.</p>
+<fieldset id="kitGroup">
+<legend>Complete optical kit</legend>
+<div class="grid">
+<label>USD per kit<input id="kit" type="text" inputmode="decimal" autocomplete="off"></label>
+<label>Minimum<input id="kitMin" type="text" inputmode="numeric" placeholder="1" autocomplete="off"></label>
+<label>Multiple<input id="kitStep" type="text" inputmode="numeric" placeholder="1" autocomplete="off"></label>
+</div>
+<p class="hint">PAW3204DB-TJ3L, matching lens, emitter, clip and stops. A sensor price alone is incomplete.</p>
+</fieldset>
+<fieldset id="packGroup">
+<legend>Future protected battery</legend>
+<div class="grid">
+<label>USD per pack<input id="pack" type="text" inputmode="decimal" autocomplete="off"></label>
+<label>Minimum<input id="packMin" type="text" inputmode="numeric" placeholder="1" autocomplete="off"></label>
+<label>Multiple<input id="packStep" type="text" inputmode="numeric" placeholder="1" autocomplete="off"></label>
+</div>
+<p class="hint">Budget a replaceable, protected pack. Keep cells off the bench boards. Charging would be external and supervised.</p>
+</fieldset>
+<p class="hint">Changing design or quantity sets aside your entries. Switch back to recover them until you reload.</p>
+<p><a class="primary" href="#result">Go to the result</a></p>
+<button id="reset" type="button">Clear entries for all designs</button>
+</section>
+<aside id="result" tabindex="-1" aria-label="Estimate">
+<p id="error" role="alert"></p>
+<div id="totals">
+<div aria-live="polite" aria-atomic="true">
+<div class="banner" id="status"><span id="comparison"></span><b id="difference"></b></div>
+<dl>
+<dt>Fitted limit per device</dt><dd id="limit"></dd>
+<dt>Fitted estimate per device</dt><dd id="fitted"></dd>
+<dt id="batchLabel">Batch materials</dt><dd id="cash"></dd>
+</dl>
+</div>
+<h2 id="roomTitle"></h2>
+<p id="room"></p>
+<p class="hint" id="buy"></p>
+<h2 class="sep">Can singles lower the outlay?</h2>
+<p id="recommendation"></p>
+<p id="codes"></p>
+<p class="hint">The comparison keeps the same part numbers. It tries the available combinations of
+single components and housings from DigiKey. It uses the lowest batch cost that fits the selected
+limit before fees.</p>
+</div>
+<p><strong>Hold.</strong> Stock, actual order steps, PCB minimums, mechanical fit, safety and second sources remain open.
+Include splices and strain relief in a full quote. Delivery, tax, assembly, waste and tools are extra.</p>
+</aside>
+</main>
+<footer><a href="cost-screen.csv">All estimates</a><a href="cost-detail.csv">Parts and assumptions</a>
+<a href="connector-detail.csv">Lead quantities</a><a id="sheet" href="ring-unpriced.csv">Blank quote for this build</a></footer>
+<script>
+"use strict";
+const cases = /* price cases */;
+const el = id => document.getElementById(id);
+const fields = Array.from(document.querySelectorAll("input"));
+const cache = new Map();
+const scale = 100000000n;
+function usd(value) {
+    if (!/^\d{1,8}(?:\.\d{1,8})?$/.test(value)) throw new Error("Use a price in USD with up to eight decimal places.");
+    const [whole, fraction = ""] = value.split(".");
+    return BigInt(whole)*scale + BigInt(fraction.padEnd(8, "0"));
+}
+function money(value) {
+    if (value < 0n) return "−" + money(-value);
+    const fraction = String(value % scale).padStart(8, "0").replace(/0+$/, "").padEnd(2, "0");
+    return "$" + (value/scale) + "." + fraction;
+}
+function read(id, isPrice) {
+    const field = el(id);
+    const value = field.value.trim() || field.placeholder;
+    try {
+        if (!isPrice && !/^[1-9]\d{0,8}$/.test(value)) throw new Error("Use a positive whole number up to nine digits.");
+        const number = isPrice ? usd(value) : BigInt(value);
+        if (number === 0n) throw new Error("A quoted price must be greater than zero.");
+        return number;
+    } catch (error) {
+        field.setAttribute("aria-invalid", "true");
+        throw new Error(field.closest("fieldset").querySelector("legend").textContent+" · "+
+                        field.parentElement.textContent+". "+error.message);
+    }
+}
+let current;
+function select() {
+    if (current) cache.set(current, fields.map(field => field.value));
+    current = cases.find(item => item.form === el("form").value && item.units === el("units").value);
+    fields.forEach((field, i) => field.value = cache.get(current)?.[i] ?? "");
+    for (const id of ["kit", "pack"]) {
+        const allowance = current[id+"_allowance_usd"];
+        el(id+"Group").hidden = usd(allowance) === 0n;
+        el(id).placeholder = allowance;
+    }
+    el("sheet").href = current.form + (current.units === "10" ? "-10" : "") + "-unpriced.csv";
+    refresh();
+}
+function calculate() {
+    const choice = el("socket").value;
+    const units = BigInt(current.units);
+    const limit = usd(current.fitted_limit_usd);
+    let fitted = usd(current[choice+"_and_wire_per_unit_usd"]);
+    let cash = usd(current[choice+"_and_wire_batch_usd"]);
+    const names = [], orders = [];
+    let allowance = 0n;
+    for (const id of ["kit", "pack"]) {
+        if (el(id+"Group").hidden) continue;
+        const assumed = usd(current[id+"_allowance_usd"]);
+        const price = read(id, true);
+        const min = read(id+"Min", false);
+        const step = read(id+"Step", false);
+        const pieces = ((units > min ? units : min) + step - 1n) / step * step;
+        const name = id === "kit" ? "optical kit" : "protected pack";
+        names.push(name);
+        orders.push(pieces+" × "+name+" at "+money(price)+(el(id).value.trim() ? " entered" : " assumed"));
+        allowance += price;
+        fitted += price - assumed;
+        cash += price*pieces - assumed*units;
+    }
+    const gap = limit - fitted;
+    const fits = gap >= 0n;
+    el("comparison").textContent = fits ? "Room left per device" : "Over the fitted limit per device";
+    el("status").classList.toggle("over", !fits);
+    el("difference").textContent = money(fits ? gap : -gap);
+    el("limit").textContent = money(limit);
+    el("fitted").textContent = money(fitted);
+    el("batchLabel").textContent = "Batch materials for "+units;
+    el("cash").textContent = money(cash);
+    el("roomTitle").textContent = "Room for the "+names.join(" and ");
+    el("room").textContent = money(gap+allowance)+" per device remains if all other fitted estimates hold. "+
+                            "This calculation uses "+money(allowance)+".";
+    el("buy").textContent = "Minimum purchases include "+orders.join(" and ")+".";
+    let best;
+    for (const [extra, saved, codes] of current.options) {
+        const change = extra[0] === "-" ? -usd(extra.slice(1)) : usd(extra);
+        if (change <= gap) best = {extra:change, saved:usd(saved), codes};
+    }
+    el("codes").textContent = "";
+    if (best?.saved > 0n) {
+        el("recommendation").textContent = "With the parts below in singles from DigiKey, fitted cost becomes "+
+            money(fitted+best.extra)+" each. Batch materials become "+money(cash-best.saved)+
+            ", saving "+money(best.saved)+" before fees.";
+        el("codes").textContent = best.codes.split(" ").join(" · ");
+    } else {
+        el("recommendation").textContent = fits ?
+            "No tested change lowers cash while keeping the fitted estimate within the limit." :
+            "No tested combination of singles brings fitted materials within the limit.";
+    }
+}
+function refresh() {
+    fields.forEach(field => field.removeAttribute("aria-invalid"));
+    el("error").textContent = "";
+    try {
+        calculate();
+        el("totals").hidden = false;
+    } catch (error) {
+        el("totals").hidden = true;
+        el("error").textContent = error.message;
+    }
+}
+for (const field of fields) field.addEventListener("input", refresh);
+for (const id of ["form", "units"]) el(id).addEventListener("change", select);
+el("socket").addEventListener("change", refresh);
+el("reset").addEventListener("click", () => {
+    cache.clear();
+    fields.forEach(field => field.value = "");
+    refresh();
+});
+select();
+</script>
+</html>

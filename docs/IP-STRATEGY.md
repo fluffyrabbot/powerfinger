@@ -253,8 +253,8 @@ Contact proactively if threatened.
 PowerFinger's strongest defense is not legal — it's narrative.
 
 This project exists to make computer input accessible to people with limited
-mobility. The BOM is $9. The designs are open. Anyone with a 3D printer and a
-soldering iron can build one for someone who needs it.
+mobility. The base ring targets up to $15 in fitted prototype parts. The
+designs are open so others can build, adapt and repair them.
 
 No patent holder has ever survived public scrutiny for suing an open-source
 accessibility project. The GNOME case (2019) demonstrated that community
@@ -264,7 +264,7 @@ outright.
 If threatened:
 1. Publish the threat publicly with full context
 2. Frame accurately: "Patent holder sues open-source accessibility project
-   that gives $9 computer mice to people with disabilities"
+   developing low-cost pointing devices for people with disabilities"
 3. Engage EFF and open-source advocacy organizations
 4. Rally the community for prior art searches via PATROLL
 5. If the patent is weak, file for inter partes review (IPR) at USPTO

@@ -189,6 +189,29 @@ def separation(named):
     return min((p.distance(q) for (s, p), (t, q) in combinations(named, 2) if s != t), default=None)
 
 
+def bore_clearances(physical, vias, masks):
+    """Finished hole edge distances in mm. Separate tented vias from open plated pads."""
+    exposure = geo.union_all([opening for side in masks for opening in side])
+    tented, opened = [], []
+    for net, x, y, diameter in vias:
+        centre = geo.Point(x, y)
+        radius = diameter / 2
+        foreign = min(centre.distance(poly) for layer in physical for label, poly in layer if label != net)
+        if diameter == .25:
+            tented.append((foreign - radius, centre.distance(exposure) - radius))
+        else:
+            opened.append(foreign - radius)
+    gaps = [geo.Point(x, y).distance(geo.Point(u, v)) - (d + e) / 2
+            for (_, x, y, d), (_, u, v, e) in combinations(vias, 2)]
+    require(tented and gaps and min(gaps) > 0, "missing or overlapping drill pattern")
+    foreign, covered = map(min, zip(*tented))
+    require(covered > 0, "mask opening over a via")
+    return dict(min_bore_gap_mm=round(min(gaps), 4),
+                min_via_to_other_net_mm=round(foreign, 4),
+                min_pad_bore_to_other_net_mm=round(min(opened), 4) if opened else None,
+                min_via_to_mask_opening_mm=round(covered, 4))
+
+
 def audit(root, native, name, parts):
     directory = root / name / "plots"
     labels = netlist(ET.parse(native / f"{name}.xml").getroot(), parts)
@@ -223,9 +246,6 @@ def audit(root, native, name, parts):
             large = large.union(disc(5, -5, 2.988))
         require(len(masks[i]) == len(pins[i])-int(dome) and small.difference(opening).area < TOL_AREA
                 and opening.difference(large).area < TOL_AREA, f"{name} {side} solder mask drift")
-        for hole in holes:
-            if hole[2] == .25:
-                require(not opening.intersects(disc(*hole[:2], hole[2]/2)), f"open via {hole}")
     # For this review all mounted SMT land apertures are 1:1. A later process
     # change must be checked against that assembler's approved reduction.
     intended = [g for (r, _), _, _, g in pins[0] if
@@ -245,11 +265,13 @@ def audit(root, native, name, parts):
     gaps = [v for v in map(separation, physical) if v is not None]
     webs = [v for v in (separation(list(enumerate(plane))) for plane in masks) if v is not None]
     edge = min(border.boundary.distance(p) for plane in planes for p in plane)
+    outer = min(border.exterior.distance(p) for plane in planes for p in plane)
     require(all(border.covers(p) for plane in planes for p in plane), "copper outside outline")
-    require(min(gaps) >= .18-EPS and min(webs) >= .10-EPS and edge >= .25-EPS, "CAM clearance drift")
+    require(min(gaps) >= .20-EPS and min(webs) >= .10-EPS and edge >= .28-EPS, "CAM clearance drift")
     report = dict(net_endpoints=len(labels), plated=len(holes), top_stencil=len(paste[0]),
                   min_spacing_mm=round(min(gaps), 4), min_mask_web_mm=round(min(webs), 4),
-                  min_edge_mm=round(edge, 4), total_islands=list(map(len, physical)))
+                  min_edge_mm=round(edge, 4), min_outer_edge_mm=round(outer, 4),
+                  total_islands=list(map(len, physical)), **bore_clearances(physical, vias, masks))
     print(name, report)
     return report, physical, points, vias, masks, paste, border
 

@@ -21,10 +21,10 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 if __package__:
-    from .check_p1 import ROOT, P1, SIZES, TAILS, HALL_X, HALL_Y, population, require, rows, targets
+    from .check_p1 import BOM_POLICY, ROOT, P1, SIZES, TAILS, HALL_X, HALL_Y, population, require, rows
     from . import p1_fixture, p1_limits, p1_optics, p1_quote
 else:
-    from check_p1 import ROOT, P1, SIZES, TAILS, HALL_X, HALL_Y, population, require, rows, targets
+    from check_p1 import BOM_POLICY, ROOT, P1, SIZES, TAILS, HALL_X, HALL_Y, population, require, rows
     import p1_fixture
     import p1_limits
     import p1_optics
@@ -62,6 +62,8 @@ def classify(name, group, positions, variant):
         mode = "SMT review"
         if name == "light" and ref in ("J2", "U1"):
             mode = "top through-hole by hand"
+        elif (name, ref) == ("core", "J4"):
+            mode = "bare service pads"
         elif ref.startswith("J"):
             mode = "solder wires by hand"
         elif ref.startswith("TP"):
@@ -222,11 +224,101 @@ def harness(root, parts):
     emit(root / "lead-check.csv", fields, data)
 
 
+BENCH = "CORE-CONTACT-DFM-HOLD"
+BENCH_PLOTS = ("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Paste.gtp", "B_Paste.gbp",
+               "F_Silkscreen.gto", "B_Silkscreen.gbo", "Edge_Cuts.gm1", "job.gbrjob", "PTH.drl", "NPTH.drl")
+
+
+def bench_bom(parts, placements):
+    """Group the first electrical test by exact fitted manufacturer code. No internal prices."""
+    sources = {}
+    for line in rows(P1 / "catalog.csv"):
+        p1_quote.listing_type(line)
+        require(line["item"] not in sources, "duplicate component listing")
+        sources[line["item"]] = line
+    grouped = {}
+    seen = set()
+    for pos in placements:
+        ref = pos["Ref"]
+        part = parts["core"].get(ref)
+        require(part and ref not in seen and pos["Operation"] == "SMT review" and pos["Side"] == "top"
+                and (part["value"], part["footprint"]) == (pos["Val"], pos["Package"]),
+                f"unexpected CORE placement {ref}")
+        seen.add(ref)
+        item = f"{pos['Val']} / {pos['Package']}"
+        require(item in sources, f"missing order code for {item}")
+        source = sources[item]
+        key = (source["manufacturer"], source["mpn"], item)
+        grouped.setdefault(key, []).append(ref)
+    require(seen == parts["core"].keys() - {"J1", "J2", "J3", "J4"} and len(seen) == 25
+            and len(grouped) == 14, "check first bench SMT population")
+    require(parts["contact"].keys() == {"SW1", "J1"} and
+            (parts["contact"]["SW1"]["value"], parts["contact"]["SW1"]["footprint"]) ==
+            ("RCG05200N", "Dome_5p3"), "check first bench switch")
+    fields = ("board", "operation", "refs", "manufacturer", "order_code", "item", "qty_for_1", "qty_for_10")
+    result = [dict(zip(fields, (name, "bare PCB", "", "", "", "FR-4 1.0 mm 2 layers", 1, 10)))
+              for name in ("core", "contact")]
+    for (maker, code, item), refs in grouped.items():
+        result.append(dict(zip(fields, ("core", "top SMT", " ".join(refs), maker, code, item,
+                                        len(refs), 10 * len(refs)))))
+    result.append(dict(zip(fields, ("contact", "optional mechanical", "SW1", "Snaptron", "RCG05200N",
+                                    "Dome with removable retainer to be specified", 1, 10))))
+    return result
+
+
+def bench_files(parts):
+    # Closed list. No drafts, price sheets, measurements, local settings or other assemblies.
+    yield Path("LICENSE-HARDWARE")
+    yield Path("bench-bom.csv")
+    base = P1.relative_to(ROOT)
+    yield base / "PowerFinger.kicad_sym"
+    yield Path("core/core-smt-review.csv")
+    footprints = set()
+    for name in ("core", "contact"):
+        for ext in ("pro", "pcb", "sch"):
+            yield base / name / f"{name}.kicad_{ext}"
+        for table in ("sym-lib-table", "fp-lib-table"):
+            yield base / name / table
+        footprints.update(p["footprint"] for p in parts[name].values())
+        for suffix in BENCH_PLOTS:
+            yield Path(name, "plots", f"{name}-{suffix}")
+        yield Path(name, "plots", "drill.txt")
+        for file in ("circuit.pdf", "top-Fab.svg", "bottom-Fab.svg", "top-Mask.svg", "bottom-Mask.svg"):
+            yield Path(name, file)
+    for footprint in sorted(footprints):
+        require(re.fullmatch(r"[A-Za-z0-9_]+", footprint), "invalid footprint name")
+        yield base / "PowerFinger.pretty" / f"{footprint}.kicad_mod"
+
+
+def bench_packet(root, parts, source):
+    """Write a separate, local engineering inquiry using just the two bench designs."""
+    bom = bench_bom(parts, rows(root / "core/core-smt-review.csv"))
+    emit(root / "bench-bom.csv", list(bom[0]), bom)
+    require(re.fullmatch("[0-9a-f]{40}", source["revision"]), "missing source revision")
+    version = source["revision"] + (" + local edits" if source["dirty"] else "")
+    files = list(bench_files(parts))
+    require(len(files) == len(set(files)), "duplicate bench source")
+    path = root / f"{BENCH}.zip"
+    with zipfile.ZipFile(path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        cover = f"HOLD. Engineering review only. No order or fabrication.\nSource {version}\n"
+        cover = (cover + "\n").encode() + (root / P1.relative_to(ROOT) / "BENCH-DFM.md").read_bytes()
+        archive.writestr(f"{BENCH}/START-HERE.md", cover)
+        manifest = [f"{sha256(cover).hexdigest()}  START-HERE.md\n"]
+        for file in files:
+            data = (root / file).read_bytes()
+            manifest.append(f"{sha256(data).hexdigest()}  {file.as_posix()}\n")
+            archive.writestr(f"{BENCH}/{file.as_posix()}", data)
+        archive.writestr(f"{BENCH}/{MANIFEST}", "".join(manifest))
+    with zipfile.ZipFile(path) as archive:
+        require(archive.testzip() is None, "bench archive verification failed")
+
+
 def inputs():
     # Never copy local quotes, measurements, browser downloads, user settings or build logs.
     paths = [P1 / file for file in ("parts.csv", "systems.csv", "catalog.csv", "connectors.csv", "leads.csv",
                                     "PowerFinger.kicad_sym",
-                                    "README.md", "ELECTRICAL.md", "BRINGUP.md", "SOURCING.md", "fixture/README.md")]
+                                    "README.md", "ELECTRICAL.md", "BRINGUP.md", "SOURCING.md",
+                                    "BENCH-DFM.md", "fixture/README.md")]
     paths.extend((P1 / "PowerFinger.pretty").glob("*.kicad_mod"))
     paths.extend((P1 / "fixture").glob("*.scad"))
     for name in ROLES:
@@ -234,6 +326,7 @@ def inputs():
         paths.extend(P1 / name / file for file in ("sym-lib-table", "fp-lib-table"))
     paths.extend(ROOT / "companion/web/comparison" / f for f in
                  ("index.html", "bench.js", "bench.css", "trial.js", "review.js", "fit.html", "fit.js", "fit.css"))
+    paths.append(BOM_POLICY)
     paths.extend(ROOT / path for path in ("LICENSE-HARDWARE", "LICENSE-SOFTWARE", "LICENSE-DOCS",
                                           "docs/BENCH-INPUT-COMPARISON.md", "docs/GO-NO-GO-RUBRIC.md",
                                           "docs/SURFACE-TEST-PROTOCOL.md", "docs/FIRMWARE-VERIFY-LOCAL.md",
@@ -321,12 +414,33 @@ def verify_links(root):
             require(fragment in ids.get(target, set()), f"missing anchor {target}#{fragment} from {file}")
 
 
+def price_case(summary, details, connectors):
+    """Only public assumptions. Serialize exact decimal strings for the offline calculator."""
+    fields = ("form", "units", "kit_allowance_usd", "pack_allowance_usd", "fitted_limit_usd",
+              "panel_and_wire_per_unit_usd", "inline_and_wire_per_unit_usd",
+              "panel_and_wire_batch_usd", "inline_and_wire_batch_usd")
+    case = {field: str(summary[field]) for field in fields}
+    case["options"] = [[str(change), str(saving), codes]
+                       for change, saving, codes in p1_quote.single_options(details, connectors)]
+    return case
+
+
+def price_page(root, cases):
+    expected = {(form, str(n)) for form in p1_quote.FORMS for n in (1, 10)}
+    require(len(cases) == len(expected) and {(s["form"], s["units"]) for s in cases} == expected,
+            "incomplete cost comparison")
+    page = (ROOT / "scripts/p1_prices.html").read_text(encoding="utf-8")
+    data = json.dumps(cases, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+    (root / "prices.html").write_text(page.replace("/* price cases */", data), encoding="utf-8")
+
+
 def cost_table(costs):
     cells = []
     for name in p1_quote.FORMS:
         single, ten = (row for row in costs if row["form"] == name)
         require((single["units"], ten["units"]) == (1, 10), f"missing screen for {name}")
-        values = (single["panel_and_wire_per_unit_usd"], ten["panel_and_wire_per_unit_usd"],
+        values = (single["fitted_limit_usd"],
+                  single["panel_and_wire_per_unit_usd"], ten["panel_and_wire_per_unit_usd"],
                   single["inline_and_wire_per_unit_usd"], ten["inline_and_wire_per_unit_usd"],
                   single["panel_and_wire_batch_usd"], ten["panel_and_wire_batch_usd"])
         cells.append(f'<tr><th scope="row">{name.capitalize()}</th>' +
@@ -334,7 +448,7 @@ def cost_table(costs):
     return ''.join(cells)
 
 
-def home(root, report, parts, costs):
+def home(root, report, costs):
     board_cards = []
     cam = ""
     if (root / "cam.json").exists():
@@ -360,8 +474,9 @@ def home(root, report, parts, costs):
              alt="{title}, bare front circuit board"></a>
         <div><h3>{title}</h3><small>{name.upper()} · {width} × {height} mm · {holes} plated holes</small>
         <p>{note}</p><nav>{nav}</nav></div></article>""")
-    quotes = " ".join(f'<a href="{name}-unpriced.csv">{name.capitalize()} · USD {v:.2f} target</a>'
-                      for name, v in targets(parts).items())
+    quotes = " ".join(
+        f'<a href="{name}{suffix}-unpriced.csv">{name.capitalize()} · {qty}</a>'
+        for name in p1_quote.FORMS for qty, suffix in ((1, ""), (10, "-10")))
     bench = []
     for name, title in (("ring", "A / B · Floating support"), ("remote", "Remote switch · Three press positions"),
                         ("socket", "Passive switch socket · Split case"), ("low", "E · Low support"),
@@ -383,6 +498,7 @@ def home(root, report, parts, costs):
     (root / "index.html").write_text(
         html.replace("<!-- boards -->", "".join(board_cards)).replace("<!-- quotes -->", quotes)
         .replace("<!-- cost rows -->", cost_table(costs))
+        .replace("<!-- ring limit -->", f'{p1_quote.BOM_LIMITS["ring"]:.2f}')
         .replace("<!-- views -->", "".join(bench)).replace("<!-- version -->", version)
         .replace("<!-- kicad -->", kicad).replace("<!-- cam -->", cam), encoding="utf-8")
 
@@ -407,14 +523,18 @@ def package(root, with_cam=False, with_reader=False, with_dc=False):
     print_sheet(root)
     harness(root, parts)
     p1_optics.template(root / "light")
-    costs, items, connections = [], [], []
+    costs, items, connections, cases = [], [], [], []
     for name in p1_quote.FORMS:
-        emit(root / f"{name}-unpriced.csv", p1_quote.FIELDS, p1_quote.template(name, 1))
         for units in (1, 10):
+            suffix = "" if units == 1 else f"-{units}"
+            emit(root / f"{name}{suffix}-unpriced.csv", p1_quote.FIELDS, p1_quote.template(name, units))
             summary, details = p1_quote.catalog(name, units)
             costs.append(summary)
             items.extend(details)
-            connections.extend(p1_quote.connectors(name, units))
+            leads = list(p1_quote.connectors(name, units))
+            connections.extend(leads)
+            cases.append(price_case(summary, details, leads))
+    price_page(root, cases)
     emit(root / "cost-screen.csv", list(costs[0]), costs)
     emit(root / "cost-detail.csv", list(items[0]), items)
     emit(root / "connector-detail.csv", list(connections[0]), connections)
@@ -426,9 +546,10 @@ def package(root, with_cam=False, with_reader=False, with_dc=False):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(file, dest)
         require(digest(dest) == before[file], f"{file} changed during review")
+    bench_packet(root, parts, report["source"])
     if with_reader:
         readable(root, before, report["source"]["revision"])
-    home(root, report, parts, costs)
+    home(root, report, costs)
     files = sorted(p.relative_to(root) for p in root.rglob("*") if p.is_file())
     (root / MANIFEST).write_text("".join(f"{digest(root / p)}  {p.as_posix()}\n" for p in files))
     verify_links(root)

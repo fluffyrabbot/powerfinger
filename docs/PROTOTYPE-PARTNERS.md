@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Choosing a prototype partner for PowerFinger
 
-The first purchase worth considering is a working comparison fixture, a recorded bench run, and the right to reproduce both. PowerFinger has editable hardware and firmware sources. Physical ring fit, click usability, optical tracking on a tray, power consumption and achieved unit cost still need evidence. The $10 base-ring and $25 per-variant limits apply to prototype parts. Quote engineering, fixture fabrication, assembly, sourcing, freight and participant work separately.
+The first purchase worth considering is a working comparison fixture, a recorded bench run, and the right to reproduce both. PowerFinger has editable hardware and firmware sources. Physical ring fit, click usability, optical tracking on a tray, power consumption and achieved unit cost still need evidence. Allow up to $15 in fitted prototype parts for the base ring and $25 per other variant. Quote engineering, fixture fabrication, assembly, sourcing, freight and participant work separately.
 
 ## Choose the route by the missing capability
 
@@ -19,13 +19,13 @@ The first purchase worth considering is a working comparison fixture, a recorded
 
 ## What to pitch
 
-> PowerFinger is an offline, repairable pointing device for people with limited wrist movement. We want to learn whether a person can rest their hand, move a pointer, select text and drag on a tray. We have a ring design and three ways to test the same optics. We are looking for an engineering partner who can put those fixtures on a bench with us, show us what fails, and return the editable fixes. The base ring must cost under $10 in prototype parts.
+> PowerFinger is an offline, repairable pointing device for people with limited wrist movement. We want to learn whether a person can rest their hand, move a pointer, select text and drag on a tray. We have a ring design and three ways to test the same optics. We are looking for an engineering partner who can put those fixtures on a bench with us, show us what fails, and return the editable fixes. Please itemize the fitted parts separately from minimum buys, assembly and engineering fees.
 
 Bring or send the revision identifier, a one-page drawing or unpowered shell, the exact sensor/lens/emitter requirements, one local test document, and the [comparison worksheet](BENCH-INPUT-COMPARISON.md). A video from a donor fixture should be labelled as donor evidence. When physical evidence is unavailable, show the design and ask to reproduce a defined measurement. Keep the hub's existing quote path and the ring's DFM-only annex distinct. The three-condition sled is a test fixture. [Factory packet](sensors-converge-2026/SHENZHEN-SEEED-QUOTE-PACKET.md)
 
 ## A first work order either partner can quote
 
-1. List what the lab already has and what it will purchase. Require exact optical kit contents, assembly drawings, contact force, source, MOQ and an estimate at two and ten units. Identify the responsible engineer and agree on separate charges for engineering, prototypes and rework. Define who retains and ships good and failed samples.
+1. List what the lab already has and what it will purchase. Require exact optical kit contents, assembly drawings, contact force, source, MOQ and an estimate at one and ten units. Identify the responsible engineer and agree on separate charges for engineering, prototypes and rework. Define who retains and ships good and failed samples.
 2. Start with an unpowered fit mock and a powered, off-body optical fixture. Include the board, cell dummy, harness bend, lens, feet and reopenable lid in the fit check. Return dimensions, collision photos, and the observed optical gap under load. On the powered fixture, show rail readings, acquisition of sensor identity, emitter operation, reversible X/Y, button release and raw HID logs.
 3. Use the same optical head and controller for the ring/dome, ring/separate-switch and sled/separate-switch trials. Run the operator check before scheduling participants. Arrange user trials separately with permission. Remote manufacturing footage can establish device behavior. Comfort and independent use require user observations.
 4. Return a tagged source revision or patch, native KiCad and OpenSCAD files, firmware configuration, fixture wiring, sourceable BOM with alternatives clearly marked, raw logs and photographs with a scale. Hardware changes must be publishable under CERN-OHL-S-2.0, firmware under MIT, and the delivered device must function offline. Agree in writing on editable source and fixture ownership before paying for design work.

@@ -610,9 +610,10 @@ The PowerPuck serves a different accessibility population than the ring.
 
 **Two-puck system BOM:** ~$14 + hub ($6) = ~$20.
 
-The puck is the cheapest PowerFinger variant. The rigid PCB ($0.50–1.50 vs
-$2–5 for flex/rigid-flex) and non-parametric shell ($0.30–0.80 vs $0.50–1.00)
-are the primary savings. Under the $10 BOM floor for the cheapest variant.
+This concept saves on the rigid PCB ($0.50–1.50 vs $2–5 for flex/rigid-flex)
+and non-parametric shell ($0.30–0.80 vs $0.50–1.00). The puck uses the $25
+per-variant limit. See the [shared P1 costs](../hardware/shared/P1/README.md#can-we-afford-it)
+for the current design.
 
 ### BOM Estimate — P-BALL-NONE-NONE
 

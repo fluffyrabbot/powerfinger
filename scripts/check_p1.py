@@ -12,6 +12,7 @@ import argparse
 from collections import Counter, defaultdict
 import csv
 from decimal import Decimal
+import json
 import math
 from pathlib import Path
 import re
@@ -30,7 +31,9 @@ CLIP_X, CLIP_RADIUS = 42.01, 1.626
 LIGHT_BORE = .72  # finished plated diameter for the preliminary U1 and J2 holes
 # Package top, measured from the upper left next to pin 1, TI Fig. 6-2.
 HALL_X, HALL_Y, HALL_DEPTH = 4.88, 4.5, .73
+CONTACT_VENT = .41  # Snaptron 5.3 mm double-sided switch pattern, open plated air path
 FORMS = ("ring", "puck", "pen", "fixture")
+BOM_POLICY = ROOT / "hardware/contracts/prototype-bom.json"
 SOURCES = {n: P1 / n / n for n in SIZES}
 SOURCES.update({
     "r30": ROOT / "hardware/ring/R30-OLED-NONE-NONE/kicad/r30_oled_none_none",
@@ -70,6 +73,22 @@ def population():
     return parts
 
 
+def bom_limits():
+    """Inclusive limits for complete fitted units, shared with the R30 contract."""
+    policy = json.loads(BOM_POLICY.read_text(encoding="utf-8"))
+    ring, other = policy["base_ring_max_usd"], policy["per_variant_max_usd"]
+    require(type(ring) is type(other) is int and 0 < ring <= other, "invalid prototype limits")
+    return {form: Decimal(ring if form == "ring" else other) for form in FORMS}
+
+
+BOM_LIMITS = bom_limits()
+
+
+def under_cap(form, amount):
+    require(form in BOM_LIMITS, f"unknown population {form}")
+    return 0 <= amount <= BOM_LIMITS[form]
+
+
 def targets(parts):
     prices = {n: sum(Decimal(p["target_each_usd"]) for p in group.values())
               for n, group in parts.items()}
@@ -83,7 +102,7 @@ def targets(parts):
             unit = prices[row["item"]] if cost == "auto" else Decimal(cost)
             require(amount >= 0 and unit >= 0, "negative cost or quantity")
             total += unit * amount
-        require(total < 10 if form == "ring" else total <= 25, f"{form} target over ceiling")
+        require(under_cap(form, total), f"{form} target over ceiling of USD {BOM_LIMITS[form]}")
         totals[form] = total
     return totals
 
@@ -239,7 +258,7 @@ def check_bores(name, holes, local):
     if name == "light":
         expected = [(x, y, LIGHT_BORE) for ref in ("U1", "J2") for _, x, y, _, _ in local[ref]]
     if name == "contact":
-        expected = [(5, -5, .41)]
+        expected = [(5, -5, CONTACT_VENT)]
     nonvias = [(*xy(h), float(h.attrib["diameter"])) for h in holes
                if h.get("platingStatus") != "VIA"]
     require(all(h.get("platingStatus") in ("VIA", "PLATED") for h in holes)

@@ -79,7 +79,7 @@ focal-distance stack are already validated.
 - Focal-distance proof on physical surfaces; the CAD assertion only checks the
   stated first-board stack assumption and is not a lens measurement
 - Whether the larger top PCB pod is comfortable, accessible, and still inside
-  the current `~$9` ring intent once fasteners and printable wall thickness are
+  the $15 base-ring target once fasteners and printable wall thickness are
   costed
 
 Use [../FIRST-BOARD-CHECKLIST.md](../FIRST-BOARD-CHECKLIST.md) and

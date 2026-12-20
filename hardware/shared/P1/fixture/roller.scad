@@ -119,6 +119,7 @@ module include_collision_checks() {
     socket_checks();
     lead_checks();
     press_checks();
+    plate_vent_check();
     remote_collisions();
     intersection() {low_support(); translate([0,0,-eps]) light_base();}
     intersection() {low_support(); translate([0,0,sole_z]) light_sole();}

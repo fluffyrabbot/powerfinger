@@ -13,8 +13,8 @@
         "missing_courtyard": "warning"
       },
       "rules": {
-        "min_clearance": 0.16,
-        "min_track_width": 0.16,
+        "min_clearance": 0.2,
+        "min_track_width": 0.2,
         "min_copper_edge_clearance": 0.28,
         "min_through_hole_diameter": 0.25,
         "min_via_diameter": 0.55,
@@ -43,7 +43,7 @@
     "classes": [
       {
         "name": "Default",
-        "clearance": 0.18,
+        "clearance": 0.2,
         "track_width": 0.2,
         "via_diameter": 0.55,
         "via_drill": 0.25,

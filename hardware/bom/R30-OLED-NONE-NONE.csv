@@ -43,5 +43,5 @@ RIM1,1,Structural rim (integral to shell),POM or nylon,—,—,—,—,—,$0.00
 PAD1,4,UHMWPE glide pads,0.5mm thick,punched disc,—,—,McMaster-Carr,—,$0.02–0.05,Punched from UHMWPE sheet stock. See GLIDE-SYSTEM.md for material rationale.
 ANT1,0,BLE PCB antenna or ceramic chip antenna,2.4GHz,—,—,—,LCSC,—,$0.00,Antenna is integral to U1. This reference identifies the antenna clearance area.
 ,,,,,,,,,,—
-,,TOTAL (estimated),,,,,,,Re-quote required,"Exact emitter kit, buffer, protected cell/harness, board stackup and enclosure prices are outstanding. Record quantities, currency and kit contents before accepting the sub-$10 base-ring BOM."
-,,TARGET BOM,,,,,,,"~$9",At small prototype quantities.
+,,TOTAL (estimated),,,,,,,Re-quote required,"Exact emitter kit, buffer, protected cell/harness, board stackup and enclosure prices are outstanding. Record quantities, currency and kit contents before checking the complete base-ring BOM against the $15 maximum."
+,,TARGET BOM,,,,,,,"$15",Maximum fitted prototype parts cost per complete base ring.

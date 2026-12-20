@@ -137,11 +137,20 @@ class SelfTestFixtures
         end,
       ),
       fixture(
+        "base ring policy drift",
+        "base ring BOM target disagrees with hardware/contracts/prototype-bom.json",
+        lambda do |root|
+          mutate_yaml(root, ContractCheck::VARIANT_REL) do |data|
+            data["bom"]["target_usd_prototype"] += 1
+          end
+        end,
+      ),
+      fixture(
         "BOM target drift",
-        "BOM target row must include ~$9",
+        "expected a single BOM target row of $15",
         lambda do |root|
           mutate_text(root, "hardware/bom/R30-OLED-NONE-NONE.csv") do |text|
-            text.sub("~$9\",", "~$10\",")
+            text.sub('"$15",', '"$150",')
           end
         end,
       ),
