@@ -1,5 +1,15 @@
 # Companion App
 
+For support and switch comparisons, use the separate [offline task page](web/comparison/index.html)
+and [operator guide](../docs/BENCH-INPUT-COMPARISON.md). Open the file directly
+with its neighbouring files in place. No hub or device permission is needed.
+Use [Review two runs](web/comparison/index.html#compare) to open saved JSON files,
+recalculate click results and check the conditions side by side on the same device.
+Run `node --test companion/test/comparison.test.mjs` for scoring checks. With
+Playwright and browser binaries already installed, the optional
+`node companion/test/comparison-browser.cjs` exercises the page offline in
+Chromium, Firefox and WebKit.
+
 The companion app is optional configuration software, not a runtime dependency.
 
 ## Current Repo Status

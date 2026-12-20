@@ -1,9 +1,20 @@
 # PowerPuck Specification — Desktop Fingertip Mouse
 
-**Deferred firmware target.** The optical build uses GPIO8 for the dome.
-[ESP32-C3 deep sleep](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/sleep_modes.html)
-cannot use this pin for wake. The shared sleep driver uses timer recovery
-when no requested pin is eligible. Do not use the puck profile on an R30.
+## Current engineering revision
+
+Use the shared [P1 controller and LIGHT head](../hardware/shared/P1/README.md).
+The [puck build](../firmware/puck/README.md) uses GPIO5 for primary click and
+wake, GPIO4/7 for motion, GPIO10 to switch the head and ADC1 channel 0 for VIN/2.
+No onboard charging or cell is qualified. The first
+[comparison](BENCH-INPUT-COMPARISON.md) uses a removable concave rest and the
+same remotely placed switch as the ring. Retain a single image for that
+comparison. The standalone enclosure and paired puck trials remain open.
+
+## Historical desktop concepts
+
+The earlier integrated variants below are design history. Their GPIO8 wiring,
+charger, profile defaults, sizing and costs must not be used to order or
+assemble P1.
 
 Two small disc-shaped BLE HID mice that rest on a desk surface, operated by
 placing fingertips on top and sliding. The PowerPuck resolves the ring form

@@ -30,7 +30,7 @@ focal-distance stack are already validated.
 - board rail, side-stop, and lid compression-pad placeholders
 - `SW1` dome pocket and actuator-relief placeholders
 - battery, sensor, and module keep-out proxies
-- battery harness channel and service-loop relief from the actual `J_BAT`
+- battery harness channel and service-loop relief from the actual `J2`
   service-pad area
 - top-access screw-boss placeholders
 
@@ -61,7 +61,7 @@ focal-distance stack are already validated.
 - Reserves service volume for the routed board, battery, sensor cavity, and
   service fixture path so stackup conflicts stay visible before fabrication
 - Adds a battery harness channel and service-loop relief so the cell has a
-  believable removal path from the actual `J_BAT` service-pad area
+  believable removal path from the actual `J2` service-pad area
 - Adds quick-print coupon/export modes for the fit unknowns that should be
   checked before spending time on a full shell print
 

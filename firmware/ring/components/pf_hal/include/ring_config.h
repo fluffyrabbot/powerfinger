@@ -9,27 +9,60 @@
 #include <stdint.h>
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
+#ifdef CONFIG_POWERFINGER_P1
+#ifdef CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS
+#error "P1 uses external 22k switch pull-ups. Disable automatic sleep pull resistors."
+#endif
+// Reject stale dev-board overrides even on a manual SDK build. On P1 these
+// pads have fixed electrical roles. A charge pin would drive another net.
+#if CONFIG_POWERFINGER_SENSOR_POWER_PIN != 10 || CONFIG_POWERFINGER_SENSOR_SCLK_PIN != 4 || \
+    CONFIG_POWERFINGER_SENSOR_SDIO_PIN != 7 || defined(CONFIG_POWERFINGER_SENSOR_NCS_PIN) || \
+    CONFIG_POWERFINGER_DOME_PIN != 5 || !defined(CONFIG_CLICK_SNAP_DOME) || \
+    CONFIG_POWERFINGER_CHARGE_ENABLE_PIN != -1 || CONFIG_POWERFINGER_VBUS_DETECT_PIN != -1 || \
+    CONFIG_POWERFINGER_NTC_ADC_CHANNEL != -1 || CONFIG_POWERFINGER_VBAT_ADC_CHANNEL != 0 || \
+    !defined(CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL) || CONFIG_POWERFINGER_VBAT_SETTLE_MS < 90 || \
+    CONFIG_FREERTOS_HZ != 1000
+#error "P1 requires the fixed controller pin map, external charging and 1 kHz tick"
+#endif
+#ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
+#if !defined(CONFIG_SENSOR_BALL_HALL) || CONFIG_POWERFINGER_BARREL_PIN != 5 || \
+    CONFIG_POWERFINGER_TIP_DOME_PIN != 1 || CONFIG_POWERFINGER_WAKE_SENSOR_PIN != -1 || \
+    CONFIG_POWERFINGER_WAKE_GPIO_MASK != 34
+#error "P1 pen needs the roller head and wake on both dry contacts only"
+#endif
+#elif !defined(CONFIG_SENSOR_PAW3204) || CONFIG_POWERFINGER_WAKE_GPIO_MASK != 32
+#error "P1 ring and puck use LIGHT with primary-contact wake"
+#endif
+#endif
 #endif
 
 // --- Sensor noise ---
 // Sensor deltas below this do not count as motion and do not reset the idle timer.
 // Without this, sensor jitter prevents the device from ever entering idle.
 #define NOISE_THRESHOLD_OPTICAL     2    // counts (PAW3204/ADNS-2080)
-#define NOISE_THRESHOLD_HALL        5    // counts (DRV5053, TBD after calibration)
+
+// TPS22919 ramp and peripheral POR before driving either data pin (1 kHz tick).
+#define HEAD_RAIL_SETTLE_MS          6
 
 // --- Main loop ---
-// Sensor poll rate. Matches the minimum BLE connection interval (7.5ms rounds
-// up to 15ms on most hosts) and keeps CPU load proportional to HID report rate.
+// P1 budgets time for a sensor transfer plus a BLE event. The pen driver
+// also waits for each triggered XY conversion. Validate on the actual host.
+#if defined(CONFIG_POWERFINGER_P1) && defined(CONFIG_SENSOR_BALL_HALL)
+#define SENSOR_POLL_INTERVAL_MS     2
+#elif defined(CONFIG_POWERFINGER_P1)
+#define SENSOR_POLL_INTERVAL_MS     4
+#else
 #define SENSOR_POLL_INTERVAL_MS     15
+#endif
 
 // Repeated sensor read failures should degrade motion input instead of
-// immediately rebooting the device out from under the user. 50 polls at 15ms
-// is about 750ms of continuous failure before falling back to click-only mode.
+// immediately rebooting the device out from under the user. The time to
+// enter click-only mode depends on the negotiated sampling profile.
 #define SENSOR_READ_FAIL_DEGRADE_THRESHOLD 50
 
-// Once motion input is unavailable, attempt sensor wake/reinit at a human
-// timescale instead of hammering the bus on every 15ms main-loop iteration.
+// Space out head power cycles while a switch-only user continues working.
 #define SENSOR_RECOVERY_ATTEMPT_MS 1000
+#define SENSOR_RECOVERY_MAX_MS     16000
 
 // If HID notifications fail continuously for this long, restart to recover the
 // BLE stack instead of silently staying connected but unusable.
@@ -51,11 +84,23 @@
 
 // --- Battery ---
 // LiPo cells suffer permanent damage below ~3.0V. Cut off above the knee.
+#ifdef CONFIG_POWERFINGER_P1
+// Engineering thresholds at VIN. 3.0 V module minimum plus 0.53 V
+// regulator drop at 600 mA and 170 mV of guard band. ADC error alone
+// can consume 70 mV after doubling. Verify transient droop on the bench.
+#define LOW_VOLTAGE_CUTOFF_MV       3700
+#define P1_MAX_SENSE_MV             2150  // 4.30 V divided by two
+#else
 #define LOW_VOLTAGE_CUTOFF_MV       3200
+#endif
 
 // How often to sample VBAT ADC during connected states.
 // NVS writes for logging are deferred to idle periods.
+#ifdef CONFIG_POWERFINGER_P1
+#define BATTERY_CHECK_INTERVAL_MS   1000   // inspect the switched prototype under load
+#else
 #define BATTERY_CHECK_INTERVAL_MS   60000  // 60 seconds
+#endif
 
 // --- Click dead zone ---
 // Pressing the finger down causes micro-movement of the sensor.

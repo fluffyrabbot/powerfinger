@@ -113,7 +113,7 @@ readme="$output_dir/README.md"
     printf '%s\n' '- `service_access_coupon` J1 service-pad fixture/pogo access without shell or board-rail loading'
     printf '%s\n' '- `43 x 18 mm` board slide, stop repeatability, and hand lift-out'
     printf '%s\n' '- Lid pad clearance against intended board-edge zones only'
-    printf '%s\n' '- Off-board `J_BAT` battery-service harness bend, service loop, and top lift-out path'
+    printf '%s\n' '- Off-board `J2` battery-service harness bend, service loop, and top lift-out path'
     printf '%s\n' '- Service-lid skirt, screw, and pry-removal handling'
     printf '%s\n\n' '- Full-shell stackup, focal distance, RF, comfort, and click actuation'
     printf 'Record real observations in `PHYSICAL-CHECK-WORKSHEET.md`, then run `scripts/ingest-r30-ring-coupon-results.py %s` so accepted evidence lands in `hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md` before changing `STACKUP-VERIFY.md` or `MANIFEST.md` closure state.\n' "${worksheet#$repo_root/}"
@@ -170,7 +170,7 @@ done
     printf '| `r30-oled-none-none-service-access-coupon.stl` | Service-access coupon lets the J1 service fixture/pogo path reach pads without binding, levering the board edge, or scraping the shell opening |  |  |  |\n'
     printf '| `r30-oled-none-none-board-retention-coupon.stl` | `43 x 18 mm` board or blank slides onto rails, stops repeatably, and lifts out by hand |  |  |  |\n'
     printf '| `r30-oled-none-none-lid-pad-coupon.stl` | Lid pads contact only intended board-edge keep-out zones and do not trap components |  |  |  |\n'
-    printf '| `r30-oled-none-none-battery-harness-coupon.stl` | Off-board `J_BAT` harness and service loop clear the seam during protected-cell lift-out |  |  |  |\n'
+    printf '| `r30-oled-none-none-battery-harness-coupon.stl` | Off-board `J2` harness and service loop clear the seam during protected-cell lift-out |  |  |  |\n'
     printf '| `r30-oled-none-none-service-lid-coupon.stl` | Lid/skirt/pry path reopens without destructive flex, tiny-tool dependence, or loose-hardware handling that blocks accessibility |  |  |  |\n'
     printf '| `r30-oled-none-none-fit-coupons.stl` | Combined coupon print exposes no obvious generation-time geometry mismatch before individual physical checks |  |  |  |\n'
     printf '\nThese generated files are print/preview scaffolding only. Ingest real observations into `hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md` with `scripts/ingest-r30-ring-coupon-results.py %s` before treating any row as closed.\n' "${worksheet#$repo_root/}"

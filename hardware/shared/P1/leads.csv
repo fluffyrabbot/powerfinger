@@ -1,0 +1,17 @@
+route,from,to,cores,example_mm_each,ring,puck,pen,fixture
+J1 source,Isolated simulator,SYP 1-2,2,150,1,1,1,1
+J1 core,SYR 1-2,CORE J1.1-2,2,50,1,1,1,1
+J2 single,CORE J2.1-4,SMP 1-4,4,50,1,1,0,1
+J2 single head,SMR 1-4,LIGHT J1.1-4,4,250,1,1,0,1
+J2 branch,CORE J2.1-4,Four individual junctions,4,40,0,0,1,0
+J2 branches,Four individual junctions,SMP 1-4 each X and Y,4,50,0,0,2,0
+J2 axes,SMR 1-4 each X and Y,AXIS J1.1-4 each X and Y,4,250,0,0,2,0
+J3 primary,CORE J3.3,Primary socket tip,1,100,1,1,1,1
+J3 auxiliary,CORE J3.1,Auxiliary socket tip,1,100,0,0,1,0
+J3 single return,CORE J3.2,Primary socket sleeve,1,100,1,1,0,1
+J3 branch,CORE J3.2,Return junction,1,40,0,0,1,0
+J3 sleeves,Return junction,Primary and auxiliary sleeves,1,60,0,0,2,0
+J3 local,Local plug tip and sleeve,CONTACT J1.1-2,2,250,1,1,0,1
+J3 remote,Remote plug tip and sleeve,Remote CONTACT J1.1-2,2,500,0,0,0,1
+J3 barrel,Primary plug tip and sleeve,Normally open barrel switch,2,250,0,0,1,0
+J3 second,Auxiliary plug tip and sleeve,CONTACT J1.1-2,2,250,0,0,1,0

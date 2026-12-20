@@ -1,6 +1,8 @@
 # Multi-Source Vendor Verification
 
-Last verified: 2026-03-26
+Historical sourcing survey from 2026-03-26. Reconfirm stock before relying on any listing.
+
+**Regulator correction, 2026-12-20 UTC.** The old supplier code points to a [JSY-MK-CH340 module](https://jlcpcb.com/partdetail/jsykj-JSY_MKCH340/C882092). Use [Richtek RT9080-33GJ5, C841192](https://jlcpcb.com/partdetail/RichtekTech-RT908033GJ5/C841192) as the sourcing lead. Discard superseded material lists. See the [current P1 review](../hardware/shared/P1/README.md) for new work.
 
 This document checks whether each BOM line item across all four PowerFinger
 variants is available from at least two independent distributors, whether listed
@@ -194,7 +196,7 @@ Use that packet with these constraints:
 | Distributor | Status | Notes |
 |-------------|--------|-------|
 | DigiKey | In stock | Ships same day. PN: 6161634 |
-| LCSC | In stock | C882092. ~59k units |
+| LCSC | Recheck stock | [C841192](https://www.lcsc.com/product-image/C841192.html) matches Richtek RT9080-33GJ5. Check the manufacturer as well as the marking |
 | Mouser | Not confirmed in search | Richtek parts typically available |
 | Newark | In stock | PN: 06AC2505 |
 

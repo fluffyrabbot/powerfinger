@@ -1,0 +1,11 @@
+(footprint "Probe"
+  (version 20241229)
+  (generator "powerfinger")
+  (layer "F.Cu")
+  (descr "Needle contact. No paste. | SPDX-License-Identifier: CERN-OHL-S-2.0")
+  (property "Reference" "REF**" (at 0 -2.5) (layer "F.Fab") (effects (font (size 0.7 0.7) (thickness 0.1))))
+  (property "Value" "Probe" (at 0 2.5) (layer "F.Fab") hide (effects (font (size 0.7 0.7) (thickness 0.1))))
+  (attr smd)
+  (fp_rect (start -0.7 -0.7) (end 0.7 0.7) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+  (pad "1" smd circle (at 0 0) (size 1.0 1.0) (layers "F.Cu" "F.Mask"))
+)

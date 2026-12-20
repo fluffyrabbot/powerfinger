@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # WSTD-BALL-NONE-NONE Manifest
 
+**Historical concept.** The analog sensor plan below is preserved as design
+history. Use the [P1 controller and shaft test](../../shared/P1/README.md)
+with the current pen firmware. No order, assembly or charging from this packet.
+
 ## Status
 
 - Variant ID: `WSTD-BALL-NONE-NONE`

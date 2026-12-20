@@ -15,7 +15,7 @@ electrical:
 connector:
   required: true
   type: replaceable service harness or fixture tail
-  board_interface: J_BAT same-net off-board service pads
+  board_interface: J2 same-net off-board service pads
   pins: 2 plus grounded service/shield pads
   soldered_cell_directly_to_board_allowed: false
 mechanical:
@@ -44,7 +44,7 @@ acceptance:
     - service_lid_coupon_pass
 variant_bindings:
   r30_oled_none_none:
-    board_connector: J_BAT
+    board_connector: J2
     cad_keepout_source: hardware/ring/R30-OLED-NONE-NONE/cad/r30_oled_none_none_shell_blank.scad
     bom_source: hardware/bom/R30-OLED-NONE-NONE.csv
 known_limits:

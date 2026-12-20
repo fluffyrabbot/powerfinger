@@ -32,7 +32,7 @@ land pattern.
 | `LENS1` | Custom / mechanical | Mechanical note, alignment datum, or footprint courtyard companion only | Lens/clip alignment is load-bearing even though it is not an electrical symbol |
 | `SW1` | Custom / mechanical | Dome contact geometry and actuation area, not a generic tact switch footprint | The dome path is a service/ME problem as much as an EE one |
 | `BT1` | Vendor-specific | Harness-terminated 80-100 mAh protected LiPo pack that lands on the off-board battery service-pad interface | Direct cell-tab soldering is rejected because it defeats the reopenable-seam replaceability rule |
-| `J_BAT` | Source-controlled packet footprint | `Offboard_Battery_Service_SameNet` service-pad footprint | Off-board same-net battery service pads preserve `VBAT+`, `VBAT-`, and grounded shield/service pads. First hardware still needs a replaceable harness or fixture so the cell is not direct-soldered |
+| `J2` | Source-controlled packet footprint | `Offboard_Battery_Service_SameNet` service-pad footprint | Off-board same-net battery service pads preserve `VBAT+`, `VBAT-`, and grounded shield/service pads. First hardware still needs a replaceable harness or fixture so the cell is not direct-soldered |
 | `U3` | Stock package | SOT-23-5 charger symbol + footprint | Exact TP4054 pinout matters; do not substitute MCP73831 without changing layout |
 | `U4` | Source-controlled packet footprint | RT9080-33GJ5 SOT-23-5 LDO symbol plus compact service-clearance footprint | Keep the low-Iq part choice explicit; this retained land pattern is a packet-local DRC reducer, not a silent regulator substitution |
 | `J1` | Source-controlled packet footprint | `Offboard_USB_Service_SameNet` service-pad footprint | Service/debug USB path is retained as off-board same-net pads for fixture or pogo access. No onboard USB-C receptacle body is claimed in this active packet |
@@ -42,7 +42,7 @@ land pattern.
 | `Q1` | Source-controlled packet footprint | Non-BOM `VBUS_Service_Jumper_SOT23Land` copper jumper | Fixture-fed `VBUS_5V` reaches TP4054 `VCC` directly on this P0. `R4`, `Q2`, `R6`, and MCU charge-enable control are intentionally not populated |
 | `R7`, `R8` | Stock package | 0402 `VBAT_SENSE` divider, packet value `100k` / `100k` | Present in the schematic and PCB as the production sense path to ESP32-C3 `GPIO0`; always-on draw is accepted for first-board ADC reliability |
 | `R9`, `R10` | Stock package | 0402 `VBUS_SAMPLE` divider, `10k` / `100k` | Feeds the 5 V tolerant U5 input. Its 3.3 V push-pull output drives GPIO3. C6 bypasses U5 locally. |
-| `TP_CHRG` | Source-controlled packet footprint | TP4054 `CHRG_STAT` fixture status pad | Present in the schematic and PCB as a fixture-observed open-drain status pad. The onboard `R11` pull-up is cut from this packet; use an external pull-up if status is measured |
+| `TP1` | Source-controlled packet footprint | TP4054 `CHRG_STAT` fixture status pad | Present in the schematic and PCB as a fixture-observed open-drain status pad. The onboard `R11` pull-up is cut from this packet; use an external pull-up if status is measured |
 | `D1` | Stock package | TPD2E2U06DCK-class rail-less 2-channel USB ESD array in SC-70/SOT-323 | Use the committed data-line shunt layout; do not reintroduce a VBUS clamp branch in the constrained service-edge pocket |
 | `PCB1`, `SHELL1`, `RIM1`, `PAD1`, `ANT1` | Custom / mechanical | Notes, keep-outs, and fabrication constraints rather than electrical symbols | These drive the board shape, service seam, glide system, and antenna clearance |
 
@@ -53,7 +53,7 @@ land pattern.
   connector would be a new packet decision, not a commodity-source swap.
 - Exact TJ3L lead, lens, emitter and mounting drawings must match a physical sample. Check the proposed PNLR-012LSI lens with the marked sensor.
 - battery replacement interface for `BT1`. Resolved for this board pass as
-  source-controlled off-board same-net battery service pads (`J_BAT`) plus a
+  source-controlled off-board same-net battery service pads (`J2`) plus a
   replaceable harness or fixture. The cell must not be direct-soldered.
 - first-board flex-migration strategy. Resolved — P0 stays rigid; the
   zone-boundary rule in `PLACEMENT-CONSTRAINTS.md` preserves a later flex or
@@ -97,7 +97,7 @@ Packet recommendation for the first rigid P0:
 
 U1 uses 61 copper lands across 53 pin numbers. The nine exposed thermal lands share pad 49 and ground. Perimeter pitch is 0.8 mm. The manufacturer geometry is rotated toward +X with module center (133.70, 100.00) and antenna tip at the board edge. R12 and C4 set the EN startup delay. Confirm radio transmit supply droop, reset and RF performance in the intended enclosure. [Espressif land coordinates](https://github.com/espressif/kicad-libraries/blob/d5b68fd9269c639b3a60681e00b91df33b4db4a3/footprints/Espressif.pretty/ESP32-C3-MINI-1.kicad_mod)
 
-U2 uses the high-voltage supply configuration in PixArt figure 4. C5 bypasses the internal VDDA output to ground. C1B and C7 bypass VDD. R11 feeds the external emitter anode through the wire pads, with cathode returned to U2 pin 5. U5 supplies a 3.3 V logic output from the USB-presence divider. [PixArt TJ3L electrical drawing](https://www.epsglobal.com/Media-Library/EPSGlobal/Products/files/pixart/PAW3204DB-TJ3L.pdf?ext=.pdf) · [TI buffer](https://www.ti.com/product/SN74LVC1G17)
+U2 uses the high-voltage supply configuration in PixArt figure 4. C5 bypasses the internal VDDA output to ground. C9 and C7 bypass VDD. R11 feeds the external emitter anode through the wire pads, with cathode returned to U2 pin 5. U5 supplies a 3.3 V logic output from the USB-presence divider. [PixArt TJ3L electrical drawing](https://www.epsglobal.com/Media-Library/EPSGlobal/Products/files/pixart/PAW3204DB-TJ3L.pdf?ext=.pdf) · [TI buffer](https://www.ti.com/product/SN74LVC1G17)
 
 The available PAW3204DB family drawing puts the lead rows 12.344 mm apart, with 2 mm pin pitch, 1 mm stagger and 0.711 mm nominal holes. The candidate footprint uses 0.72 mm holes and 1.30 mm lands. The exact TJ3L sheet omits the dimensioned assembly drawing. The family drawing also shows a lens/carrier cutout and mounting features. Do not order this board until the supplier establishes which cutouts, board side, projection and optical clearance the actual TJ3L assembly needs. Use the donor fixture for the comparison while this is outstanding. [PixArt family figures 17–18](https://datasheet.datasheetarchive.com/originals/library/Datasheet-090/DSA0010688.pdf)
 

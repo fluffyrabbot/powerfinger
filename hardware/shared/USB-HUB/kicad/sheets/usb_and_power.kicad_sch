@@ -238,7 +238,7 @@
     (effects (font (size 1.27 1.27)))
     (uuid "2B3D36C2-DF10-4F73-8F5F-8A8789C343D6")
   )
-  (text "R1 decision: populate R1A/R1B as 22R 0402 USB series resistors near the ESP32-S3 side; C5/C6 are no-net DNI placeholders in this clean pass."
+  (text "R1 decision: populate R4/R5 as 22R 0402 USB series resistors near the ESP32-S3 side; C5/C6 are no-net DNI placeholders in this clean pass."
     (at 20.32 27.94 0)
     (effects (font (size 1.27 1.27)))
     (uuid "ECEB93C5-E2F8-4C5C-9B47-57A575456B15")
@@ -601,7 +601,7 @@
     (property "Value" "USBLC6-2SC6" (at 83.82 38.1 0)
       (effects (font (size 1.27 1.27)) (justify left))
     )
-    (property "Footprint" "PowerFinger_USB:SOT-23-6_FirstBoard" (at 88.9 33.02 0)
+    (property "Footprint" "PowerFinger_P1:USBLC6_2SC6" (at 88.9 33.02 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (property "Datasheet" "https://www.st.com/resource/en/datasheet/usblc6-2.pdf" (at 88.9 30.48 0)
@@ -636,7 +636,7 @@
     (property "Value" "RT9080-33GJ5" (at 147.32 25.4 0)
       (effects (font (size 1.27 1.27)) (justify left))
     )
-    (property "Footprint" "PowerFinger_USB:SOT-23-5_FirstBoard" (at 152.4 20.32 0)
+    (property "Footprint" "PowerFinger_P1:RT9080_J5" (at 152.4 20.32 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (property "Datasheet" "https://www.richtek.com/assets/product_file/RT9080/DS9080-08.pdf" (at 152.4 17.78 0)
@@ -645,7 +645,7 @@
     (property "Manufacturer" "Richtek" (at 152.4 15.24 0)
       (effects (font (size 1.27 1.27)) hide)
     )
-    (property "LCSC" "C882092" (at 152.4 12.7 0)
+    (property "LCSC" "C841192" (at 152.4 12.7 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (pin "1" (uuid "AD7C135B-51C5-4752-940F-9E9E041D4007"))
@@ -664,7 +664,7 @@
   (symbol (lib_id "PowerFinger:R_USB_SERIES") (at 142.24 53.34 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced)
     (uuid "DF3C7635-94B6-493A-9D30-7495B5F33C3F")
-    (property "Reference" "R1A" (at 142.24 50.8 0)
+    (property "Reference" "R4" (at 142.24 50.8 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "22R" (at 142.24 55.88 0)
@@ -681,7 +681,7 @@
     (instances
       (project "usb_hub"
         (path "/"
-          (reference "R1A") (unit 1)
+          (reference "R4") (unit 1)
         )
       )
     )
@@ -689,7 +689,7 @@
   (symbol (lib_id "PowerFinger:R_USB_SERIES") (at 142.24 45.72 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced)
     (uuid "B65311B3-79C4-4D62-B314-0696C63B4701")
-    (property "Reference" "R1B" (at 142.24 43.18 0)
+    (property "Reference" "R5" (at 142.24 43.18 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "22R" (at 142.24 48.26 0)
@@ -706,7 +706,7 @@
     (instances
       (project "usb_hub"
         (path "/"
-          (reference "R1B") (unit 1)
+          (reference "R5") (unit 1)
         )
       )
     )
@@ -790,7 +790,7 @@
   (symbol (lib_id "Device:C") (at 180.34 55.88 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced)
     (uuid "B01CFF65-414D-4B3D-94F8-FF5BC3B6BE70")
-    (property "Reference" "C1B" (at 175.26 49.53 0)
+    (property "Reference" "C9" (at 175.26 49.53 0)
       (effects (font (size 1.27 1.27)) (justify left))
     )
     (property "Value" "100nF" (at 175.26 52.07 0)
@@ -807,7 +807,7 @@
     (instances
       (project "usb_hub"
         (path "/"
-          (reference "C1B") (unit 1)
+          (reference "C9") (unit 1)
         )
       )
     )

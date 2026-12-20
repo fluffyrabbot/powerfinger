@@ -24,7 +24,7 @@ static const char *TAG = "app_ctrl";
 
 void app_controller_enter_deep_sleep(void)
 {
-    // The optical sensor is on the unswitched rail. Ask the driver to stop
+    // Release powered signal pins before P1 cuts the rail. Stop even P0
     // before sleep, but a failed sensor must never prevent a low-cell cutoff.
     hal_status_t status = sensor_power_down();
     if (status != HAL_OK) {

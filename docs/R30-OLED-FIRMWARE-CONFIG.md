@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 # R30-OLED Firmware Config Contract
 
+This page applies only to the earlier R30 off-body reference. New P1
+controllers use a [different supply and head enable](../hardware/shared/P1/ELECTRICAL.md).
+Keep cells and charger disconnected. Never interchange the two images.
+
 This is the board-specific firmware binding for the active
 `R30-OLED-NONE-NONE` optical ring. It bridges the packet-level KiCad interface
 contract and the ring firmware Kconfig settings.
@@ -42,7 +46,7 @@ low-level wake. A low-battery lockout uses VBUS detection instead.
 | Board NTC ADC | `CONFIG_POWERFINGER_NTC_ADC_CHANNEL` | `1` | Binds `NTC_SENSE` to `ADC1_CH1` / GPIO1. |
 | VBUS detect | `CONFIG_POWERFINGER_VBUS_DETECT_PIN` | `3` | Reads the U5 push-pull output on GPIO3 with internal pulls disabled. |
 | Charge gate | `CONFIG_POWERFINGER_CHARGE_ENABLE_PIN` | `-1` | This board pass has no firmware-controlled charge gate; fixture VBUS feeds TP4054 `VCC` through the non-BOM service jumper. |
-| Hall rail | `CONFIG_POWERFINGER_HALL_POWER_PIN` | `-1` | R30-OLED has no Hall rail; firmware must not drive GPIO9. |
+| Hall rail | `CONFIG_POWERFINGER_SENSOR_POWER_PIN` | `-1` | R30-OLED has no Hall rail; firmware must not drive GPIO9. |
 | Charger status | none | none | `CHRG_STAT` is a fixture-only local status/test pad with no onboard pull-up and no firmware-consumed behavior. |
 | PAW3204 reset / power-down | none | none | `SENSOR_NRESET` is a local bring-up pad only; firmware does not drive sensor reset on the first optical board. |
 | PAW3204 motion wake | none | none | `SENSOR_MOTION_N` is a local bring-up pad only; the board profile intentionally keeps the wake mask at dome-only `1 << 5`. |

@@ -15,9 +15,9 @@ scripts/verify-firmware-local.sh
 ```
 
 The default selection is verifier regression tests, host CTests, Ruby contract
-checks, Python operator self-tests, the companion Node protocol test, a separate
-ASan+UBSan host CTest build, the active `r30-oled-none-none` ring profile, `hub`,
-and strict KiCad 10 ERC/DRC for both active packets. Failures are collected across
+checks, Python operator and P1 self-tests, the companion protocol and comparison
+tests, a separate ASan+UBSan host CTest build, R30, `ring-p1`, `hub`,
+and strict KiCad 10 ERC/DRC for all six boards. Failures are collected across
 independent stages; missing prerequisites fail explicitly and dependent checks
 are recorded as skipped. Such a run cannot pass.
 
@@ -32,7 +32,8 @@ unfinished runs must not be treated as passes.
 
 ```bash
 scripts/verify-firmware-local.sh --fast
-scripts/verify-firmware-local.sh --firmware-only ring pen puck hub
+scripts/verify-firmware-local.sh --firmware-only ring-p1 pen puck
+scripts/verify-firmware-local.sh --firmware-only light-bench pen-axis pen-bench
 scripts/verify-firmware-local.sh --all
 scripts/verify-firmware-local.sh --doctor
 scripts/verify-firmware-local.sh --hardware-only
@@ -41,12 +42,17 @@ scripts/verify-firmware-local.sh --hardware-report-only
 
 `--fast` (also the compatibility alias `--host-tests-only`) runs verifier tests,
 host, contracts, operator, and companion checks only. `--firmware-only` excludes all
-host and hardware checks. `--all` adds the generic development ring, pen, and
-puck to the firmware selection. The `ring` selector means the active R30
-profile; use `ring-generic` explicitly for the fake-sensor development build.
+host and hardware checks. `--all` adds generic ring, pen, puck and three P1
+UART-only measurement profiles. `ring` selects the earlier R30 electrical map.
+For P1 builds the verifier also checks the linked ELF with the SDK's `nm`.
+It requires the sensor, switch and supply entry points, checks for the pen's
+I²C transport and rejects BLE, HID or NVS initialization symbols in capture
+images. This catches a wrong runtime at link time. Radio silence still needs a bench check.
+Use `ring-generic` explicitly for simulated input. See [P1 profile selection](../hardware/shared/P1/BRINGUP.md).
 `--doctor` performs prerequisite and pinned-SDK checks without builds.
-`--hardware-only` requires KiCad and passes only when both packets have valid
-zero-finding JSON reports. `--hardware-report-only` records findings for
+`--hardware-only` requires KiCad and passes only when all packets have valid
+zero-finding JSON reports and `scripts/check_p1.py` succeeds on native exports.
+`--hardware-report-only` records findings for
 inspection but always returns nonzero and never reports `pass`; it is not
 verification. `--with-kicad` and `--kicad-strict` are retained aliases for
 adding strict hardware checks, and `--kicad-only` aliases `--hardware-only`.
@@ -85,7 +91,7 @@ fail explicitly.
 
 ## KiCad and host prerequisites
 
-The strict hardware path requires `kicad-cli` 10.x (the tested host is 10.0.6)
+The strict hardware path requires `kicad-cli` 10.x (P1 tested with 10.0.8)
 and uses `--severity-all --format json --exit-code-violations`; it does not parse English
 console summaries or modify source boards. Reports must exist and contain the
 required ERC `sheets[*].violations` or DRC `violations`, `unconnected_items`,
@@ -93,7 +99,11 @@ and `schematic_parity` arrays. Host prerequisites are CMake 3.16 or newer,
 a C11 compiler with ASan/UBSan support (Clang or GCC), Ruby with YAML and CSV,
 Python 3.10 or newer, Node.js 18 or newer, Git, and Bash. Exact host patch
 versions are not pinned. OpenSCAD is recorded when available for CAD provenance;
-these checks do not render mechanical models.
+these checks do not render mechanical models. Run `python3 scripts/p1_review.py`
+with OpenSCAD for the additional [review package](../hardware/shared/P1/README.md).
+KiCad XML netlists and IPC-2581 geometry check P1 pin order, assembly datums,
+critical land patterns and paste apertures. The older R30 and hub have selected
+land and via checks. No export establishes vendor fit, yield or safe operation.
 
 ## Profile and all-target builds
 

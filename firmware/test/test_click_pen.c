@@ -6,8 +6,8 @@
 #include "mock_hal.h"
 #include "ring_config.h"
 
-#define PIN_BARREL 4
-#define PIN_TIP_DOME 5
+#define PIN_BARREL CONFIG_POWERFINGER_BARREL_PIN
+#define PIN_TIP_DOME CONFIG_POWERFINGER_TIP_DOME_PIN
 
 static void reset(void)
 {

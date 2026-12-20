@@ -33,7 +33,7 @@ electrical:
     vdda_net: VDDA_SENSOR
     vdda_is_sensor_regulator_output: true
     reference_decoupling:
-      vdd_bypass: C1B 100nF
+      vdd_bypass: C9 100nF
       vdda_output: C5 1uF
       vdd_bulk: C7 10uF
   reset_idle:

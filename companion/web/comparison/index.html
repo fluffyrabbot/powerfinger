@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Input comparison · PowerFinger</title>
+<link rel="stylesheet" href="bench.css">
+<script defer src="trial.js"></script>
+<script defer src="bench.js"></script>
+<script defer src="review.js"></script>
+</head>
+<body>
+<main id="work">
+<header>
+  <div class="brand"><svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true"><circle cx="22" cy="22" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M22 0v13m0 18v13M0 22h13m18 0h13" stroke="currentColor" stroke-width="4"/><circle cx="22" cy="22" r="5" fill="currentColor"/></svg>PowerFinger</div>
+  <div class="row"><a href="fit.html" target="_blank" rel="noopener">Check fit in a new tab</a>
+  <a href="#compare">Review two runs</a>
+  <button id="save" class="secondary">Save run <span aria-hidden="true">↓</span></button></div>
+</header>
+<section class="intro">
+  <div><p class="overline">Offline bench · P1</p>
+  <h1>Compare input setups</h1>
+  <p>Try one setup on one surface. Rest or stop whenever you want. Save a local copy before closing the page.</p></div>
+  <div class="cue">Keep names out of the record. Settings and results stay in this tab until you save the file.</div>
+</section>
+<section class="card">
+  <h2>1. Set up the run</h2>
+  <form id="meta" autocomplete="off">
+  <fieldset id="setup">
+    <legend>Choose the arrangement</legend>
+    <div class="conditions">
+      <label><input type="radio" name="condition" value="A" checked><span><b>A · Ring</b>Onboard click</span></label>
+      <label><input type="radio" name="condition" value="B"><span><b>B · Ring</b>Separate switch</span></label>
+      <label><input type="radio" name="condition" value="C"><span><b>C · Puck</b>Separate switch</span></label>
+      <label><input type="radio" name="condition" value="D"><span><b>D · Pen grip</b>Separate switch</span></label>
+    </div>
+    <div class="conditions" role="group" aria-label="Optional low supports with the P1 optical head">
+      <label><input type="radio" name="condition" value="E"><span><b>E · Low rest</b>Fixed rest, separate switch</span></label>
+      <label><input type="radio" name="condition" value="F"><span><b>F · Low ring</b>Floating rest, onboard click</span></label>
+      <label><input type="radio" name="condition" value="G"><span><b>G · Low ring</b>Floating rest, separate switch</span></label>
+    </div>
+    <div class="fields">
+      <label>Run code<input name="code" maxlength="48" placeholder="e.g. K2-03"></label>
+      <label>Motion source<select name="source"><option>Practice only</option><option>Wired donor</option><option>P1 optical</option><option>Other, describe below</option></select></label>
+      <label>Surface<select name="surface"><option>Matte desk</option><option>Rigid tray</option><option>Wood</option><option>Glass</option><option>Fabric</option><option>Paper</option><option>Glossy magazine</option><option>Matte plastic</option><option>Other, describe below</option></select></label>
+    </div>
+    <label>Fixture and settings<textarea name="setup" maxlength="2000" rows="2" placeholder="Controller, lens, feet, grip angle, switch and site, measured mass, host gain, display scaling, run order"></textarea></label>
+  </fieldset>
+  </form>
+  <p id="locked" class="note">The first task or trial locks the setup for this run.</p>
+</section>
+
+<section class="card">
+  <div class="row"><h2>2. Try everyday actions</h2><strong id="round">Round 1 of 3</strong></div>
+  <p>Acquire the pointer from rest. Open the link, double-click <strong>river</strong> in the sentence, then select <strong>the wooden bridge</strong>. Drag the circle to the square and release.</p>
+  <div id="tasks">
+    <a id="link" href="#sample">Open reading sample <span aria-hidden="true">↘</span></a>
+    <p id="sample" tabindex="-1">The river flows under the wooden bridge.</p>
+    <div class="drag">
+      <button type="button" id="piece" aria-pressed="false" aria-label="Pick up circle"></button>
+      <span aria-hidden="true">→</span>
+      <button type="button" id="drop">Drop here</button>
+    </div>
+    <button type="button" class="secondary" id="alternate">Pick up without dragging</button>
+    <p id="progress" role="status">Waiting for input</p>
+  </div>
+  <p class="note">For two presses instead of a drag, choose “Pick up without dragging” and then “Drop here”. Record any assistance. Lift, reposition and resume, then return to rest and reacquire the device.</p>
+  <div class="row">
+    <label>Round outcome<select id="outcome" autocomplete="off"><option>Partial or stopped</option><option>Completed independently</option><option>Completed with preferred assistance</option><option>Operator intervention</option></select></label>
+    <button id="keep">Record round</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>3. Measure click movement</h2>
+  <p>Keep the pointer on the target. An observer uses the keyboard to cue up to 50 mouse attempts, including attempts that produce no click. There is no countdown.</p>
+  <p class="note" id="limit-note">Use 3 CSS pixels for practice. For a measured run, set a calibrated limit before starting. The large dot helps aiming. It is wider than the movement limit.</p>
+  <div class="row">
+    <label>Movement limit in CSS pixels<input id="limit" autocomplete="off" type="number" min="0" max="10000" step="any" required value="3" aria-describedby="limit-note"></label>
+    <button id="start">Open click trial</button>
+  </div>
+  <div id="results" aria-live="polite"></div>
+</section>
+
+<section class="card">
+  <h2>4. Keep the participant’s account</h2>
+  <label>Comfort, control, assistance and preference<textarea id="notes" autocomplete="off" maxlength="4000" rows="4" placeholder="Include missed actions, unintended movement, rest activations, breaks, adjustments, incomplete rounds and reasons to stop."></textarea></label>
+  <p class="note">Save a JSON file even if a run ends early. Reload to start a separate run. This page cannot measure raw HID reports, radio latency or sensor dropout.</p>
+  <button id="download">Save run to this device</button>
+</section>
+
+<section class="card" id="compare" aria-labelledby="reviewTitle">
+  <div class="row"><h2 id="reviewTitle">Review two saved runs</h2>
+    <button id="clearReview" class="secondary">Clear comparison</button></div>
+    <p>Choose local JSON files from one participant. Try A with B or F with G for switch placement, or B with C or D
+    for support. Check the surface, site, gain and assistance. Review leaves your current run unchanged.</p>
+  <div class="fields">
+    <label>First run<input id="runOne" type="file" autocomplete="off" accept=".json,application/json"><span id="read0" role="status"></span></label>
+    <label>Second run<input id="runTwo" type="file" autocomplete="off" accept=".json,application/json"><span id="read1" role="status"></span></label>
+  </div>
+  <div id="report" hidden>
+    <p id="warnings" role="status"></p>
+    <p class="note">Scores are recalculated from events. Read the person’s account alongside the numbers.
+      A dash means unavailable. Unfinished rounds are excluded from task counts. Missing presses do not
+      enter distance means. Neither file verifies the hardware.</p>
+    <table>
+      <caption>Recorded outcomes and observations</caption>
+      <thead><tr><th scope="col">Measure</th><th scope="col">First</th><th scope="col">Second</th></tr></thead>
+      <tbody id="scoreRows"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+<section id="trial" tabindex="-1" hidden aria-labelledby="trialTitle">
+  <div class="instructions">
+    <h2 id="trialTitle">Keep the pointer on the dot</h2>
+    <p><kbd>Space</kbd> Cue or advance &nbsp; <kbd>P</kbd> Rest &nbsp; <kbd>Esc</kbd> End</p>
+  </div>
+  <div id="field"><div id="target" aria-hidden="true"></div></div>
+  <div class="controls">
+    <strong id="counter" role="status"></strong>
+    <p id="hint">Move onto the dot to start. Advance after each attempted press and release, even a miss. Press Space again to resume after rest.</p>
+    <button id="stop" class="secondary">End trial</button>
+  </div>
+</section>
+</body>
+</html>

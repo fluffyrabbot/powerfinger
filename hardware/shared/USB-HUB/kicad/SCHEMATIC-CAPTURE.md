@@ -58,7 +58,7 @@ References:
   regulator baseline. Capture them now instead of hand-waving `VREG_3V3` as
   something the board will “figure out later.”
 - `usb_and_power.kicad_sch` now contains a first real placement pass for
-  `J1`, `D1`, `U2`, `C2`, `C3`, and the resolved `R1A` / `R1B` native-USB
+  `J1`, `D1`, `U2`, `C2`, `C3`, and the resolved `R4` / `R5` native-USB
   series resistors. KiCad ERC now runs locally and passes at error severity.
 - `mcu_radio.kicad_sch` now places the first-board `ESP32-S3-MINI-1-N8`
   capture subset for native USB, recovery, UART, status, power, and EPAD/GND.

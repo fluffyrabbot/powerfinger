@@ -3,7 +3,7 @@
 //
 // Manages adaptive connection intervals, sleep entry/exit,
 // battery voltage monitoring, thermal safety (NTC + charge MOSFET),
-// USB VBUS detection, watchdog, and Hall sensor power gating.
+// USB VBUS detection, watchdog, and sensor power gating.
 
 #include "power_manager.h"
 #include "ring_config.h"
@@ -25,30 +25,25 @@
 static const char *TAG = "power_mgr";
 #endif
 
-// After this many consecutive ADC read failures, force a low-battery shutdown
-// rather than silently skipping the safety check. 5 failures = 5 minutes at
-// the 60s battery check interval — long enough to avoid false trips on transient
-// ADC errors, short enough to protect against a permanently broken ADC.
+// An untrusted P1 rail is grounds to stop on the first bad sample.
+#ifdef CONFIG_POWERFINGER_P1
+#define ADC_FAIL_THRESHOLD 1
+#else
 #define ADC_FAIL_THRESHOLD 5
+#endif
 
 // Approximate loaded-voltage state-of-charge mapping for a single-cell LiPo.
-// This is intentionally conservative: the device cuts off at 3.2V for cell
-// protection, so values near that threshold are reported as effectively empty.
-#define BATTERY_EMPTY_MV 3200
+// This is intentionally conservative: the device cuts off early for cell
+// protection, so values near the operating threshold are reported as effectively empty.
+#define BATTERY_EMPTY_MV LOW_VOLTAGE_CUTOFF_MV
 #define BATTERY_FULL_MV  4200
 
 // --- Kconfig-gated hardware feature pins ---
 
-#ifdef CONFIG_POWERFINGER_HALL_POWER_PIN
-#define PIN_HALL_POWER ((hal_pin_t)CONFIG_POWERFINGER_HALL_POWER_PIN)
+#ifdef CONFIG_POWERFINGER_SENSOR_POWER_PIN
+#define PIN_SENSOR_POWER ((hal_pin_t)CONFIG_POWERFINGER_SENSOR_POWER_PIN)
 #else
-#define PIN_HALL_POWER HAL_PIN_NONE
-#endif
-
-#ifdef CONFIG_POWERFINGER_HALL_POWER_ACTIVE_LOW
-#define HALL_POWER_ACTIVE_LOW true
-#else
-#define HALL_POWER_ACTIVE_LOW false
+#define PIN_SENSOR_POWER HAL_PIN_NONE
 #endif
 
 #ifdef CONFIG_POWERFINGER_VBAT_ADC_CHANNEL
@@ -113,9 +108,9 @@ static uint8_t s_conn_param_retry_count = 0;
 static uint8_t s_adc_fail_count = 0;        // consecutive VBAT read failures
 static uint32_t s_last_vbat_mv = 0;
 static uint8_t s_last_battery_pct = 0;
-static bool s_hall_power_ready = false;
-static bool s_hall_power_state_known = false;
-static bool s_hall_power_enabled = false;
+static bool s_sensor_power_ready = false;
+static bool s_sensor_power_state_known = false;
+static bool s_sensor_power_enabled = false;
 static uint64_t s_wake_gpio_mask = 0;
 static bool s_low_battery_lockout = false;
 
@@ -167,41 +162,41 @@ static void request_conn_params(uint16_t interval, uint32_t now_ms)
     }
 }
 
-// --- Hall sensor power gating (ball variants only) ---
+// --- Switched sensor supply ---
 
-static hal_status_t hall_power_prepare(void)
+static hal_status_t sensor_power_prepare(void)
 {
-    if (PIN_HALL_POWER == HAL_PIN_NONE || s_hall_power_ready) {
+    if (PIN_SENSOR_POWER == HAL_PIN_NONE || s_sensor_power_ready) {
         return HAL_OK;
     }
 
-    hal_status_t rc = hal_gpio_init(PIN_HALL_POWER, HAL_GPIO_OUTPUT);
+    hal_status_t rc = hal_gpio_init(PIN_SENSOR_POWER, HAL_GPIO_OUTPUT);
     if (rc == HAL_OK) {
-        s_hall_power_ready = true;
+        s_sensor_power_ready = true;
     }
     return rc;
 }
 
-static hal_status_t hall_power_set(bool on)
+static hal_status_t sensor_power_set(bool on)
 {
-    if (PIN_HALL_POWER == HAL_PIN_NONE) {
+    if (PIN_SENSOR_POWER == HAL_PIN_NONE) {
         return HAL_OK;
     }
 
-    hal_status_t rc = hall_power_prepare();
+    hal_status_t rc = sensor_power_prepare();
     if (rc != HAL_OK) {
         return rc;
     }
 
-    if (s_hall_power_state_known && s_hall_power_enabled == on) {
+    if (on && s_low_battery_lockout) return HAL_ERR_REJECTED;
+    if (s_sensor_power_state_known && s_sensor_power_enabled == on) {
         return HAL_OK;
     }
 
-    bool gpio_level = HALL_POWER_ACTIVE_LOW ? !on : on;
-    rc = hal_gpio_set(PIN_HALL_POWER, gpio_level);
+    rc = hal_gpio_set(PIN_SENSOR_POWER, on);
     if (rc == HAL_OK) {
-        s_hall_power_state_known = true;
-        s_hall_power_enabled = on;
+        s_sensor_power_state_known = true;
+        s_sensor_power_enabled = on;
     }
     return rc;
 }
@@ -220,7 +215,11 @@ static hal_status_t read_battery_mv(uint32_t *battery_mv)
     hal_status_t status = hal_adc_read_mv(VBAT_ADC_CHANNEL, &pin_mv);
     if (status != HAL_OK) return status;
 #ifdef CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL
-    // R30 R7 and R8 are equal. Only VBAT uses this conversion.
+    // Both R30 and P1 use equal dividers on the calibrated VBAT channel.
+#ifdef CONFIG_POWERFINGER_P1
+    // Reject a broken bottom resistor, saturated input or unexpected supply.
+    if (pin_mv > P1_MAX_SENSE_MV) return HAL_ERR_IO;
+#endif
     *battery_mv = pin_mv * 2U;
 #else
     *battery_mv = pin_mv;
@@ -321,12 +320,12 @@ static void charge_evaluate(void)
     charge_set_enabled(!s_charge_thermal_lockout && s_last_vbat_mv < CHARGE_OVERVOLTAGE_MV);
 }
 
-static void request_hall_power(bool enabled)
+static void request_sensor_power(bool enabled)
 {
-    hal_status_t status = hall_power_set(enabled);
+    hal_status_t status = sensor_power_set(enabled);
     if (status != HAL_OK) {
 #ifdef ESP_PLATFORM
-        ESP_LOGW(TAG, "failed to set Hall power to %d: %d", enabled, status);
+        ESP_LOGW(TAG, "failed to set sensor power to %d: %d", enabled, status);
 #endif
     }
 }
@@ -334,8 +333,8 @@ static void request_hall_power(bool enabled)
 static void note_activity(void)
 {
     s_last_activity_ms = hal_timer_get_ms();
-    request_hall_power(true);
-
+    // A click-only user must not cycle a disconnected or faulty head.
+    // Only the recovery path may enable it again.
     if (!s_connected) {
         return;
     }
@@ -368,15 +367,29 @@ hal_status_t power_manager_init(void)
     s_adc_fail_count = 0;
     s_last_vbat_mv = 0;
     s_last_battery_pct = 0;
-    s_hall_power_ready = false;
-    s_hall_power_state_known = false;
-    s_hall_power_enabled = false;
+    s_sensor_power_ready = false;
+    s_sensor_power_state_known = false;
+    s_sensor_power_enabled = false;
     s_wake_gpio_mask = WAKE_GPIO_MASK;
+#ifdef CONFIG_POWERFINGER_P1
+    s_low_battery_lockout = true;  // until a valid supply reading, even on ADC init failure
+#else
     s_low_battery_lockout = false;
+#endif
     s_last_cell_temp_c = INT8_MIN;
     s_charging_enabled = false;
     s_vbus_present = false;
     s_charge_thermal_lockout = false;
+
+#ifdef CONFIG_POWERFINGER_P1
+    // Release both head leads before the ADC wait, even after a reset in
+    // mid-transaction. Never enable a pull-up into an unpowered head.
+    hal_status_t clock_rc = hal_gpio_init(CONFIG_POWERFINGER_SENSOR_SCLK_PIN, HAL_GPIO_INPUT);
+    hal_status_t data_rc = hal_gpio_init(CONFIG_POWERFINGER_SENSOR_SDIO_PIN, HAL_GPIO_INPUT);
+    if (clock_rc != HAL_OK || data_rc != HAL_OK) return HAL_ERR_IO;
+#endif
+    hal_status_t gate_rc = sensor_power_set(false);
+    if (gate_rc != HAL_OK) return gate_rc;
 
     // Initialize battery ADC — failure is fatal for LiPo safety
     hal_status_t adc_rc = hal_adc_init(VBAT_ADC_CHANNEL);
@@ -423,15 +436,12 @@ hal_status_t power_manager_init(void)
     s_vbus_present = hal_gpio_get(PIN_VBUS_DETECT);
 #endif
 
-    // Initialize Hall power gate if configured.
-    // The sensor rail starts enabled so boot-time sensor init/calibration can run.
-    hal_status_t hall_rc = hall_power_set(true);
-    if (hall_rc != HAL_OK) {
-#ifdef ESP_PLATFORM
-        ESP_LOGE(TAG, "Hall power init failed (%d)", hall_rc);
+    // Start with the load switch off. P1 R1 || R2 and C5 need at least
+    // seven worst-case RC constants, including component tolerance.
+#if defined(CONFIG_POWERFINGER_VBAT_SETTLE_MS) && CONFIG_POWERFINGER_VBAT_SETTLE_MS > 0
+    hal_status_t settle_rc = hal_timer_delay_ms(CONFIG_POWERFINGER_VBAT_SETTLE_MS);
+    if (settle_rc != HAL_OK) return settle_rc;
 #endif
-        return hall_rc;
-    }
 
     // Prime the battery cache so the Battery Service is truthful from boot.
     uint32_t vbat_mv = 0;
@@ -441,6 +451,12 @@ hal_status_t power_manager_init(void)
     }
     update_battery_cache(vbat_mv);
     s_low_battery_lockout = vbat_mv < LOW_VOLTAGE_CUTOFF_MV && !s_vbus_present;
+
+#ifdef CONFIG_POWERFINGER_P1
+    if (s_low_battery_lockout) return HAL_ERR_REJECTED;
+#endif
+    gate_rc = sensor_power_set(!s_low_battery_lockout);
+    if (gate_rc != HAL_OK) return gate_rc;
 
     // Prime thermal cache and evaluate initial charge state
 #if HAS_NTC
@@ -703,7 +719,7 @@ power_event_t power_manager_tick(uint32_t now_ms)
             return POWER_EVT_NONE;
         }
 
-        request_hall_power(false);
+        // app_controller releases the bus before the switch is turned off.
         return POWER_EVT_SLEEP_TIMEOUT;
     }
 
@@ -744,7 +760,7 @@ void power_manager_feed_watchdog(void)
 
 hal_status_t power_manager_set_sensor_power(bool enabled)
 {
-    return hall_power_set(enabled);
+    return sensor_power_set(enabled);
 }
 
 void power_manager_set_wake_gpio_mask(uint64_t pin_mask)
@@ -752,16 +768,52 @@ void power_manager_set_wake_gpio_mask(uint64_t pin_mask)
     s_wake_gpio_mask = pin_mask;
 }
 
+#ifdef CONFIG_POWERFINGER_P1
+static hal_status_t arm_contact_wake(uint64_t mask)
+{
+    // GPIO wake is level-sensitive. A held contact must wait for release
+    // instead of immediately rebooting at the advertising timeout. The other
+    // pen contact can still wake on press. R8/R9 provide the only pull-ups.
+    if (!mask || (mask & ~WAKE_GPIO_MASK)) return HAL_ERR_INVALID_ARG;
+    uint64_t held = 0;
+    for (hal_pin_t pin = 0; pin < 64; ++pin) {
+        uint64_t bit = UINT64_C(1) << pin;
+        if (!(mask & bit)) continue;
+        if (!hal_sleep_gpio_can_wake(pin)) return HAL_ERR_NOT_SUPPORTED;
+        // Sleep can also follow a failed click initialization.
+        hal_status_t rc = hal_gpio_init(pin, HAL_GPIO_INPUT);
+        if (rc != HAL_OK) return rc;
+        if (!hal_gpio_get(pin)) held |= bit;
+    }
+    if (mask != held) {
+        hal_status_t rc = hal_sleep_configure_wake_gpio_mask(mask & ~held, false);
+        if (rc != HAL_OK) return rc;
+    }
+    return held ? hal_sleep_configure_wake_gpio_mask(held, true) : HAL_OK;
+}
+#endif
+
 void power_manager_enter_sleep(bool deep)
 {
     // Disable charging before sleep — hardware pull-up provides backup,
     // but explicitly disabling is defense-in-depth.
     charge_set_enabled(false);
 
-    // Power gate Hall sensors
-    request_hall_power(false);
-
     if (deep) {
+        request_sensor_power(false);
+#ifdef CONFIG_POWERFINGER_P1
+        // No VBUS on P1. Removal and replacement of the pack or EN reset
+        // restores power. Periodic boot loops would further drain a weak pack.
+        if (s_low_battery_lockout) {
+            hal_status_t sleep = hal_sleep_enter(HAL_SLEEP_DEEP);
+#ifdef ESP_PLATFORM
+            ESP_LOGE(TAG, "unexpected return from cutoff sleep (%d)", sleep);
+#else
+            (void)sleep;
+#endif
+            return;
+        }
+#endif
 #ifdef ESP_PLATFORM
         ESP_LOGI(TAG, "entering deep sleep");
 #endif
@@ -789,13 +841,17 @@ void power_manager_enter_sleep(bool deep)
 
         hal_status_t gpio_rc = HAL_ERR_NOT_SUPPORTED;
         if (!low_battery_vbus_only && s_wake_gpio_mask != 0) {
+#ifdef CONFIG_POWERFINGER_P1
+            gpio_rc = arm_contact_wake(s_wake_gpio_mask);
+#else
             gpio_rc = hal_sleep_configure_wake_gpio_mask(s_wake_gpio_mask, false);
+#endif
         }
         if (!low_battery_vbus_only && gpio_rc == HAL_OK) {
             has_wake_source = true;
         } else if (!low_battery_vbus_only && s_wake_gpio_mask != 0) {
 #ifdef ESP_PLATFORM
-            ESP_LOGW(TAG, "wake GPIO mask 0x%llx config failed (%d) — timer wake only",
+            ESP_LOGW(TAG, "wake GPIO mask 0x%llx config failed (%d) — adding timer wake",
                      (unsigned long long)s_wake_gpio_mask, gpio_rc);
 #endif
         }
@@ -826,8 +882,12 @@ void power_manager_enter_sleep(bool deep)
         hal_sleep_enter(HAL_SLEEP_DEEP);
         // Does not return — device reboots on wake
     } else {
-        hal_sleep_enter(HAL_SLEEP_LIGHT);
-        // Returns after wake — restore Hall sensor power for motion detection
-        request_hall_power(true);
+        // The CPU resumes in place. Retain the configured head and its rail.
+        hal_status_t sleep = hal_sleep_enter(HAL_SLEEP_LIGHT);
+#ifdef ESP_PLATFORM
+        if (sleep != HAL_OK) ESP_LOGW(TAG, "light sleep failed (%d)", sleep);
+#else
+        (void)sleep;
+#endif
     }
 }

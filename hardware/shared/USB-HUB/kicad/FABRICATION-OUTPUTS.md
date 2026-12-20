@@ -22,7 +22,7 @@ Review archive:
 `build-kicad/USB-HUB/usb-hub-fabrication-review.zip`
 
 Archive SHA-256:
-`c72cd55be079671a1adc68b89a7a250ed81e8175a9c4a179ebf1228098672432`
+`45b0cf2cfa12abb384e31d6490c5ac8d4b29b68ff433274b9d2228da0ed471f3`
 
 Generated output classes:
 
@@ -30,9 +30,9 @@ Generated output classes:
 |-------|-------|-------|
 | Gerbers | 10 | `F.Cu`, `B.Cu`, paste, silkscreen, mask, `Edge.Cuts`, and Gerber job file |
 | Drill | 5 | Split PTH/NPTH Excellon plus Gerber drill maps and drill report |
-| Assembly review | 3 | Position CSV plus active-BOM/POS review CSV and markdown report; no warning-bearing KiCad schematic BOM is used |
+| Assembly review | 3 | Position CSV plus active-BOM/POS review CSV and markdown report; source BOM quantities include grouped and off-board parts |
 
-The drill report records a two-layer copper stack (`F.Cu`, `B.Cu`), 25 plated
+The drill report records a two-layer copper stack (`F.Cu`, `B.Cu`), 38 plated
 through holes, and 4 unplated through holes.
 
 ## Commands
@@ -57,19 +57,19 @@ review archive.
 
 - `scripts/generate-usb-hub-fabrication-review.py` intentionally avoids the
   KiCad schematic BOM export and merges `hardware/bom/USB-HUB.csv` with the
-  KiCad POS export instead. This preserves board refs such as `C1A`, `C1B`,
-  `R1A`, and `R1B` while keeping the source-controlled active BOM as the quote
+  KiCad POS export instead. This preserves board refs such as `C8`, `C9`,
+  `R4`, and `R5` while keeping the source-controlled active BOM as the quote
   contract.
-- The generated active-BOM/POS review has no open rows. `C1A`/`C1B` map to the
-  active BOM's two-count `C1` line, `R1A`/`R1B` map to the active BOM's
+- The generated active-BOM/POS review has no open rows. `C8`/`C9` map to the
+  active BOM's two-count `C1` line, `R4`/`R5` map to the active BOM's
   two-count `R1` line, `C5`/`C6` are deliberate no-BOM DNI shunt-cap
   placeholders, and `TP1`-`TP9` are deliberate no-BOM service/test pads.
 - `PCB1` and `ENCL1` remain active BOM rows without KiCad assembly placements
   because they are the board and enclosure deliverables, not sourced SMT/THT
   placements.
 - The generated outputs are suitable for local review of the DRC-clean source
-  packet and for first board-house intake. They are not proof that the hub can
-  be built without connector-retention and host-clearance evidence.
+  packet and for checking layer alignment. Connector retention and host clearance
+  remain unverified.
 - Generated KiCad timestamp fields are normalized to fixed values, and the
   review archive uses deterministic ZIP metadata, so repeated runs of the same
   source packet can be compared by hash.
@@ -78,21 +78,21 @@ review archive.
 
 | SHA-256 | File |
 |---------|------|
-| `7ec7ce5c575900a99c1fc7b870030caa6b71841f194a7b015f00eae5c0f76e20` | `gerbers/usb_hub-F_Cu.gtl` |
-| `f64fc33dc8a6ace808db69bf5e639b5afbc22eb1f5d40dfa16a0fa483ea93def` | `gerbers/usb_hub-B_Cu.gbl` |
-| `58c042ac4c386b823d7a63b8eb4668569728dc9a8b92bf13986a465060226229` | `gerbers/usb_hub-F_Paste.gtp` |
-| `e2dbc8ab647495ce92e66bb20b3f08866e83f4d75bacaf7e21d4e8b212d57947` | `gerbers/usb_hub-B_Paste.gbp` |
-| `673f4cd8453bb5344787e80b13030b90c74e879c3ef21bc3967b8557671147d9` | `gerbers/usb_hub-F_Silkscreen.gto` |
-| `8887ab97fe9d61673ad474881a0510648187c471a8aab9f8cc77bdc03dfefdf5` | `gerbers/usb_hub-B_Silkscreen.gbo` |
-| `37d3c7a1f5dea17a52ecf62d924b5cc7f966c34fb504973634373cb786bec036` | `gerbers/usb_hub-F_Mask.gts` |
-| `30c9c3ccd725104e876ccf1b3b4bcf2ad9801b80f6ee19d68855be0b9874cd82` | `gerbers/usb_hub-B_Mask.gbs` |
-| `eb4c0115734d8ee4db719e8d044bed0ff307e58b00fcf409c867f5917a4f2c64` | `gerbers/usb_hub-Edge_Cuts.gm1` |
-| `8be44af677e374c4eb5ccf2acab509193501964872d8bc89aa8078e90e48f7ca` | `gerbers/usb_hub-job.gbrjob` |
-| `24fe9660a0d54fa90893875895a18fdf6dbc046a31bfcb63be17e50fd303dffb` | `drill/usb_hub-PTH.drl` |
-| `1ebc9f7c691f06ae8301a36207d9239e5fb763e5fa090bd7b9317c54f1995b32` | `drill/usb_hub-NPTH.drl` |
-| `f414b7f44a83bf0fb8544272d62c6b846ded00a448a08a4dbf6c1e962365bcf5` | `drill/usb_hub-PTH-drl_map.gbr` |
-| `b357b4cfa5db0ad50a9039c507e943787e5d677e64406e55fa5d4baaf3acaabf` | `drill/usb_hub-NPTH-drl_map.gbr` |
-| `e9f366a98dd9d6c2510bbdfcaaae50ff480d710273e2135ba27ab353ebfa0741` | `drill/usb_hub-drill-report.txt` |
-| `e0887a045ccde230de036592fb4a1bad88aea6139d625a0c85ba46683b4f9338` | `assembly/usb_hub-pos.csv` |
-| `936d16e69f6d6cfd46a6c306d1764a38ffe3570c16ee737deb0740cb3a94db3f` | `assembly/usb_hub-active-bom-pos-review.csv` |
+| `fb8cfee3f679f4529d438a129eb8e82f298a985d93df364e5ca4c152639017b2` | `gerbers/usb_hub-F_Cu.gtl` |
+| `36fdb1a988edba12f6370f1d549ada90e1ac963e98272f7de6829c55f523e982` | `gerbers/usb_hub-B_Cu.gbl` |
+| `e5e4b9be55532dde32c1e1d5a90523fdd2c840a30e60d3bb29f84043da924f12` | `gerbers/usb_hub-F_Paste.gtp` |
+| `c5e41e999288559c556c69d5383e0439d493b95abf0526deeff9064db1c4fc2d` | `gerbers/usb_hub-B_Paste.gbp` |
+| `6a621ab55adf3fb0be89055b7035f4bebe3f77239fcde60e6433add99a613be1` | `gerbers/usb_hub-F_Silkscreen.gto` |
+| `831784e0ef930c80087cf95e80917156615dffb90dbad14277374ab1870c78a3` | `gerbers/usb_hub-B_Silkscreen.gbo` |
+| `bb9dc5ab75cf5bc633c35865ba586b46bc2c4c560b2aa5978ee420a06e5e51fe` | `gerbers/usb_hub-F_Mask.gts` |
+| `921609da9ec1f121c1be270dd58a04b48e732ba9045337c9016186ee8160d4e8` | `gerbers/usb_hub-B_Mask.gbs` |
+| `0ba0961f70ae0e4caafd6e602f150bd228433c892f87b0acf999c3f2d8ef6a20` | `gerbers/usb_hub-Edge_Cuts.gm1` |
+| `1f709e83657635c08c5c44a410f73e8847c72b48561614a82bbb0a481e65dfbf` | `gerbers/usb_hub-job.gbrjob` |
+| `4269f65ce57bb346380b3c63272978d28afa79c6bb54f05b3aba70dd647926fb` | `drill/usb_hub-PTH.drl` |
+| `273bb2539a80cac5cdc09f92c832dd1408670b75c8675824d42038d2fda447c0` | `drill/usb_hub-NPTH.drl` |
+| `803cbd62a5a7e777e3655aea5d77e95b690bf8889bc3faab76b900b5768edbad` | `drill/usb_hub-PTH-drl_map.gbr` |
+| `89949d5258c5fdf4dc7d8975b791ab108d43a55e1113fa1decf6715598c39ac4` | `drill/usb_hub-NPTH-drl_map.gbr` |
+| `36c9cd0df72de7409c6b34c4ed82c75db5757aa8033ed762c6d739094682a57c` | `drill/usb_hub-drill-report.txt` |
+| `16b5fed6267ae80714f90232c9386542aa06e1fb64f6bd30730036afc53a44d5` | `assembly/usb_hub-pos.csv` |
+| `393adc97dd744f447645df00630d0802561945a1a7f185f1c75c198c6961ee84` | `assembly/usb_hub-active-bom-pos-review.csv` |
 | `b806f5e5e370a9b678925b6676128f60fc24b42decf9d6c06d4a86f47a9d438c` | `assembly/usb_hub-active-bom-pos-review.md` |

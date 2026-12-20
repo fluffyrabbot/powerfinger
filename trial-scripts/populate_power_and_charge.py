@@ -55,7 +55,7 @@ PLAN = [
     ("U4", "Regulator_Linear:AP2112K-3.3", "Package_TO_SOT_SMD:SOT-23-5",
      "RT9080-33GJ5", (160, 90), 0,
      {"mfg_part_num": "RT9080-33GJ5", "manufacturer": "Richtek",
-      "lcsc": "C882092"}),
+      "lcsc": "C841192"}),
     ("C1", "Device:C", "Capacitor_SMD:C_0402_1005Metric",
      "100nF", (105, 110), 0,
      {"mfg_part_num": "", "manufacturer": "—", "lcsc": ""}),

@@ -1,6 +1,14 @@
 <!-- SPDX-License-Identifier: MIT -->
 # First-test shopping list
 
+> **Reuse first. Hold orders.** Use a working pointer and the
+> [offline comparison](BENCH-INPUT-COMPARISON.md). If hardware is later
+> justified, start with a single controller and verified head. Check the
+> [P1 cost and source gaps](../hardware/shared/P1/README.md#can-we-afford-it)
+> and [board-specific acceptance record](../hardware/shared/P1/BRINGUP.md).
+> The earlier development-board and hub list below is reference only. A
+> USB-powered development kit has a different supply, wiring and RF envelope.
+
 Refreshed 2026-09-07. USD, US suppliers, before shipping and tax. Listed prices
 were checked on that date; stock must be reconfirmed at checkout. Consumable
 allowances below are planning estimates, not vendor quotes.

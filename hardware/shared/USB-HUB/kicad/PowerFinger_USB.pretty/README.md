@@ -11,8 +11,8 @@ Current local footprints:
   placement and antenna keep-out
 - `PadActuated_Boot_Service.kicad_mod` for the recessed/probe-actuated
   `BOOT_N` service short
-- `SOT-23-5_FirstBoard.kicad_mod` for the locked `RT9080-33GJ5` regulator
-- `SOT-23-6_FirstBoard.kicad_mod` for the locked `USBLC6-2SC6` ESD device
+- `../../../P1/PowerFinger.pretty/RT9080_J5.kicad_mod` for the locked `RT9080-33GJ5` regulator
+- `../../../P1/PowerFinger.pretty/USBLC6_2SC6.kicad_mod` for the locked `USBLC6-2SC6` ESD device
 - `R_0402_1005Metric_FirstBoard.kicad_mod` for the native-USB/support
   0402 resistors
 - `C_0402_1005Metric_FirstBoard.kicad_mod` and

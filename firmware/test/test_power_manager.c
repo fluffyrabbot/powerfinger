@@ -265,7 +265,7 @@ void test_sensor_power_can_be_gated_for_calibration_failure(void)
     TEST_ASSERT_TRUE(level);
 }
 
-void test_click_activity_restores_sensor_power_after_gate_off(void)
+void test_click_does_not_energize_a_failed_sensor(void)
 {
     reset();
     TEST_ASSERT_EQUAL(HAL_OK, power_manager_init());
@@ -277,7 +277,7 @@ void test_click_activity_restores_sensor_power_after_gate_off(void)
     bool level = false;
     mock_hal_get_last_gpio_set(&pin, &level);
     TEST_ASSERT_EQUAL(9, pin);
-    TEST_ASSERT_TRUE(level);
+    TEST_ASSERT_FALSE(level);
 }
 
 void test_deep_sleep_uses_configured_wake_gpio_mask(void)
@@ -759,7 +759,7 @@ void run_power_manager_tests(void)
     RUN_TEST(test_activity_change_while_pending_is_coalesced);
     RUN_TEST(test_stale_callback_after_disconnect_is_ignored);
     RUN_TEST(test_sensor_power_can_be_gated_for_calibration_failure);
-    RUN_TEST(test_click_activity_restores_sensor_power_after_gate_off);
+    RUN_TEST(test_click_does_not_energize_a_failed_sensor);
     RUN_TEST(test_deep_sleep_uses_configured_wake_gpio_mask);
     RUN_TEST(test_runtime_wake_gpio_mask_override_is_applied);
     RUN_TEST(test_low_battery_lockout_prefers_vbus_wake_without_timer);

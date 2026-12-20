@@ -22,8 +22,17 @@ void ring_runtime_health_mark_sensor_unavailable(
         return;
     }
 
+    // Leave time for the switched head to discharge before even the first
+    // retry. A probe that succeeds but then fails validation retains backoff.
     state->sensor_unavailable = true;
-    state->next_sensor_recovery_attempt_ms = now_ms;
+    if (state->recovery_delay_ms == 0) {
+        state->recovery_delay_ms = SENSOR_RECOVERY_ATTEMPT_MS;
+    } else if (state->recovery_delay_ms >= SENSOR_RECOVERY_MAX_MS / 2) {
+        state->recovery_delay_ms = SENSOR_RECOVERY_MAX_MS;
+    } else {
+        state->recovery_delay_ms *= 2;
+    }
+    state->next_sensor_recovery_attempt_ms = now_ms + state->recovery_delay_ms;
 }
 
 ring_sensor_health_update_t ring_runtime_health_note_sensor_result(
@@ -46,6 +55,8 @@ ring_sensor_health_update_t ring_runtime_health_note_sensor_result(
         state->sensor_degraded = false;
         state->sensor_unavailable = false;
         state->next_sensor_recovery_attempt_ms = 0;
+        // A successful probe alone cannot establish sustained recovery.
+        state->recovery_delay_ms = 0;
         update.event = was_recovering ? RING_SENSOR_HEALTH_RECOVERED
                                       : RING_SENSOR_HEALTH_STABLE;
         return update;
@@ -59,8 +70,7 @@ ring_sensor_health_update_t ring_runtime_health_note_sensor_result(
     if (!state->sensor_degraded &&
         state->consecutive_sensor_failures >= SENSOR_READ_FAIL_DEGRADE_THRESHOLD) {
         state->sensor_degraded = true;
-        state->sensor_unavailable = true;
-        state->next_sensor_recovery_attempt_ms = now_ms;
+        ring_runtime_health_mark_sensor_unavailable(state, now_ms);
         update.event = RING_SENSOR_HEALTH_DEGRADED;
     }
 
@@ -92,8 +102,7 @@ ring_sensor_health_update_t ring_runtime_health_note_sensor_recovery_attempt(
         return update;
     }
 
-    state->sensor_unavailable = true;
-    state->next_sensor_recovery_attempt_ms = now_ms + SENSOR_RECOVERY_ATTEMPT_MS;
+    ring_runtime_health_mark_sensor_unavailable(state, now_ms);
     update.consecutive_failures = state->consecutive_sensor_failures;
     return update;
 }

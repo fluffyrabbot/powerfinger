@@ -9,19 +9,18 @@ the links below — this document is the concise build spec.
 - IP landscape: [IP-STRATEGY.md](IP-STRATEGY.md)
 - First-test parts and purchasing status: [FIRST-TEST-SHOPPING-LIST.md](FIRST-TEST-SHOPPING-LIST.md)
 
-This spec follows the active scope freeze in
-[GO-NO-GO-RUBRIC.md](GO-NO-GO-RUBRIC.md): the optical ring pair + hub is the
-primary validation lane, the wand is the hedge lane, and everything else is
-deferred until the active lane clears Gate 4.
+## Current engineering revision
 
-Immediate build scope:
+Use the [P1 electrical and mechanical designs](../hardware/shared/P1/README.md)
+for new input electronics. Verify the passive switch route and one shared
+controller before replication. The [comparison](BENCH-INPUT-COMPARISON.md)
+includes the puck and adjustable pen grip. Magnetic sensing requires a
+separate shaft experiment. The ring pair and USB hub still follow a usable
+single ring. See the [rubric](GO-NO-GO-RUBRIC.md).
 
-- `R30-OLED-NONE-NONE` optical ring pair
-- `USB-HUB`
-- `WSTD-BALL-NONE-NONE` wand as hedge-only backup work
-
-Deferred reference builds remain documented below for defensive publication and
-later research, not for current execution.
+Hold custom orders, cells and wear. Earlier product sketches below are
+retained for design history. Their power circuits, costs and wiring cannot
+be combined with P1.
 
 ---
 

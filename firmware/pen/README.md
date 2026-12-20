@@ -1,63 +1,34 @@
-# PowerPen Firmware — WSTD-BALL-NONE-NONE
+<!-- SPDX-License-Identifier: MIT -->
+# PowerPen P1
 
-**Build only.** The preliminary pen map assigns VBAT to ADC1 channel 7.
-The [ESP32-C3 ADC1 pin map](https://docs.espressif.com/projects/esp-idf/en/v4.4/esp32c3/api-reference/peripherals/adc.html)
-ends at channel 4. The four Hall inputs and the barrel switch already occupy
-GPIO0–4. Battery monitor initialization will fail before BLE starts. Keep
-the power check enabled. Before bench bring-up, review pin allocation and
-divider scaling together, then verify the reported voltage and cutoff with
-a battery simulator.
+Use the [shared controller and shaft fixtures](../../hardware/shared/P1/README.md).
+Keep the cell disconnected. The adjustable pen posture comparison uses an
+optical base and remote switch, with the controller parked. It does not
+require the roller firmware.
 
-ESP-IDF build target for the core PowerPen prototype. Shares most components
-with the ring firmware via `EXTRA_COMPONENT_DIRS`; the pen target adds
-target-specific configuration plus a local `pen_wake/` component for DRV5032
-spurious-wake debounce and runtime wake-mask filtering.
+From the repository root run `scripts/verify-firmware-local.sh --all`. For
+bench work select the exact population before loading anything.
 
-## Build and verification
+| Profile | Head | Output |
+|---|---|---|
+| `pen-axis` | X only, TMAG5273A2 at 0x35 | UART0 trace, no HID |
+| `pen-bench` | X plus TMAG5273B2 at 0x22 for Y | UART0 trace, no HID |
+| `pen` | Both sensors | BLE HID, barrel or remote primary and tip or remote secondary |
 
-From the repository root, run `scripts/verify-firmware-local.sh --all`.
-The pen target shares the ring components and has a local wake policy.
-Host tests exercise independent switch inputs and simulate a future motion
-wake pin. The default profile only requests switch wake. An older mask
-that includes GPIO8 still reports motion wake disabled on the ESP32-C3.
+The [bring-up guide](../../hardware/shared/P1/BRINGUP.md) describes UART
+captures, default axis signs and rejection criteria. Each roller carries one
+diametric magnet rotating about the normal to its sensor. Both chips sense XY.
+The firmware differences consecutive valid angles and accumulates signed
+fractions before runtime pointer scaling. A bad frame invalidates both axes.
+A stationary angle must report zero displacement. Ball coupling and slip are
+unproven.
 
-## What's Different from Ring
+Power comes from the common P1 simulator input. GPIO0 senses VIN/2. GPIO4
+and GPIO7 are SCL and SDA. GPIO10 controls the sensor supply. GPIO5 and
+GPIO1 are the only wake and click inputs. No separate motion-wake detector
+is populated. The optional detector path is disabled. The older four-channel
+analog concept has no pin-compatible build here.
 
-| Concern | Ring | PowerPen |
-|---------|------|----------|
-| Sensor | PAW3204 optical (two-wire) | Ball+Hall 4x DRV5053 (ADC) |
-| Click | Single dome (one GPIO) | Barrel switch + tip dome (two GPIOs) |
-| Dead zone | Configurable dome suppression | Per-click-source: barrel off, tip on |
-| Pin map | See `ring/sdkconfig.defaults.r30_oled_none_none` | See `pen/sdkconfig.defaults` |
-| BLE device name | "PowerFinger Ring" | "PowerPen" |
-| Hall power gating | N/A for optical ring | MOSFET gate on Hall VCC rail |
-| Wake sensor | Motion pad for bench tests | DRV5032 motion wake deferred |
-| Wake GPIOs | GPIO5 dome | GPIO4 barrel and GPIO5 tip |
-| VBAT divider | Equal resistors on GPIO0 | Pin assignment and scaling blocked |
-| PCB | Rigid P0 | Rigid strip (~8mm wide) |
-| State machine | `ring_state_t` / `ring_event_t` | Same — reused unchanged |
-
-## Shared Components (from ring/)
-
-Shared unchanged:
-- `pf_hal/` — GPIO, SPI, ADC, timer, sleep, storage, OTA, BLE
-- `ble_hid/` — HID report descriptor, GAP handler
-- `sensors/` — `sensor_interface.h` (ball+Hall driver implements this)
-- `click/calibration.c` — Sensor zero-offset calibration
-
-Shared with implemented pen-specific extensions:
-- `click/` — `click_gpio.c` records and debounces barrel and tip edges independently
-- `click/dead_zone.c` — the pen suppresses motion only for the tip dome
-- `power/` — wake GPIO bitmask, Hall gate-off on failed calibration, runtime wake-mask override
-- `diagnostics/` — snapshot carries `drv5032_wake_enabled` and `spurious_wake_count`
-
-Pen-local:
-- `pen/components/pen_wake/` — target capability checks and optional DRV5032 debounce
-
-## Firmware Tasks
-
-See `docs/POWERPEN-SPEC.md` sections PP1–PP6 for the incremental task list.
-
-## Spec
-
-Full specification: [docs/POWERPEN-SPEC.md](../../docs/POWERPEN-SPEC.md)
+Verify local clicks with a failed head, each switch held across a reconnection,
+motion on both axes and recovery from a lost sample. Tray placement, RF,
+rolling friction, accessible grip and power are separate physical checks.

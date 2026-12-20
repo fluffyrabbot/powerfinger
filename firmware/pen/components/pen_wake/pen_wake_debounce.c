@@ -36,10 +36,12 @@ static const char *TAG = "pen_wake";
 #define PIN_TIP_DOME 5
 #endif
 
-#ifdef CONFIG_POWERFINGER_WAKE_SENSOR_PIN
+#if defined(CONFIG_POWERFINGER_WAKE_SENSOR_PIN) && CONFIG_POWERFINGER_WAKE_SENSOR_PIN >= 0
 #define PIN_WAKE_SENSOR ((hal_pin_t)CONFIG_POWERFINGER_WAKE_SENSOR_PIN)
+#define WAKE_SENSOR_BIT (UINT64_C(1) << PIN_WAKE_SENSOR)
 #else
-#define PIN_WAKE_SENSOR 8
+#define PIN_WAKE_SENSOR HAL_PIN_NONE
+#define WAKE_SENSOR_BIT UINT64_C(0)
 #endif
 
 #ifdef CONFIG_POWERFINGER_WAKE_GPIO_MASK
@@ -117,7 +119,7 @@ static void pen_wake_apply_mask(void)
     uint64_t mask = WAKE_GPIO_MASK;
 
     if (!s_wake_sensor_available || !s_rtc_state.drv5032_enabled) {
-        mask &= ~(1ULL << PIN_WAKE_SENSOR);
+        mask &= ~WAKE_SENSOR_BIT;
     }
 
     power_manager_set_wake_gpio_mask(mask);
@@ -197,7 +199,7 @@ hal_status_t pen_wake_debounce_init(void)
     pen_wake_clear_validation();
     // The current C3 can wake from the switches alone. Do not initialize
     // an unused sensor pin or treat its level as evidence of a wake.
-    if (!(WAKE_GPIO_MASK & (1ULL << PIN_WAKE_SENSOR)) ||
+    if (!(WAKE_GPIO_MASK & WAKE_SENSOR_BIT) ||
         !hal_sleep_gpio_can_wake(PIN_WAKE_SENSOR)) {
         pen_wake_reset_rtc_state();
         pen_wake_apply_mask();

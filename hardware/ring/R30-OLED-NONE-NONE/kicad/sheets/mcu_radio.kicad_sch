@@ -329,7 +329,7 @@
   (symbol (lib_id "PowerFinger:C_0402_SUPPORT") (at 71.12 104.14 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "2d09d010-0c01-4f01-8001-000000000301")
-    (property "Reference" "C1A" (at 71.12 101.6 0)
+    (property "Reference" "C8" (at 71.12 101.6 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "100nF MCU" (at 71.12 106.68 0)
@@ -345,7 +345,7 @@
     (pin "2" (uuid "2d09d010-0c01-4f01-8001-000000000303"))
     (instances
       (project "r30_oled_none_none"
-        (path "/" (reference "C1A") (unit 1))
+        (path "/" (reference "C8") (unit 1))
       )
     )
   )
@@ -372,7 +372,7 @@
   (symbol (lib_id "PowerFinger:TESTPAD_1MM") (at 71.12 78.74 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "2d09d010-0c01-4f01-8001-000000000401")
-    (property "Reference" "TP_VBAT" (at 71.12 76.2 0)
+    (property "Reference" "TP4" (at 71.12 76.2 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "VBAT_SENSE after R7/R8 divider" (at 71.12 81.28 0)
@@ -384,14 +384,14 @@
     (pin "1" (uuid "2d09d010-0c01-4f01-8001-000000000402"))
     (instances
       (project "r30_oled_none_none"
-        (path "/" (reference "TP_VBAT") (unit 1))
+        (path "/" (reference "TP4") (unit 1))
       )
     )
   )
   (symbol (lib_id "PowerFinger:TESTPAD_1MM") (at 71.12 91.44 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "2d09d010-0c01-4f01-8001-000000000403")
-    (property "Reference" "TP_VBUS" (at 71.12 88.9 0)
+    (property "Reference" "TP5" (at 71.12 88.9 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "VBUS_DETECT at U5 output" (at 71.12 93.98 0)
@@ -403,7 +403,7 @@
     (pin "1" (uuid "2d09d010-0c01-4f01-8001-000000000404"))
     (instances
       (project "r30_oled_none_none"
-        (path "/" (reference "TP_VBUS") (unit 1))
+        (path "/" (reference "TP5") (unit 1))
       )
     )
   )

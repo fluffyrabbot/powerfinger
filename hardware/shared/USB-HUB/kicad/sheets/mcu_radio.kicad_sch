@@ -511,7 +511,7 @@
   (symbol (lib_id "PowerFinger:C_0402_SUPPORT") (at 58.42 68.58 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no) (fields_autoplaced)
     (uuid "91600862-437B-4BC2-9CBC-3FE2534FC366")
-    (property "Reference" "C1A" (at 53.34 62.23 0)
+    (property "Reference" "C8" (at 53.34 62.23 0)
       (effects (font (size 1.27 1.27)) (justify left))
     )
     (property "Value" "100nF" (at 53.34 64.77 0)
@@ -528,7 +528,7 @@
     (instances
       (project "usb_hub"
         (path "/"
-          (reference "C1A") (unit 1)
+          (reference "C8") (unit 1)
         )
       )
     )

@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: MIT */
+.layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:1rem }
+.layout .card { min-width:0; margin:0 }
+.layout .fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#measure h2:not(:first-child) { margin-top:1.6rem }
+.layout summary { cursor:pointer; padding:.8rem 0; color:var(--green); font-weight:660 }
+.layout input { display:block; min-width:0; width:100% }
+.layout input:invalid { border:2px solid #8d3103 }
+.layout label { min-width:0 }
+#message { color:#83320c; font-weight:650 }
+#preview svg { display:block; width:100%; height:auto; border:1px solid #657070 }
+#command { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.94rem; user-select:all }
+#heights { padding-top:1.1rem; margin-top:1rem; border-top:1px solid var(--line) }
+#heights dl { display:grid; grid-template-columns:1fr auto; gap:.5em; font-size:1rem }
+#heights dd { margin:0; text-align:right; font-weight:700; font-variant-numeric:tabular-nums }
+@media(max-width:55rem) { .layout { grid-template-columns:1fr } }
+@media(max-width:32rem) { .layout .fields { grid-template-columns:1fr } }
+@page { size:210mm 297mm; margin:0 }
+@media print {
+  body,main,.layout,.layout aside.card,#preview { margin:0; padding:0; border:none;
+    border-radius:0; box-shadow:none; display:block; min-width:0; width:210mm; max-width:none; background:white }
+  main>:not(.layout),.layout form,.layout aside>:not(#preview) { display:none }
+  #preview svg { width:210mm; height:297mm; border:none }
+  #preview:empty::before { content:"Enter valid dimensions before printing."; display:block; padding:1in }
+}

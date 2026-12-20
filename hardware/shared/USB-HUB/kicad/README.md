@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # USB-HUB KiCad Packet
 
+Keep [the shared P1 footprint library](../../P1/PowerFinger.pretty) at its
+repository-relative path. This hub uses the revised RT9080 J5 and USBLC6-2SC6
+lands. It remains a separate USB receiver. No hub power connects to P1.
+
 This directory is the schematic/layout starting point for the active hub
 accessory lane.
 
@@ -53,7 +57,7 @@ enclosure fit must be validated before the lane moves to secondary variants.
   shell-tab pads and widens to a `54 x 26 mm` module/service body behind the
   plug. That is more honest than the earlier placeholder, but adjacent-port
   host clearance is now an explicit mechanical risk to verify.
-- `R1` is resolved as two 22R 0402 resistors (`R1A`, `R1B`) placed at the
+- `R1` is resolved as two 22R 0402 resistors (`R4`, `R5`) placed at the
   ESP32-S3 side of the native USB pair. `C5` / `C6` remain unconnected
   no-BOM 0402 mechanical placeholders in this pass; shunt capacitors are not
   part of the clean first-board routing until SI evidence calls for them.
@@ -95,7 +99,7 @@ enclosure fit must be validated before the lane moves to secondary variants.
 - The current P0 path locks `J1`, `U2`, and `D1`; those exact parts are now
   represented in schematic and PCB source.
 - `usb_and_power.kicad_sch` now contains the locked USB/power symbols plus the
-  `R1A` / `R1B` 22R native-USB decision.
+  `R4` / `R5` 22R native-USB decision.
 - The first PCB source captures connector reinforcement geometry, but that is
   not a substitute for the retention evidence in
   `../CONNECTOR-RETENTION-VERIFY.md`.

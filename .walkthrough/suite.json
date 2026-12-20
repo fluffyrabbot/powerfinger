@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "title": "PowerFinger local bench",
+  "summary": "Practice with an ordinary pointing device before qualifying a fixture. No hardware connection needed.",
+  "items": [
+    {
+      "id": "input-tasks",
+      "title": "Set up a comparison",
+      "surface": "web",
+      "section": "Practice",
+      "prompt": "Choose a condition and open the reading link. Try text selection and drag, then use the two-button alternative and confirm the page distinguishes them.",
+      "watched_paths": ["companion/web/comparison/**", "docs/BENCH-INPUT-COMPARISON.md"],
+      "stage": {"command": "open companion/web/comparison/index.html"},
+      "auto_check": {"command": "node --check companion/web/comparison/bench.js", "timeout_seconds": 20}
+    },
+    {
+      "id": "input-clicks",
+      "title": "Preserve a miss and an early stop",
+      "surface": "web",
+      "section": "Practice",
+      "prompt": "Place the pointer over the dot. Cue with Space, press once, cue again without clicking, press P and then Escape. Save and verify two attempts, one miss and an incomplete block.",
+      "watched_paths": ["companion/web/comparison/**", "companion/test/comparison.test.mjs"],
+      "stage": {"command": "open companion/web/comparison/index.html"},
+      "auto_check": {"command": "node --test companion/test/comparison.test.mjs", "timeout_seconds": 30}
+    },
+    {
+      "id": "input-review",
+      "title": "Compare saved runs offline",
+      "surface": "web",
+      "section": "Practice",
+      "prompt": "Open Review two runs and load two saved practice runs on different surfaces. Confirm the warning, incomplete blocks and assisted outcomes. Clear both files and verify that notes disappear.",
+      "watched_paths": ["companion/web/comparison/**", "companion/test/comparison.test.mjs"],
+      "stage": {"command": "open companion/web/comparison/index.html"},
+      "auto_check": {"command": "node --test companion/test/comparison.test.mjs", "timeout_seconds": 30}
+    },
+    {
+      "id": "p1-cost",
+      "title": "Inspect the projected build",
+      "surface": "cli",
+      "section": "Before buying",
+      "prompt": "Check which parts are only targets. Confirm the pen uses separate X and Y part numbers, and that the pack and harness are included in all complete units.",
+      "watched_paths": ["hardware/shared/P1/*.csv", "scripts/check_p1.py", "scripts/p1_quote.py", "scripts/test_p1.py"],
+      "stage": {"command": "open hardware/shared/P1"},
+      "auto_check": {"command": "python3 -m unittest scripts.test_p1", "timeout_seconds": 30}
+    }
+  ]
+}

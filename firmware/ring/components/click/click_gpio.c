@@ -79,10 +79,15 @@ void click_reset(void)
 
 hal_status_t click_init(void)
 {
+#ifdef CONFIG_POWERFINGER_P1
+    const hal_gpio_mode_t mode = HAL_GPIO_INPUT; // R8 and R9, including during sleep
+#else
+    const hal_gpio_mode_t mode = HAL_GPIO_INPUT_PULLUP;
+#endif
     s_registered = 0;
     for (unsigned i = 0; i < INPUT_COUNT; ++i) {
         switch_input_t *input = &s_inputs[i];
-        hal_status_t status = hal_gpio_init(input->pin, HAL_GPIO_INPUT_PULLUP);
+        hal_status_t status = hal_gpio_init(input->pin, mode);
         if (status == HAL_OK) {
             status = hal_gpio_set_interrupt(input->pin, HAL_GPIO_INTR_ANY_EDGE, record_edge, input);
         }

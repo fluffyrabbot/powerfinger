@@ -2,29 +2,29 @@
 
 ## What to Build
 
-**Build `R30-OLED-NONE-NONE` with dome click. Buy two. This is the first
-validation lane, targeting a two-ring mouse workflow for ~$18 plus the hub.**
+**Hold orders.** Start with a working pointer and the
+[offline comparison](BENCH-INPUT-COMPARISON.md). Use the
+[shared P1 design](../hardware/shared/P1/README.md) for new electronics.
+The first product question remains whether one ring supports everyday input.
+Verify that before duplicating a radio or building the USB hub.
 
-Two identical rings, software-assigned roles: cursor + left click on one finger,
-scroll + right click on the other. Everything is the same device — same PCB,
-same firmware, same BOM. The USB hub dongle assigns the default meaning; the
-companion app can reassign later.
+| Form | Bench population | What can be compared | Complete-device target |
+|---|---|---|---:|
+| Ring | One core, one LIGHT, one CONTACT or remote | 30° floating finger support and optional offset low support | $9.52 |
+| Puck | Reuse the same optics and primary switch | Flat, unretained concave top with remote click | $9.92 |
+| Pen | Reuse the optical base for grip trials. Test X and Y magnetic boards separately | Adjustable grip and enlarged radio tray. Roller coupling remains open | $15.84 |
+| Comparison fixture | One core and LIGHT with two independently selectable contacts | Three forms, fixed and floating low supports and passive paddle. External simulator priced as a tool | $18.17 |
 
-| Priority | What to Build | Qty | BOM Each | Why |
-|----------|--------------|-----|----------|-----|
-| **P0** | R30-OLED-NONE-NONE (dome click) | **×2** | ~$9 | Cheapest first proof of the ring control loop |
-| **P0** | USB hub dongle (ESP32-S3) | ×1 | ~$6 | Multi-ring composition — two devices = one USB mouse |
-| **Hedge** | WSTD-BALL-NONE-NONE (wand) | ×1 | ~$14 | Backup path for pen-grip / off-desk use if the ring lane fails package or safety reality |
-| **Deferred until Gate 6** | P-OLED-NONE-NONE (dome click, puck) | ×2 | ~$7 | Keyboard-coexistent desktop form factor |
-| **Deferred until Gate 6** | R30-BALL-NONE-NONE (dome click) | ×2 | ~$11 | Surface-agnostic ring hypothesis (glass, fabric, skin) |
+Prices are targets. The sampled retail ring exceeds the ceiling. Direct
+optical tracking remains surface-dependent, especially on clear glass.
+Magnetic sensing measures shaft rotation, so slip can still defeat tracking.
+Record actual performance on wood, glass, fabric, paper, glossy magazine
+and matte plastic. Keep any matte-tile repeats separate.
 
-P0 is the gate. If the optical ring pair works as a mouse through the hub,
-everything else follows. The wand is the only sanctioned hedge lane while the
-active optical ring + hub path is red. The puck pair and the ball+Hall ring
-remain design backlog plus defensive-publication coverage rather than current
-implementation work. See [PROTOTYPE-SPEC.md](PROTOTYPE-SPEC.md) for the active
-build spec and [ACTIVE-LANE-CHECKLIST.md](ACTIVE-LANE-CHECKLIST.md) for the
-current program order.
+The variant catalogue below preserves earlier estimates and alternative
+sensing concepts for defensive publication. Its priorities predate the
+[current checklist](ACTIVE-LANE-CHECKLIST.md). The P1 board revision is
+independent of the historical P0/P1 priority labels.
 
 ---
 

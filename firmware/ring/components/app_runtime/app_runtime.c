@@ -99,21 +99,30 @@ static void publish_ble_diagnostics(const ring_diagnostics_t *diagnostics)
     hal_ble_set_diagnostic_payload(payload, payload_len);
 }
 
-#if !defined(CONFIG_SENSOR_NONE) || !defined(CONFIG_CLICK_NONE)
-static hal_status_t attempt_sensor_recovery(void)
+static void disable_failed_head(void)
 {
-    hal_status_t rc = power_manager_set_sensor_power(true);
-    if (rc != HAL_OK) return rc;
+    hal_status_t release = sensor_power_down();
+    if (release != HAL_OK) ESP_LOGW(TAG, "failed head release: %d", release);
+    hal_status_t gate = power_manager_set_sensor_power(false);
+    if (gate != HAL_OK) ESP_LOGW(TAG, "failed head switch off: %d", gate);
+}
 
-    rc = sensor_init();
-    if (rc != HAL_OK) {
-        hal_status_t gate_rc = power_manager_set_sensor_power(false);
-        if (gate_rc != HAL_OK) {
-            ESP_LOGW(TAG, "failed to gate sensor power after recovery error: %d", gate_rc);
-        }
+#if !defined(CONFIG_SENSOR_NONE) || !defined(CONFIG_CLICK_NONE)
+static bool attempt_sensor_recovery(hal_status_t *rc)
+{
+#ifdef CONFIG_POWERFINGER_P1
+    static sensor_start_t start;
+    if (start.phase == SENSOR_START_OFF) {
+        *rc = power_manager_set_sensor_power(true);
+        if (*rc != HAL_OK) return true;
     }
-
-    return rc;
+    if (!sensor_start_poll(&start, rc)) return false;
+#else
+    *rc = power_manager_set_sensor_power(true);
+    if (*rc == HAL_OK) *rc = sensor_init();
+#endif
+    if (*rc != HAL_OK) disable_failed_head();
+    return true;
 }
 
 #endif
@@ -250,6 +259,13 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 
     ESP_LOGI(TAG, "%s firmware starting", s_firmware_name);
 
+    // Qualify the supply before NVS can erase or repair flash.
+    if (power_manager_init() != HAL_OK) {
+        ESP_LOGE(TAG, "power manager init failed -- entering deep sleep (LiPo safety)");
+        power_manager_enter_sleep(true);
+        return;
+    }
+
     esp_err_t ret = nvs_flash_init();
     if (ret == ESP_ERR_NVS_NO_FREE_PAGES ||
         ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -283,12 +299,6 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
         ESP_LOGW(TAG, "ring settings blob invalid -- reverted to defaults and will repair on next idle flush");
     }
 
-    if (power_manager_init() != HAL_OK) {
-        ESP_LOGE(TAG, "power manager init failed -- entering deep sleep (LiPo safety)");
-        power_manager_enter_sleep(true);
-        return;
-    }
-
 #ifdef CONFIG_POWERFINGER_FORM_FACTOR_PEN
     hal_status_t wake_rc = pen_wake_debounce_init();
     if (wake_rc != HAL_OK) {
@@ -317,10 +327,7 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
         sensor_calibrated = calibration_is_valid();
     } else {
         ESP_LOGW(TAG, "skipping calibration until sensor recovers");
-        hal_status_t gate_rc = power_manager_set_sensor_power(false);
-        if (gate_rc != HAL_OK) {
-            ESP_LOGW(TAG, "failed to gate sensor power after sensor init error: %d", gate_rc);
-        }
+        disable_failed_head();
     }
     ring_event_t calibration_event = RING_EVT_CALIBRATION_DONE;
     if (cal_ret != HAL_OK) {
@@ -377,9 +384,10 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
 
         sensor_reading_t reading = {0};
         bool sensor_valid = false;
-        if (ring_runtime_health_sensor_recovery_due(&runtime_health, now)) {
-            hal_status_t recovery_rc = attempt_sensor_recovery();
-            ring_runtime_health_note_sensor_recovery_attempt(&runtime_health, recovery_rc, now);
+        hal_status_t recovery_rc;
+        if (ring_runtime_health_sensor_recovery_due(&runtime_health, now) &&
+            attempt_sensor_recovery(&recovery_rc)) {
+            ring_runtime_health_note_sensor_recovery_attempt(&runtime_health, recovery_rc, hal_timer_get_ms());
             if (recovery_rc == HAL_OK) {
                 sensor_ok = true;
                 next_calibration_attempt_ms = now;
@@ -405,7 +413,8 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
                 app_controller_log_diagnostics_snapshot("late-calibration", &diagnostics);
             } else if (status != HAL_ERR_BUSY) {
                 next_calibration_attempt_ms = now + CALIBRATION_RETRY_DELAY_MS;
-                if (status != HAL_ERR_TIMEOUT) {
+                if (status != HAL_ERR_TIMEOUT || !sensor_needs_bias_calibration()) {
+                    disable_failed_head();
                     sensor_ok = false;
                     ring_runtime_health_note_sensor_recovery_attempt(&runtime_health, status, now);
                     sync_sensor_diagnostics(&diagnostics, false, false);
@@ -446,6 +455,7 @@ void powerfinger_app_main(const powerfinger_app_config_t *config)
                              "sensor read failed %u consecutive times -- degrading to click-only until recovery",
                              sensor_update.consecutive_failures);
                     app_controller_reset_motion(&controller);
+                    disable_failed_head();
                     sensor_ok = false;
                     sensor_calibrated = false;
                     calibration_reset();

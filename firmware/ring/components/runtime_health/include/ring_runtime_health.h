@@ -38,6 +38,7 @@ typedef struct {
     bool sensor_degraded;
     bool sensor_unavailable;
     uint32_t next_sensor_recovery_attempt_ms;
+    uint32_t recovery_delay_ms;
     bool hid_fault_active;
     uint32_t hid_fault_start_ms;
     hal_status_t hid_fault_status;

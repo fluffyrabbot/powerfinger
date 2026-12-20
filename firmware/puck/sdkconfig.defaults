@@ -44,16 +44,9 @@ CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 # Log level: info for development, warn for production
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
-# --- PowerPuck-specific overrides ---
-
-# Device name: "PowerPuck" instead of "PowerFinger Ring"
-CONFIG_POWERFINGER_DEVICE_NAME="PowerPuck"
-
-# Idle-to-sleep timeout: 60s (longer than ring's 45s to survive typing pauses)
-CONFIG_POWERFINGER_SLEEP_TIMEOUT_MS=60000
-
-# Sensor: PAW3204 optical (P0 prototype)
-CONFIG_SENSOR_PAW3204=y
-
-# Click: snap dome (whole-puck press-down)
+# P1 electrical defaults are shared through pf_hal/Kconfig.projbuild.
+CONFIG_POWERFINGER_P1=y
+# P1 R8/R9 pull up both switches, also when waking on release.
+CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS=n
 CONFIG_CLICK_SNAP_DOME=y
+CONFIG_SENSOR_PAW3204=y

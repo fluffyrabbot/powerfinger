@@ -34,7 +34,7 @@ coupon print used plus an observation or photo reference.
 | `R30-SERVICE-ACCESS` | `r30-oled-none-none-service-access-coupon.stl` | Service-access coupon lets the J1 service fixture/pogo path reach pads without binding, levering the board edge, or scraping the shell opening | not-run |  |  |  |
 | `R30-BOARD-RETENTION` | `r30-oled-none-none-board-retention-coupon.stl` | `43 x 18 mm` board or blank slides onto rails, stops repeatably, and lifts out by hand | not-run |  |  |  |
 | `R30-LID-PAD-CLEARANCE` | `r30-oled-none-none-lid-pad-coupon.stl` | Lid pads contact only intended board-edge keep-out zones and do not trap components | not-run |  |  |  |
-| `R30-BATTERY-HARNESS` | `r30-oled-none-none-battery-harness-coupon.stl` | Off-board `J_BAT` harness and service loop clear the seam during protected-cell lift-out | not-run |  |  |  |
+| `R30-BATTERY-HARNESS` | `r30-oled-none-none-battery-harness-coupon.stl` | Off-board `J2` harness and service loop clear the seam during protected-cell lift-out | not-run |  |  |  |
 | `R30-SERVICE-LID-REMOVAL` | `r30-oled-none-none-service-lid-coupon.stl` | Lid/skirt/pry path reopens without destructive flex, tiny-tool dependence, or loose-hardware handling that blocks accessibility | not-run |  |  |  |
 | `R30-COMBINED-FIT-SHEET` | `r30-oled-none-none-fit-coupons.stl` | Combined coupon print exposes no obvious generation-time geometry mismatch before individual physical checks | not-run |  |  |  |
 

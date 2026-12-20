@@ -6,12 +6,19 @@ point, click and drag. A second ring can control scrolling through a USB hub.
 The goal is everyday computer use with limited wrist movement and no host
 remapping software. That goal still needs user testing.
 
-**Pre-prototype.** The [R30 optical ring](hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md)
-and [USB hub](hardware/shared/USB-HUB/MANIFEST.md) have routed boards, editable
-enclosures and firmware. The R30 is an off-body engineering fixture. Its optics,
-wake behavior, click force, fit and battery safety require physical evidence.
-Use the [first-test equipment guide](docs/FIRST-TEST-SHOPPING-LIST.md) and
-[bench comparison](docs/BENCH-INPUT-COMPARISON.md) before ordering boards.
+**Pre-prototype. Hold fabrication and orders.** The [P1 design](hardware/shared/P1/README.md)
+shares one radio and power board across a fingertip support, a puck and an
+adjustable pen. Move the switch to a comfortable site without changing where
+you point. Four routed KiCad designs and an [interchangeable fixture](hardware/shared/P1/fixture/README.md)
+are ready for engineering review. The optics, actual costs, electrical limits
+and physical fit remain unverified. P1 has no onboard charger. Keep all new
+hardware off body, on a current-limited simulator only.
+
+**Try it before buying.** Open the [offline tasks](companion/web/comparison/index.html)
+using an existing mouse and try the [printable fit check](companion/web/comparison/fit.html).
+Follow the [comparison protocol](docs/BENCH-INPUT-COMPARISON.md)
+to separate practice from testing a support. The first product test is still
+one usable ring. Validate that before duplicating the controller or adding a hub.
 
 ## How input reaches the computer
 
@@ -25,7 +32,9 @@ Use the [first-test equipment guide](docs/FIRST-TEST-SHOPPING-LIST.md) and
    and sensor diagnostics. Input works independently of the browser. Operation
    requires no account, network service or cloud API.
 
-**Check wiring before flashing.** The current R30 uses GPIO5 for dome wake,
+**Check wiring before flashing.** Use the [P1 wiring table](hardware/shared/P1/ELECTRICAL.md)
+and [matching image](hardware/shared/P1/BRINGUP.md) for new boards. The older
+[R30](hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md) uses GPIO5 for dome wake,
 GPIO6 for sensor data and GPIO4 for the clock. The old GPIO8 dome wiring is
 incompatible. Compare the [module pads](hardware/ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
 with the [firmware profile](docs/R30-OLED-FIRMWARE-CONFIG.md). The generic
@@ -51,8 +60,11 @@ scripts/verify-firmware-local.sh --doctor
 scripts/verify-firmware-local.sh --all
 ```
 
-The default run builds the R30 and hub and includes host sanitizers and strict
-KiCad checks. `--all` adds generic ring, pen and puck builds. Firmware build
+The default run builds R30, P1 optical and hub firmware and includes host
+sanitizers and strict KiCad checks for six boards. `--all` adds generic ring,
+pen, puck and three bench measurement builds. With KiCad and OpenSCAD run
+`python3 scripts/p1_review.py` to produce an offline inspection folder and ZIP
+under `build-kicad/P1/review`. Firmware build
 success and [physical qualification](docs/ESP-IDF-6.1-QUALIFICATION.md) are
 tracked separately.
 
@@ -64,14 +76,16 @@ To configure a connected hub, run `scripts/serve-companion-local.sh` and open
 
 | Area | What to inspect |
 | --- | --- |
+| Shared electronics | [P1 boards and costs](hardware/shared/P1/README.md), [connections and service](hardware/shared/P1/ELECTRICAL.md), [release checks](hardware/shared/P1/BRINGUP.md) |
 | Hardware | [Board sources and service instructions](hardware/README.md), [parts lists](hardware/bom/README.md), [battery requirements](docs/BATTERY-SAFETY.md) |
 | Firmware | [Ring runtime](firmware/ring/components/app_runtime/app_runtime.c), [hub composition](firmware/hub/components/event_composer/event_composer.c), [protocol](docs/MULTI-RING-PROTOCOL.md) |
 | Physical evidence | [R30 bring-up](hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md), [surface tests](docs/SURFACE-TEST-PROTOCOL.md), [acceptance criteria](docs/GO-NO-GO-RUBRIC.md) |
 | Other designs | [Variant matrix](docs/COMBINATORICS.md), [wand](hardware/wand/WSTD-BALL-NONE-NONE/MANIFEST.md), [active scope](docs/ACTIVE-LANE-CHECKLIST.md) |
 
 The prototype parts budget is at most $25 per variant. The lowest-cost ring
-must stay below $10. The R30 targets about $9, pending supplier quotes for the
-actual assembly. Parts must be replaceable and shells reopenable. Direct
+must stay below $10. The P1 ring target is $9.52. The current
+[estimate with a fixed switch socket](hardware/shared/P1/README.md#can-we-afford-it)
+is $11.34 at one, with unquoted items still at target. The matched sensor kit is unresolved. Parts must be replaceable and shells reopenable. Direct
 optical sensing does not cover clear glass. Ball and Hall sensor alternatives
 remain experimental.
 

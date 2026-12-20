@@ -1,21 +1,24 @@
 # PowerPen Specification — WSTD-BALL-NONE-NONE (Core PowerPen)
 
-**Build only.** The preliminary pen map assigns VBAT to ADC1 channel 7.
-The [ESP32-C3 ADC1 pin map](https://docs.espressif.com/projects/esp-idf/en/v4.4/esp32c3/api-reference/peripherals/adc.html)
-ends at channel 4. The four Hall inputs and the barrel switch already occupy
-GPIO0–4. Battery monitor initialization will fail before BLE starts. Keep
-the power check enabled. Before bench bring-up, review pin allocation and
-divider scaling together, then verify the reported voltage and cutoff with
-a battery simulator.
+## Current engineering revision
 
-**Wake limitation.** The [ESP32-C3 deep-sleep GPIO range](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/sleep_modes.html)
-excludes GPIO8. The current build supports barrel and tip wake on GPIO4 and
-GPIO5. Treat DRV5032 motion wake below as a design proposal that needs a
-different electrical assignment. Its debounce tests exercise software only.
+Use [P1](../hardware/shared/P1/README.md) and the [pen firmware profiles](../firmware/pen/README.md).
+The grip is 16–32 mm diameter with an optional 26 mm radio support, separate
+from the 30–70° pivot. Compare posture using the same optical base and remote
+switch as the ring and puck. Test the two magnetic shafts independently
+before the [closed ball carriage](../hardware/shared/P1/fixture/README.md#coupled-ball-carriage).
+This 76 mm instrument is for slip measurements. No integrated rolling pen or pack has been qualified.
 
-This is the build specification for the core PowerPen prototype: a pen-shaped BLE
-HID mouse with a ball+Hall sensor at the tip. It is the pen equivalent of the
-ring's P0 optical prototype — the simplest variant that proves the form factor.
+The shared controller measures VIN/2 on ADC1 channel 0. GPIO4 and 7 run I²C.
+The TMAG5273A2 and B2 provide signed rotation from a diametric magnet on
+each shaft. The barrel or remote primary wakes on GPIO5, the tip or auxiliary
+on GPIO1. There is no dedicated motion wake detector or onboard charger.
+
+## Historical four-sensor concept
+
+Preserved for prior design rationale. Do not build, wire, flash, charge or
+order from the historical specification below. Its small barrel, analog Hall
+wiring, motion wake circuit and prices do not describe the current firmware.
 
 **Variant ID:** WSTD-BALL-NONE-NONE
 **Sensing:** Ball+Hall (4x DRV5053, 5mm steel ball, 4 magnetic spindle rollers)

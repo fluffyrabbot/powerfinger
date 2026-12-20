@@ -24,7 +24,7 @@ class SdkconfigProfileGenerator
       "CONFIG_POWERFINGER_NTC_ADC_CHANNEL" => adc_channel(fetch(board, %w[interfaces battery_and_charge_safety cell_ntc mcu_resource], ContractCheck::BOARD_REL)),
       "CONFIG_POWERFINGER_VBUS_DETECT_PIN" => gpio_number(fetch(board, %w[interfaces battery_and_charge_safety vbus_detect mcu_resource], ContractCheck::BOARD_REL)),
       "CONFIG_POWERFINGER_CHARGE_ENABLE_PIN" => gpio_number_or_disabled(fetch(board, %w[interfaces battery_and_charge_safety charge_service_vbus mcu_resource], ContractCheck::BOARD_REL)),
-      "CONFIG_POWERFINGER_HALL_POWER_PIN" => "-1",
+      "CONFIG_POWERFINGER_SENSOR_POWER_PIN" => "-1",
     }
   end
 
@@ -70,8 +70,8 @@ class SdkconfigProfileGenerator
       "CONFIG_POWERFINGER_VBUS_DETECT_PIN=#{profile_values.fetch("CONFIG_POWERFINGER_VBUS_DETECT_PIN")}",
       "CONFIG_POWERFINGER_CHARGE_ENABLE_PIN=#{profile_values.fetch("CONFIG_POWERFINGER_CHARGE_ENABLE_PIN")}",
       "",
-      "# R30-OLED has no Hall rail. Keep the ring runtime from driving GPIO9.",
-      "CONFIG_POWERFINGER_HALL_POWER_PIN=#{profile_values.fetch("CONFIG_POWERFINGER_HALL_POWER_PIN")}",
+      "# P0 has no switched head supply. Leave its boot strap alone.",
+      "CONFIG_POWERFINGER_SENSOR_POWER_PIN=#{profile_values.fetch("CONFIG_POWERFINGER_SENSOR_POWER_PIN")}",
       "",
       "CONFIG_POWERFINGER_DEVICE_NAME=\"PowerFinger R30\"",
       "",

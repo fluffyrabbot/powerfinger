@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE First Board Checklist
 
-**Disposition.** Engineering review only. Start with a current-limited bench supply and a dummy cell or battery simulator. Keep charging off the body. Use a separate donor fixture for participant work.
+**Disposition.** Engineering review only. Start with a current-limited bench supply and a dummy cell or battery simulator. Keep charging and actual cells disconnected. Use [P1](../../shared/P1/README.md) for new input electronics. Use a separate donor fixture for participant work.
 
 - [ ] With power removed, verify SW1.1 to U1.19 and U2.3 to U1.20. Reject the GPIO8 dome wiring for this firmware.
-- [ ] Compare simulated battery voltage, TP_VBAT and reported battery millivolts at boot and during operation. A 3.70 V input should give about 1.85 V on the pad and 3700 mV in diagnostics. Record measured error.
+- [ ] Compare simulated battery voltage, TP4 and reported battery millivolts at boot and during operation. A 3.70 V input should give about 1.85 V on the pad and 3700 mV in diagnostics. Record measured error.
 - [ ] With VBUS disconnected and the simulator supplying normal voltage, let a connected ring idle through the 45 s timeout. Measure sleep current. Press and release SW1, verify GPIO wake and reconnection, then verify one deliberate click and release without stuck buttons. Repeat after the advertising window expires. Hold SW1 through reconnection. Require zero button reports for that hold and release, then exactly one press and release for the next deliberate tap.
 - [ ] Capture HID traces on the bench with the sensor moving at startup and then held still. Check for sustained drift. At 1× and 2× pointer speed, compare steady taps, small reversals and deliberate drags. Verify that the same physical movement starts a drag at both speeds and that releasing during sensor loss clears the button.
 - [ ] Verify the actual U2 marking, staggered lead drawing, pin-one orientation, lens datum and IR emitter assembly with the supplier. Overlay a dimensioned drawing or measured sample on the pad and drill plot.
@@ -43,11 +43,11 @@ This checklist is the execution contract for the active ring hardware lane.
   footprints, then wire the sheet-interface labels enough to clear schematic
   ERC
 - [x] Populate the MCU/radio and sensor/click sub-sheets with first-pass
-  symbol counterparts for `U1`, `U2`, `SW1`, `R5`, `C1A`, `C1B`, `TP_VBAT`,
-  `TP_VBUS`, `TP_RST`, and `TP_MOT`; see the sensor sheet for the illuminated optical head
-- [x] Reconcile the first-two-sheet electrical parity leftovers: `J_BAT`,
-  `TP_CHRG`, `R2A`/`R2B`, and stale schematic-only `C1`/`C3`/`R2`/`R12`
-- [x] Model the `J_BAT` `MP1`/`MP2` mounting pads in the local schematic /
+  symbol counterparts for `U1`, `U2`, `SW1`, `R5`, `C8`, `C9`, `TP4`,
+  `TP5`, `TP3`, and `TP2`; see the sensor sheet for the illuminated optical head
+- [x] Reconcile the first-two-sheet electrical parity leftovers: `J2`,
+  `TP1`, `R13`/`R14`, and stale schematic-only `C1`/`C3`/`R2`/`R12`
+- [x] Model the `J2` `MP1`/`MP2` mounting pads in the local schematic /
   footprint contract so the final schematic-parity rows close cleanly
 - [x] Cut the active `Q1`/`R4`/`Q2`/`R6` charge-gate from the first P0 and keep
   `Q1` as a non-BOM fixture-fed VBUS service jumper
@@ -61,7 +61,7 @@ This checklist is the execution contract for the active ring hardware lane.
 - [x] BDFL accepted that packet recommendation for the first rigid P0:
   reintroducing an onboard charge-enable switch remains an explicit
   substitution, not a silent equivalent
-- [x] Cut the onboard `CHRG_STAT` pull-up from this packet; `TP_CHRG` remains a
+- [x] Cut the onboard `CHRG_STAT` pull-up from this packet; `TP1` remains a
   fixture-observed status pad and needs an external pull-up if used
 - [x] Decide the first-board `CHRG_STAT` contract: fixture-only status for this
   board pass, with no onboard pull-up, no MCU GPIO, and no firmware config
@@ -88,7 +88,7 @@ This checklist is the execution contract for the active ring hardware lane.
   removed
 - [x] Add a first-pass `SW1` 5 mm dome pocket and top actuator relief so the lid
   does not silently crush the click element
-- [x] Add battery harness clearance from the actual `J_BAT` service-pad area plus a
+- [x] Add battery harness clearance from the actual `J2` service-pad area plus a
   service-loop relief and top lift window
 - [x] Keep the seam honest: nested locating skirt, pry relief, and accessible
   top-side closure hardware rather than glue or one-shot snaps
@@ -96,7 +96,7 @@ This checklist is the execution contract for the active ring hardware lane.
   board rails/stops, lid compression pads, battery harness/service loop, and
   service-lid removal
 - [x] Preserve glide-pad pockets and structural rim geometry on the lower shell
-- [x] Replace the onboard JST-SH `J_BAT` body with same-net off-board battery
+- [x] Replace the onboard JST-SH `J2` body with same-net off-board battery
   service pads; the battery must still be replaceable through a harness or
   fixture, not direct cell solder
 - [ ] Print/measure the off-board service-pad access, board rails/stops/lid

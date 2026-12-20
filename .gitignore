@@ -35,7 +35,13 @@ cmake_install.cmake
 
 # KiCad per-user state (ProjectLocal)
 *.kicad_prl
+~*.kicad_*.lck
 .idea/
+
+# Private P1 worksheet examples and local comparison exports
+/kit-local/
+/*-local.csv
+/powerfinger-*.json
 
 # OS
 .DS_Store

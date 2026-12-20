@@ -25,8 +25,10 @@ void test_sensor_degrades_after_threshold_failures(void)
     TEST_ASSERT_EQUAL(SENSOR_READ_FAIL_DEGRADE_THRESHOLD, update.consecutive_failures);
     TEST_ASSERT_TRUE(ring_runtime_health_sensor_degraded(&state));
     TEST_ASSERT_TRUE(ring_runtime_health_sensor_unavailable(&state));
-    TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(
+    TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(
         &state, SENSOR_READ_FAIL_DEGRADE_THRESHOLD));
+    TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(
+        &state, SENSOR_READ_FAIL_DEGRADE_THRESHOLD + SENSOR_RECOVERY_ATTEMPT_MS));
 }
 
 void test_sensor_success_resets_failure_count_before_degrade(void)
@@ -75,17 +77,38 @@ void test_sensor_init_failure_schedules_recovery_attempts(void)
 
     ring_runtime_health_mark_sensor_unavailable(&state, 100);
     TEST_ASSERT_TRUE(ring_runtime_health_sensor_unavailable(&state));
-    TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(&state, 100));
+    TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(&state, 100));
+    uint32_t retry = 100 + SENSOR_RECOVERY_ATTEMPT_MS;
+    TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(&state, retry - 1));
+    TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(&state, retry));
 
     ring_sensor_health_update_t update =
-        ring_runtime_health_note_sensor_recovery_attempt(&state, HAL_ERR_IO, 100);
+        ring_runtime_health_note_sensor_recovery_attempt(&state, HAL_ERR_IO, retry);
     TEST_ASSERT_EQUAL(RING_SENSOR_HEALTH_STABLE, update.event);
     TEST_ASSERT_TRUE(ring_runtime_health_sensor_unavailable(&state));
-    TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(&state, 100));
+    TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(&state, retry));
     TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(
-        &state, 100 + SENSOR_RECOVERY_ATTEMPT_MS - 1));
+        &state, retry + 2 * SENSOR_RECOVERY_ATTEMPT_MS - 1));
     TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(
-        &state, 100 + SENSOR_RECOVERY_ATTEMPT_MS));
+        &state, retry + 2 * SENSOR_RECOVERY_ATTEMPT_MS));
+}
+
+static void test_recovery_delay_resets_after_real_sample(void)
+{
+    ring_runtime_health_t state;
+    ring_runtime_health_init(&state);
+    uint32_t now = UINT32_MAX - 100;
+    const uint32_t delays[] = {1000, 2000, 4000, 8000, 16000, 16000};
+    for (size_t i = 0; i < sizeof(delays)/sizeof(delays[0]); ++i) {
+        ring_runtime_health_note_sensor_recovery_attempt(&state, HAL_ERR_IO, now);
+        now += delays[i];
+        TEST_ASSERT_FALSE(ring_runtime_health_sensor_recovery_due(&state, now - 1));
+        TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(&state, now));
+        ring_runtime_health_note_sensor_recovery_attempt(&state, HAL_OK, now);
+    }
+    ring_runtime_health_note_sensor_result(&state, HAL_OK, now);
+    ring_runtime_health_note_sensor_recovery_attempt(&state, HAL_ERR_IO, now);
+    TEST_ASSERT_TRUE(ring_runtime_health_sensor_recovery_due(&state, now + 1000));
 }
 
 void test_successful_sensor_recovery_clears_unavailable_state(void)
@@ -194,6 +217,7 @@ void run_ring_runtime_health_tests(void)
     RUN_TEST(test_sensor_success_recovers_after_degrade);
     RUN_TEST(test_sensor_init_failure_schedules_recovery_attempts);
     RUN_TEST(test_successful_sensor_recovery_clears_unavailable_state);
+    RUN_TEST(test_recovery_delay_resets_after_real_sample);
     RUN_TEST(test_hid_send_persistent_errors_require_restart);
     RUN_TEST(test_hid_send_success_clears_fault_window);
     RUN_TEST(test_hid_send_busy_is_treated_as_recovery);

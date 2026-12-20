@@ -1,9 +1,10 @@
 # Firmware Roadmap — Software Build Order
 
-Every phase runs on a $3 ESP32-C3 SuperMini dev board. The firmware written on
-the breadboard **is** the firmware that runs on the prototype ring — same MCU,
-same SPI bus, same GPIO. When the EE/ME delivers assembled hardware, flash the
-binary that's already been tested for weeks.
+Use the [local verifier](FIRMWARE-VERIFY-LOCAL.md) and a board-specific
+configuration. A generic development image cannot qualify the P1 power
+monitor, optical head, magnetic boards or switch wiring. The [P1 image table](../hardware/shared/P1/BRINGUP.md)
+supersedes older pin and driver assumptions below. Only the matching bench
+profiles produce raw wired samples without starting BLE.
 
 ---
 

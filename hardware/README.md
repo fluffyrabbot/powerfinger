@@ -6,7 +6,12 @@ publication record.
 
 ## Active designs
 
-The [R30 optical ring](ring/R30-OLED-NONE-NONE/MANIFEST.md) and
+Start with [P1](shared/P1/README.md) for the shared three-form controller,
+optical and magnetic heads, dry contact and accessibility comparison fixture.
+Read the [power and wiring limits](shared/P1/ELECTRICAL.md) and [hold points](shared/P1/BRINGUP.md).
+Use a known working pointer for practice. No board or pack is cleared for purchase.
+
+The earlier [R30 optical ring](ring/R30-OLED-NONE-NONE/MANIFEST.md) and
 [USB hub](shared/USB-HUB/MANIFEST.md) include routed KiCad boards and editable
 OpenSCAD enclosures. Check the [R30 pin assignments](ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
 before using firmware or plots. Only the GPIO5 dome layout matches the active
@@ -33,7 +38,7 @@ still require independent verification. Keep the R30 fixture off the body.
 - `shared/USB-HUB/` — hub packet used by multi-device composition
 - `shared/SOURCE-ALTERNATIVES.md` — cross-variant second-source baseline
 
-Each packet includes:
+These earlier packets include:
 
 - `MANIFEST.md` — what is actually published now, what is still missing, and the
   repairability boundaries

@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'">
+<title>PowerFinger P1 · Engineering review</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,sans-serif;color:#182f39;background:#faf9f5;line-height:1.56}
+body{max-width:72rem;margin:auto;padding:1.5rem clamp(1rem,4vw,3rem) 3rem}
+header,footer{display:flex;flex-wrap:wrap;gap:1em;justify-content:space-between;align-items:center;padding:1rem 0}
+header{font-weight:750;letter-spacing:.025em;border-bottom:2px solid}
+strong{color:#832f0b;background:#ffe4c9;padding:.35em .7em;border-radius:.3em}
+h1,h2,h3{line-height:1.13;letter-spacing:-.03em}
+h1{font-size:clamp(2.3rem,5vw,4.25rem);margin:0}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);margin:0}
+h3{font-size:1.4rem;margin:.2rem 0}
+section,main{margin:2.3rem 0;border-bottom:1px solid #a2b3b2;padding-bottom:2rem}
+p{max-width:71ch}
+a{color:#005d5a;text-underline-offset:.19em;font-weight:600;overflow-wrap:anywhere}
+a:focus-visible{outline:4px solid #9a4300;outline-offset:4px}
+.screen{overflow:auto;margin:1.25rem 0}
+.screen:focus-visible{outline:3px solid #9a4300}
+table{width:100%;border-collapse:collapse;background:white;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #bacec8;text-align:right;min-width:6.8rem;padding:.75rem}
+th:first-child{text-align:left}
+thead{background:#e5efec}
+caption{text-align:left;font-size:.98rem;font-weight:660;padding:.6rem 0}
+nav{display:flex;gap:.5rem 1.15rem;align-items:center;flex-wrap:wrap}
+nav a{padding:.5rem 0}
+.primary{display:inline-block;padding:.8rem 1.15rem;color:white;background:#005d5a;border-radius:.46rem}
+img{display:block;width:100%;height:auto;border-radius:.5rem}
+main,.boards,.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.7rem;align-items:center}
+.boards,.gallery{align-items:stretch;margin:1.5rem 0;gap:1rem}
+article{display:grid;grid-template-columns:34% auto;gap:1rem;padding:1.1rem;background:white;border-radius:.65rem;
+border:1px solid #d6dedb;font-size:.94rem}
+article p{margin:.6rem 0}
+article nav{gap:0 .9rem}
+small,footer{font-size:.92rem;color:#536367}
+small{font-weight:600}
+.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0}
+figcaption{font-weight:620;margin:.55rem 0}
+@media(max-width:61rem){article{display:block}article img{max-width:16rem;margin-bottom:1rem}}
+@media(max-width:44rem){main,.boards,.gallery{grid-template-columns:1fr}body{padding-top:.5rem}}
+@media print{article,figure{break-inside:avoid}a{color:inherit}}
+</style>
+<header>PowerFinger / P1 <strong>Hold for fabrication and orders</strong></header>
+<main>
+<div>
+<h1>One controller, three ways to point</h1>
+<p>Compare a finger support, palm puck and adjustable pen with the same tracking and switch.
+Start with a working pointer you already have. Practice works offline without an account.</p>
+<nav><a class="primary" href="companion/web/comparison/index.html">Open the comparison</a>
+<a href="companion/web/comparison/fit.html">Try a paper fit</a>
+<a href="companion/web/comparison/index.html#compare">Review two runs</a>
+<a href="docs/BENCH-INPUT-COMPARISON.md">Protocol</a></nav>
+</div>
+<a href="fixture/family.png"><img src="fixture/family.png" alt="Family of interchangeable support assemblies"></a>
+</main>
+<section>
+<h2>Before making anything</h2>
+<p>The four boards passed electrical and layout rules in KiCad <!-- kicad -->. The fixture passed digital fit checks.
+Physical measurements, source verification and user trials are still open. Keep power off the body.
+No cell, charger or USB power connects to this revision.</p>
+<nav><a href="hardware/shared/P1/README.md">Read first</a>
+<a href="hardware/shared/P1/ELECTRICAL.md">Wiring and service</a>
+<a href="hardware/shared/P1/BRINGUP.md">Acceptance checks</a>
+<a href="hardware/shared/P1/SOURCING.md">Supplier questions</a>
+<a href="fit.html">Print A4 at 100%</a><a href="continuity.csv">Pin worksheet</a>
+<a href="lead-check.csv">Cable worksheet</a><a href="estimates.txt">Modelled limits</a></nav>
+</section>
+<section>
+<h2>Board inspection</h2>
+<p>Views show bare boards. Placement coordinates use KiCad millimetres with the top left as origin and negative Y down.
+Review the tape rotation, hand operations and finish before assembly. Plots are for inspection only.</p>
+<p>The optical head needs the exact matching kit. Use its two blank geometry sheets
+with supplier tolerances. The sheets use positive Y down, with the component side facing you.</p>
+<!-- cam -->
+<div class="boards"><!-- boards --></div>
+<nav><a href="hardware/shared/P1/parts.csv">Components by pin</a>
+<a href="hardware/shared/P1/systems.csv">Complete populations</a><a href="hardware/shared/P1/">Native KiCad sources</a></nav>
+</section>
+<section>
+<h2>What changes the result?</h2>
+<p>Keep the switch site, surface and motion base constant to compare supports. Change just the switch route to
+compare clicks. Check the low support separately for height and steering. Test roller angles on the bench.</p>
+<div class="gallery"><!-- views --></div>
+<nav><a href="hardware/shared/P1/fixture/README.md">Assembly and adjustment</a>
+<a href="fixture/solids.csv">Part quantities and dimensions</a>
+<a href="fixture/balance.csv">Balance and sliding worksheet</a>
+<a href="fixture/switch-check.csv">Switch worksheet</a><a href="fixture/fits.json">Fit checks</a>
+<a href="fixture/field-screen.csv">Magnet gap estimates</a>
+<a href="fixture/">STL files</a><a href="hardware/shared/P1/fixture/">OpenSCAD sources</a></nav>
+</section>
+<section>
+<h2>Cost check</h2>
+<p>Compare a fixed switch socket in a split case with a socket on the cable.
+Both options include removable heads, mating ends and example wire lengths.
+Unpriced parts use targets. Neither option clears the $10 ring ceiling at the sampled distributor prices.</p>
+<div class="screen" role="region" aria-label="Fitted cost estimates" tabindex="0">
+<table><caption>Estimated USD · Listed prices plus targets</caption>
+<thead><tr><th scope="col">Form</th><th scope="col">Fixed, one</th><th scope="col">Fixed, each at ten</th>
+<th scope="col">Inline, one</th><th scope="col">Inline, each at ten</th>
+<th scope="col">Fixed with minimums, one</th><th scope="col">Fixed with minimums, ten total</th>
+</tr></thead>
+<tbody><!-- cost rows --></tbody></table>
+</div>
+<p>The last two columns include minimum buys on listed electronics, connector price breaks and
+whole lengths of wire. The optics, pack, actual housing, splices, strain relief, order increments
+and PCB minimums need quotes. Excludes delivery, labor and tools.</p>
+<nav><a href="cost-screen.csv">One vs ten</a>
+<a href="cost-detail.csv">Minimum buys and open items</a>
+<a href="connector-detail.csv">Connector quantities and breaks</a>
+<a href="hardware/shared/P1/connectors.csv">Mating parts and sources</a>
+<a href="hardware/shared/P1/catalog.csv">18 parts with second sources to check</a>
+<a href="hardware/shared/P1/README.md">Cost assumptions</a></nav>
+<p>The sheet compares split sourcing with one distributor. Seven lines keep the same
+manufacturer and part number. Eleven are candidate passive replacements that still need testing.
+The less expensive basket can change after shipping.</p>
+<p>The device targets include a future protected pack. The comparison kit uses a bench supply and two switches.
+Price the blank one-unit sheets
+with stock, minimums, dated evidence and a second source. Save filled sheets outside this folder.
+No variant has a complete quote.</p>
+<nav><!-- quotes --></nav>
+</section>
+<footer>Source <!-- version --> · Hardware CERN-OHL-S-2.0 · Software MIT
+<a href="SHA256SUMS">Checksums</a></footer>
+</html>

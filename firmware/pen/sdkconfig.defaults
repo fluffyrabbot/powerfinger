@@ -44,41 +44,9 @@ CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 # Log level: info for development
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 
-# --- PowerPen-specific overrides ---
-
-# Form factor identity
-CONFIG_POWERFINGER_FORM_FACTOR_PEN=y
-
-# Device name: "PowerPen"
-CONFIG_POWERFINGER_DEVICE_NAME="PowerPen"
-
-# Sensor: ball+Hall prototype
-CONFIG_SENSOR_BALL_HALL=y
-CONFIG_POWERFINGER_HALL_ADC_CH_X_POS=0
-CONFIG_POWERFINGER_HALL_ADC_CH_X_NEG=1
-CONFIG_POWERFINGER_HALL_ADC_CH_Y_POS=2
-CONFIG_POWERFINGER_HALL_ADC_CH_Y_NEG=3
-CONFIG_POWERFINGER_HALL_SENSITIVITY=10
-
-# Click: PP3 uses the pen-specific dual-GPIO driver selected behind the shared
-# CLICK_SNAP_DOME mode. The compatibility alias stays mapped to the barrel pin.
+# P1 electrical defaults are shared through pf_hal/Kconfig.projbuild.
+CONFIG_POWERFINGER_P1=y
+# P1 R8/R9 pull up both switches, also when waking on release.
+CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS=n
 CONFIG_CLICK_SNAP_DOME=y
-CONFIG_POWERFINGER_BARREL_PIN=4
-CONFIG_POWERFINGER_TIP_DOME_PIN=5
-CONFIG_POWERFINGER_DOME_PIN=4
-
-# Wake on barrel and tip only. GPIO8 is outside the C3 deep sleep wake set.
-CONFIG_POWERFINGER_WAKE_SENSOR_PIN=8
-CONFIG_POWERFINGER_WAKE_GPIO_MASK=48
-CONFIG_POWERFINGER_WAKE_VALIDATION_MS=200
-CONFIG_POWERFINGER_SPURIOUS_WAKE_LIMIT=3
-CONFIG_POWERFINGER_SPURIOUS_WAKE_WINDOW_MS=30000
-
-# Hall power gate and battery monitor
-CONFIG_POWERFINGER_HALL_POWER_PIN=6
-CONFIG_POWERFINGER_HALL_POWER_ACTIVE_LOW=y
-CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=7
-
-# Current pen bring-up default: keep the timeout explicit in the pen target so
-# PP6 tuning can change it without touching shared defaults.
-CONFIG_POWERFINGER_SLEEP_TIMEOUT_MS=45000
+CONFIG_SENSOR_BALL_HALL=y

@@ -6,4 +6,5 @@
   (lib (name "LED_SMD")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/LED_SMD.pretty")(options "")(descr "KiCad SMD LEDs"))
   (lib (name "MountingHole")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/MountingHole.pretty")(options "")(descr "KiCad mounting holes"))
   (lib (name "TestPoint")(type "KiCad")(uri "${KICAD10_FOOTPRINT_DIR}/TestPoint.pretty")(options "")(descr "KiCad test points"))
+  (lib (name "PowerFinger_P1")(type "KiCad")(uri "${KIPRJMOD}/../../P1/PowerFinger.pretty")(options "")(descr "PowerFinger common land patterns, CERN-OHL-S-2.0"))
 )

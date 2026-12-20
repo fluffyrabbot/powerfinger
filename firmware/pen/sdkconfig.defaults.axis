@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Isolated X-axis bench jig with only the 0x35 board attached.
+CONFIG_POWERFINGER_HALL_AXES=1
+CONFIG_POWERFINGER_DEVICE_NAME="PowerPen X jig"

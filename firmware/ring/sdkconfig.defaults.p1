@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# External charging only. Use the light head on J2, one contact on J3.
+CONFIG_POWERFINGER_P1=y
+# P1 R8/R9 pull up both switches, also when waking on release.
+CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS=n
+CONFIG_SENSOR_PAW3204=y
+CONFIG_CLICK_SNAP_DOME=y
+CONFIG_POWERFINGER_DEVICE_NAME="PowerFinger P1"

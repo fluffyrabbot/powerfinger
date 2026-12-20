@@ -1,0 +1,175 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>P1 · Trace a net</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,sans-serif;color:#122d33;background:#faf9f5;line-height:1.5}
+body{max-width:81rem;margin:auto;padding:1rem clamp(.9rem,3vw,2rem) 2rem}
+header,.tools,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.2rem}
+header{justify-content:space-between;padding:.5rem 0;font-weight:700;border-bottom:2px solid}
+a{color:#00605b;text-underline-offset:.2em}
+strong{color:#832f0b}
+h1,h2{line-height:1.2;letter-spacing:-.025em}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.58em 0 .24em}
+h2{font-size:1.35rem;margin:.5rem 0;overflow-wrap:anywhere}
+p{max-width:77ch;margin:.45em 0 .9em}
+.tools{background:#e5efed;border-radius:.6rem;padding:.75rem 1rem;gap:.4rem 1.2rem}
+label{display:flex;align-items:center;gap:.45rem;min-height:2.8rem;font-weight:620;cursor:pointer}
+input{width:1.35rem;height:1.35rem;accent-color:#005c57}
+select,button{font:inherit;max-width:100%;background:white;color:inherit;min-height:2.8rem;border-radius:.38rem;
+padding:.35em .62em;border:1px solid #638481;cursor:pointer}
+:focus-visible{outline:.22rem solid #b04e00;outline-offset:.19rem}
+button{color:white;background:#005c57;border-color:#005c57;font-weight:640}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,22rem);align-items:start;margin:1.25rem 0;gap:1.4rem}
+figure{margin:0;min-width:0}
+figcaption,aside small{display:block;font-size:.92rem;margin-top:.6rem}
+#viewport{width:100%;max-height:73vh;overflow:auto;background:#10252f;border-radius:.6rem .6rem 0 0}
+svg{display:block;width:100%;height:auto}
+.legend{color:white;background:#10252f;padding:.6rem 1rem;border-radius:0 0 .6rem .6rem;font-size:.92rem}
+.legend span::before{display:inline-block;content:"";width:.95rem;height:.95rem;background:var(--ink);margin-right:.45rem;
+vertical-align:middle;border-radius:.18rem}
+path[data-net]{cursor:crosshair}
+aside{background:white;padding:1rem;border:1px solid #ced7d5;border-radius:.6rem}
+aside p{margin:.25rem 0}
+#pins{font:1rem/1.7 ui-monospace,monospace;overflow-wrap:anywhere;padding-top:.55rem}
+dl{display:grid;grid-template-columns:1fr auto;gap:.5rem;margin:.8rem 0}
+dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+section{border-top:1px solid #a2b2b1;padding:1rem 0}
+@media(max-width:52rem){main{grid-template-columns:minmax(0,1fr)}#viewport{max-height:55vh}}
+@media(max-width:34rem){.tools{gap:.25rem .8rem}label{flex-wrap:wrap}}
+@media(forced-colors:active){svg,.legend{forced-color-adjust:none}}
+</style>
+<header><a href="index.html">← PowerFinger / P1</a> <strong>Review only · Hold fabrication</strong></header>
+<h1>Trace a net</h1>
+<p>Choose a connection by name or select copper on the drawing. Both layers line up as viewed from above.
+Inspect one layer at a time for overlapping tracks.</p>
+<noscript>Open cam.json and the separate plots for static results. Tracing requires local JavaScript.</noscript>
+<div class="tools">
+<label>Board <select id="board">
+<option value="core">Controller</option><option value="light">Optical head</option>
+<option value="axis">Magnetic head</option><option value="contact">Switch</option></select></label>
+<label>Net <select id="net"></select></label>
+<label>Layer <select id="side"><option value="both">Both</option><option value="0">Top</option>
+<option value="1">Bottom</option></select></label>
+<label>Zoom <select id="zoom"><option value="1">Fit</option>
+<option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+<label><input type="checkbox" id="flip"> Flip</label>
+<label><input type="checkbox" id="mask"> Mask</label>
+<label><input type="checkbox" id="paste"> Stencil</label>
+<button id="reset">Show all nets</button>
+</div>
+<main>
+<figure>
+<div id="viewport" tabindex="0" role="region" aria-label="Circuit view. Use arrow keys to scroll when enlarged.">
+<svg role="img" aria-labelledby="view" id="art"></svg>
+</div>
+<div class="legend"><span style="--ink:#ffad68">Top</span><span style="--ink:#65dcff">Bottom</span>
+<span style="--ink:white">Bore</span><span style="--ink:#92fa93">Mask openings</span>
+<span style="--ink:#ff8bd2">Paste</span></div>
+<figcaption id="view"></figcaption>
+</figure>
+<aside>
+<div role="status">
+<h2 id="name"></h2><p id="count"></p><div id="pins"></div>
+</div>
+<small>Pin names use reference.number. Multiple lands on one pin appear once. NC identifies an isolated pad.</small>
+<hr>
+<h2>Plotted clearances</h2>
+<dl><dt>Between nets</dt><dd id="gap"></dd><dt>Mask web</dt><dd id="web"></dd>
+<dt>Copper to edge</dt><dd id="edge"></dd><dt>Top stencil openings</dt><dd id="stencils"></dd></dl>
+<a href="cam.json">Measurements for all boards</a>
+</aside>
+</main>
+<section>
+<h2>What the check covers</h2>
+<p>Gerbonara reads the KiCad X2 plots and metric drills. Shapely removes the bores and joins the
+two copper layers through continuous annular lands. Each resulting conductor must match one set
+of schematic pins. A split net, bridge or floating island fails the check. Clearances use the
+full calculation geometry. Only this preview simplifies the outlines.</p>
+<p>Mask outlines show exposed areas. All paste is on top. Drill outlines include vias and component holes.
+The calculation assumes plated barrels and nominal alignment. Physical continuity, plating, etching,
+solderability, optical alignment, assembly tolerances and electrical performance still need separate checks.</p>
+</section>
+<script>
+"use strict";
+const boards = /* boards */;
+const el = id => document.getElementById(id);
+const board = el("board"), net = el("net"), art = el("art");
+const svg = (tag, attrs) => {
+  const elem = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs).forEach(([k, v]) => elem.setAttribute(k, v));
+  return elem;
+};
+function draw() {
+  const b = boards[board.value], [width, height] = b.size;
+  const n = net.value, side = el("side").value, both = side === "both";
+  const flipped = el("flip").checked;
+  const group = svg("g", {transform: flipped ? "translate("+width+" 0) scale(-1 1)" : ""});
+  art.setAttribute("viewBox", [-.45, -.45, width+.9, height+.9].join(" "));
+  art.style.width = Number(el("zoom").value)*100+"%";
+  group.append(svg("path", {d:b.profile, "fill-rule":"evenodd", fill:"#172e39",
+                              stroke:"#b1c8d4","stroke-width":.045}));
+  const show = i => both || i === Number(side);
+  const matches = name => !n || n === name;
+  // Draw the selected conductors last to keep a ground fill on the other layer from hiding them.
+  for (const active of [false, true]) {
+    for (const i of [1, 0]) {
+      if (!show(i)) continue;
+      for (const [name, d] of b.metal[i]) {
+        if (matches(name) !== active) continue;
+        const opacity = active ? (both && i === 0 ? .78 : 1) : .135;
+        const path = svg("path", {d, opacity, "fill-rule":"evenodd", "data-net":name,
+                                  fill:i === 0 ? "#ffad68" : "#65dcff"});
+        const title = svg("title", {});
+        title.textContent = name;
+        path.append(title);
+        group.append(path);
+      }
+    }
+  }
+  const overlay = (d, stroke) => {
+    if (d) group.append(svg("path", {d, stroke, "stroke-width":.047, fill:"none", "pointer-events":"none"}));
+  };
+  if (el("mask").checked) b.masks.forEach((d,i) => {if (show(i)) overlay(d, "#92fa93");});
+  if (el("paste").checked && show(0)) overlay(b.stencil, "#ff8bd2");
+  for (const [name, cx, cy, diameter] of b.holes) {
+    group.append(svg("circle", {cx, cy, r:diameter/2, stroke:"white", "stroke-width":.035, fill:"#10252f",
+                               opacity:matches(name) ? 1 : .22, "data-net":name}));
+  }
+  art.replaceChildren(group);
+  const pins = [...new Set(b.pins.filter(p => matches(p[0])).map(p => p[1]))].sort(
+    (a, b) => a.localeCompare(b, "en", {numeric:true}));
+  const count = b.holes.filter(p => matches(p[0])).length;
+  const names = [...new Set(b.pins.map(p => p[0]))];
+  el("name").textContent = n || "All "+names.length+" conductors";
+  el("count").textContent = pins.length+" pin"+(pins.length===1?"":"s")+" · "+count+" plated hole"+(count===1?"":"s");
+  el("pins").textContent = n ? pins.join("  ") : "Select a net to list its pins.";
+  el("view").textContent = board.selectedOptions[0].text+" · "+width+" × "+height+" mm · "+
+    (flipped ? "Viewed from below" : "Viewed from above")+" · "+
+    (both ? "Both layers" : side === "0" ? "Top only" : "Bottom only")+" · "+(n || "All nets");
+  el("gap").textContent = b.stats.min_spacing_mm+" mm";
+  el("web").textContent = b.stats.min_mask_web_mm+" mm";
+  el("edge").textContent = b.stats.min_edge_mm+" mm";
+  el("stencils").textContent = b.stats.top_stencil;
+}
+function changeBoard() {
+  const names = [...new Set(boards[board.value].pins.map(p => p[0]))].sort(
+    (a,b) => a.localeCompare(b,"en",{numeric:true}));
+  net.replaceChildren(new Option("All nets",""), ...names.map(n => new Option(n,n)));
+  el("zoom").value = "1";
+  draw();
+}
+board.addEventListener("change", changeBoard);
+for (const id of ["net","side","zoom","flip","mask","paste"]) el(id).addEventListener("change", draw);
+art.addEventListener("click", e => {
+  const target = e.target.closest("[data-net]");
+  if (target) {net.value = target.dataset.net; draw();}
+});
+el("reset").addEventListener("click", () => {net.value = ""; draw();});
+changeBoard();
+</script>
+</html>

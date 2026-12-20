@@ -28,7 +28,7 @@ work moves from abstract bindings into actual first-board symbol placement.
 | `J1` | Vendor-specific | Exact `SOFNG USB-05` direct-plug connector plus local footprint `PowerFinger_USB:USB_A_Plug_SOFNG_USB-05` | The first board is a true USB-A dongle. The PCB nose is narrow for host clearance; the wider body starts behind the connector shoulder |
 | `U2` | Stock package | Exact `RT9080-33GJ5` symbol + `SOT-23-5` footprint | The first hub board needs an explicit regulator, not an inherited dev-board rail |
 | `C1`, `C2`, `C3` | Stock package | Standard MLCC symbols with committed footprint sizes and roles | Keep `C1` at `0402`, and keep `C2` / `C3` at `0603` so the power path stays honest about effective capacitance |
-| `R1A`, `R1B` | Stock package | Separate `22R` USB series resistor symbols with 0402 footprints | These are the resolved implementation of the BOM's two-count `R1` line; place them close to `U1` |
+| `R4`, `R5` | Stock package | Separate `22R` USB series resistor symbols with 0402 footprints | These are the resolved implementation of the BOM's two-count `R1` line; place them close to `U1` |
 | `D1` | Stock package | Exact `USBLC6-2SC6` symbol and `SOT-23-6` land pattern | Lock the official ST part and its land pattern together so USB protection is no longer generic |
 | `LED1`, `R2` | Stock package | Standard status LED path | LED visibility must not compromise service access or use a strapping pin |
 | `SW1` | Function placeholder | Pad-actuated `BOOT_N` service footprint for this board pass | The first board uses pads plus a possible recessed actuator; `EN` remains reachable on a separate service pad |

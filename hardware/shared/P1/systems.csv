@@ -1,0 +1,20 @@
+item,target_each_usd,ring,puck,pen,fixture,notes
+core,auto,1,1,1,1,Stuffed component sum
+light,auto,1,1,0,1,One matched optic per device
+axis,auto,0,0,2,0,One A2 plus one B2
+contact,auto,1,1,1,2,One product switch or local and remote on fixture
+Controller PCB,0.60,1,1,1,1,Two copper layers
+Head PCB,0.40,1,1,2,1,Light or axis
+Contact PCB,0.30,1,1,1,2,Flat contact finish
+Protected pack,1.50,1,1,1,0,Optional after separate qualification only
+Replaceable leads and keyed joints,0.55,1,1,1,0,Include insulation strain relief and contact selector
+Housing and fasteners,0.60,1,2,3,0,Includes off-hand radio support
+Glide pads,0.15,1,1,1,4,Four per set. Fixture includes six on long sole plus four on short sole plus two per low support and two spares
+Open band,0.20,1,0,0,1,Peel tab included
+Barrel switch,0.45,0,0,1,0,Normally open
+Roller bearings axle and diametric magnet,1.20,0,0,2,0,One set per axis
+Retained ball and supports,0.90,0,0,1,0,Separate coupling experiment
+Fixture harness,1.80,0,0,0,1,Keyed supply and head leads plus primary jack and two passive switch leads
+Fixture printed material,4.50,0,0,0,1,A through G including paddle and switch case. Reuse local CONTACT board in low carrier
+Fixture mounting hardware,2.50,0,0,0,1,Screws washers shims guides pivot axle retainers and polymer screw
+Fixture padding and restraint,1.60,0,0,0,1,Padding pinch covers straps cable supports and non-slip base

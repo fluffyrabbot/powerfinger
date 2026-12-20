@@ -7,7 +7,7 @@ This checklist is the execution contract for the active hub hardware lane.
 
 - [x] Lock the first-board USB / power path parts from
   `kicad/P0-COMPONENT-LOCKS.md`
-- [x] Resolve `R1` for native USB as `R1A` / `R1B`, 22R 0402 parts placed at
+- [x] Resolve `R1` for native USB as `R4` / `R5`, 22R 0402 parts placed at
   the ESP32-S3 side of the pair; `C5` / `C6` remain no-BOM mechanical DNI
   placeholders in this routing pass rather than connected shunt capacitors
 - [x] Create `kicad/usb_hub.kicad_pcb` as a first routed placement pass

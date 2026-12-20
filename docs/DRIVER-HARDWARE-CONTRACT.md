@@ -13,9 +13,18 @@ Electrical semantics, focal geometry, battery safety, and RF behavior cannot.
 
 ## Scope
 
-- Active validation lane: `R30-OLED-NONE-NONE` ring pair plus `USB-HUB`
-- Hedge lane: `WSTD-BALL-NONE-NONE` only where it clarifies deferred risk
-- Deferred here: ball+Hall ring, Pro optical-on-ball ring, puck, IMU, OCR,
+For new input boards use the [P1 electrical contract](../hardware/shared/P1/ELECTRICAL.md)
+and [measurement profiles](../hardware/shared/P1/BRINGUP.md). The ring and
+puck share the PAW3204 serial head, GPIO5 primary wake and GPIO10 head enable.
+The pen reuses 4/7 as SCL/SDA and adds GPIO1 as a second switch and wake source.
+ADC1 channel 0 reads VIN/2 on all three. A simulator is the only approved
+bench source. R30 charge and temperature fields are absent on P1.
+
+The earlier packet-specific tables below cover the following scope.
+
+- Original validation lane: `R30-OLED-NONE-NONE` ring pair plus `USB-HUB`
+- Original hedge lane: `WSTD-BALL-NONE-NONE`
+- Outside the tables: ball+Hall ring, Pro optical-on-ball ring, puck, IMU, OCR,
   direct companion mode, packaged apps, and broader gesture expansion
 
 This file does not replace packet-level hardware contracts. The ring packet's

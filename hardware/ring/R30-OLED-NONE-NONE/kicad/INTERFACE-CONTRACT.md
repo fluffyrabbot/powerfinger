@@ -29,7 +29,7 @@ unconnected reserves for a separate PMW3360 design.
 | PAW3204 reset / power-down | none allocated | none | Local hardware test only | `SENSOR_NRESET` stays on a pad for bring-up; the first optical board does not spend an MCU GPIO on reset |
 | PAW3204 motion wake | none allocated | none | Local hardware test only | `SENSOR_MOTION_N` stays on a pad for scope/logic-analyzer checks; the first optical board wakes from the dome only |
 | Primary click | `GPIO5` | `CONFIG_POWERFINGER_DOME_PIN` | Active default | Low-level deep-sleep wake, mask 32 |
-| Ball-variant Hall gate | Disabled | `CONFIG_POWERFINGER_HALL_POWER_PIN` | Absent | Keep disabled on this optical board |
+| Ball-variant Hall gate | Disabled | `CONFIG_POWERFINGER_SENSOR_POWER_PIN` | Absent | Keep disabled on this optical board |
 | Charge service enable | none | none | Fixture hardware only | Fixture VBUS presence feeds TP4054 `VCC` through the non-BOM `Q1` service jumper; ESP32-C3 `GPIO10` is no-connect in this P0 |
 | Native USB D- | `GPIO18` | Reserved | Recommended first board | Service/debug path if the ring keeps onboard USB data |
 | Native USB D+ | `GPIO19` | Reserved | Recommended first board | Pair with `GPIO18` for native USB service/debug |

@@ -45,14 +45,20 @@ static uint32_t s_ble_last_adv_timeout_ms = 0;
 static hal_pin_t s_last_gpio_set_pin = HAL_PIN_NONE;
 static bool s_last_gpio_set_level = false;
 static int s_gpio_set_count = 0;
+static hal_pin_t s_watched_clock, s_watched_data;
+static mock_hal_clock_observer_t s_clock_observer;
+static hal_pin_t s_fail_mode_pin = HAL_PIN_NONE;
+static hal_gpio_mode_t s_fail_mode;
 static uint64_t s_supported_wake_pins = UINT64_MAX;
 static uint64_t s_last_wake_gpio_mask = 0;
+static uint64_t s_armed[2]; // cumulative masks by trigger level, like ESP-IDF
 static bool s_last_wake_gpio_level = false;
 static int s_wake_gpio_config_count = 0;
 static uint32_t s_last_wake_timer_us = 0;
 static int s_wake_timer_config_count = 0;
 static hal_sleep_mode_t s_last_sleep_mode = HAL_SLEEP_LIGHT;
 static int s_sleep_enter_count = 0;
+static hal_gpio_mode_t s_gpio_mode[MOCK_GPIO_MAX_PINS];
 static bool s_gpio_level[MOCK_GPIO_MAX_PINS] = {0};
 static bool s_gpio_input_override[MOCK_GPIO_MAX_PINS] = {0};
 static hal_gpio_intr_t s_gpio_intr_type[MOCK_GPIO_MAX_PINS] = {0};
@@ -129,14 +135,18 @@ void mock_hal_reset(void)
     s_last_gpio_set_pin = HAL_PIN_NONE;
     s_last_gpio_set_level = false;
     s_gpio_set_count = 0;
+    s_clock_observer = NULL;
+    s_fail_mode_pin = HAL_PIN_NONE;
     s_supported_wake_pins = UINT64_MAX;
     s_last_wake_gpio_mask = 0;
+    s_armed[0] = s_armed[1] = 0;
     s_last_wake_gpio_level = false;
     s_wake_gpio_config_count = 0;
     s_last_wake_timer_us = 0;
     s_wake_timer_config_count = 0;
     s_last_sleep_mode = HAL_SLEEP_LIGHT;
     s_sleep_enter_count = 0;
+    memset(s_gpio_mode, 0, sizeof(s_gpio_mode));
     memset(s_gpio_level, 0, sizeof(s_gpio_level));
     memset(s_gpio_input_override, 0, sizeof(s_gpio_input_override));
     memset(s_gpio_intr_type, 0, sizeof(s_gpio_intr_type));
@@ -193,6 +203,7 @@ void mock_hal_get_last_wake_gpio_mask(uint64_t *pin_mask, bool *level)
     if (level) *level = s_last_wake_gpio_level;
 }
 int mock_hal_get_wake_gpio_config_count(void) { return s_wake_gpio_config_count; }
+uint64_t mock_hal_wake_mask(bool level) { return s_armed[level]; }
 uint32_t mock_hal_get_last_wake_timer_us(void) { return s_last_wake_timer_us; }
 int mock_hal_get_wake_timer_config_count(void) { return s_wake_timer_config_count; }
 void mock_hal_set_gpio_input(hal_pin_t pin, bool level)
@@ -487,9 +498,24 @@ hal_status_t hal_timer_set_period(hal_timer_handle_t h, uint32_t p) { (void)h;(v
 hal_status_t hal_timer_delete(hal_timer_handle_t h) { (void)h; return HAL_OK; }
 
 // --- hal_gpio ---
+hal_gpio_mode_t mock_hal_gpio_mode(hal_pin_t pin)
+{
+    return pin < MOCK_GPIO_MAX_PINS ? s_gpio_mode[pin] : HAL_GPIO_INPUT;
+}
+void mock_hal_fail_next_gpio_mode(hal_pin_t pin, hal_gpio_mode_t mode)
+{
+    s_fail_mode_pin = pin;
+    s_fail_mode = mode;
+}
+
 hal_status_t hal_gpio_init(hal_pin_t p, hal_gpio_mode_t m)
 {
+    if (p != HAL_PIN_NONE && p == s_fail_mode_pin && m == s_fail_mode) {
+        s_fail_mode_pin = HAL_PIN_NONE;
+        return HAL_ERR_IO;
+    }
     if (p < MOCK_GPIO_MAX_PINS) {
+        s_gpio_mode[p] = m;
         if (m == HAL_GPIO_INPUT_PULLUP && !s_gpio_input_override[p]) {
             s_gpio_level[p] = true;
         } else if (m == HAL_GPIO_INPUT_PULLDOWN && !s_gpio_input_override[p]) {
@@ -498,6 +524,13 @@ hal_status_t hal_gpio_init(hal_pin_t p, hal_gpio_mode_t m)
     }
     return HAL_OK;
 }
+void mock_hal_observe_clock(hal_pin_t clock, hal_pin_t data, mock_hal_clock_observer_t observer)
+{
+    s_watched_clock = clock;
+    s_watched_data = data;
+    s_clock_observer = observer;
+}
+
 hal_status_t hal_gpio_set(hal_pin_t p, bool l)
 {
     s_last_gpio_set_pin = p;
@@ -505,6 +538,8 @@ hal_status_t hal_gpio_set(hal_pin_t p, bool l)
     s_gpio_set_count++;
     if (p < MOCK_GPIO_MAX_PINS) {
         s_gpio_level[p] = l;
+        if (s_clock_observer && p == s_watched_clock && s_watched_data < MOCK_GPIO_MAX_PINS)
+            s_clock_observer(l, s_gpio_mode[s_watched_data], s_gpio_level[s_watched_data]);
     }
     return HAL_OK;
 }
@@ -566,6 +601,8 @@ hal_status_t hal_sleep_configure_wake_gpio(hal_pin_t p, bool l)
 hal_status_t hal_sleep_configure_wake_gpio_mask(uint64_t pin_mask, bool level)
 {
     s_last_wake_gpio_mask = pin_mask;
+    s_armed[!level] &= ~pin_mask;
+    s_armed[level] |= pin_mask;
     s_last_wake_gpio_level = level;
     s_wake_gpio_config_count++;
     return HAL_OK;

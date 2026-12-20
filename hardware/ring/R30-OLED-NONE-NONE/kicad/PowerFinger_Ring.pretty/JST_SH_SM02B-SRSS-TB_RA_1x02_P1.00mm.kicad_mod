@@ -3,7 +3,7 @@
     (uuid "5f3297a0-50f6-4951-a3e8-27fe74000102")
     (at 108.600 94.250 0)
     (descr "JST-SH 2-pin 1.0mm right-angle SMD battery harness receptacle")
-    (property "Reference" "J_BAT" (at 0 -2.10 0) (layer "F.SilkS") (effects (font (size 0.75 0.75) (thickness 0.11))))
+    (property "Reference" "J2" (at 0 -2.10 0) (layer "F.SilkS") (effects (font (size 0.75 0.75) (thickness 0.11))))
     (property "Value" "SM02B-SRSS-TB class" (at 0 2.20 0) (layer "F.Fab") (effects (font (size 0.75 0.75) (thickness 0.11))))
     (property "mfg_part_num" "SM02B-SRSS-TB class" (at 0 0 0) (layer "F.Fab") hide (effects (font (size 0.7 0.7))))
     (fp_rect (start -2.50 -1.55) (end 2.50 1.55) (stroke (width 0.10) (type solid)) (fill none) (layer "F.Fab"))

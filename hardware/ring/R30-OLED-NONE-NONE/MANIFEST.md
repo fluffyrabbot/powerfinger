@@ -1,6 +1,11 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE Manifest
 
+**P0 reference.** Keep cells and charging disconnected. For new electronics,
+use the [P1 design](../../shared/P1/README.md) and the matching firmware.
+The later service-footprint and numbering changes preserve this packet's
+pin connectivity. Regenerate plots and assembly worksheets together.
+
 **Current disposition.** R30 is an off-body DFM and fit fixture. The exact optical assembly, cell/harness, switch actuation, USB service, RF behavior and quantity-specific cost require physical evidence. Earlier routing notes below describe previous revisions. Use [capture bindings](kicad/CAPTURE-BINDINGS.md) and the [first-board checklist](FIRST-BOARD-CHECKLIST.md) for the current build.
 
 
@@ -93,7 +98,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   the sensor lane P0-specific rather than adding PMW3360 copper
 - Treats ADNS-2080 as a sourcing fallback that needs a future evaluated board
   profile, not a drop-in substitution for this PAW3204 first-board packet
-- Replaces the onboard JST-SH `J_BAT` body with same-net off-board battery
+- Replaces the onboard JST-SH `J2` body with same-net off-board battery
   service pads for `VBAT+`, `VBAT-`, and grounded `MP1`/`MP2`; battery service
   must remain replaceable through a harness or fixture, not direct cell solder
 - Replaces the onboard USB-C receptacle with a same-net off-board service-pad
@@ -111,7 +116,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   this accepts an always-on ~21 µA cell draw for first-board ADC reliability
 - Recommends `R9`/`R10` = `10k`/`100k` for `VBUS_DETECT` to ESP32-C3 `GPIO3`;
   the divider draws about 45 µA from a 5 V fixture and feeds U5, which drives GPIO3 at the MCU rail
-- Keeps `TP_CHRG` as a TP4054 `CHRG_STAT` fixture status pad without an onboard
+- Keeps `TP1` as a TP4054 `CHRG_STAT` fixture status pad without an onboard
   pull-up; no firmware consumer or MCU GPIO is claimed for this board pass
 - Keeps PAW3204 `SENSOR_NRESET` and `SENSOR_MOTION_N` as local bring-up pads
   only. The first optical board spends no MCU GPIOs on sensor reset or optical
@@ -138,7 +143,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
 - Adds a first-pass pocket over the `SW1` 5 mm dome at the current relieved
   board coordinate and a top relief for an accessible actuator; click force,
   cap material, and dome replacement are still unproven
-- Adds a battery harness channel from the actual `J_BAT` service-pad area plus
+- Adds a battery harness channel from the actual `J2` service-pad area plus
   a service-loop relief and top lift window for a protected `80-100 mAh` cell
 - Models a removable top service lid with a nested locating skirt, pry notch,
   and two top-access screw paths per lateral pod kept away from the antenna
@@ -210,7 +215,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
 - DRC-clean routed-board source after full schematic/PCB parity; `R7`-`R10`, `U1`,
   `U2`, `SW1`, sensor support parts, bring-up pads, sheet-level routed nets,
   USB ESD labels, charge-service jumper mapping, service shield pads, and
-  `J_BAT` `MP1`/`MP2` mounting pads now have first-pass schematic counterparts,
+  `J2` `MP1`/`MP2` mounting pads now have first-pass schematic counterparts,
   and schematic ERC is clean with project-local `PowerFinger` libraries loaded.
   The first routing cleanup fixed the USB-C contact pad geometry, snap-dome
   contact geometry, and the first batch of wrong power/USB endpoint
@@ -231,7 +236,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   VBUS branch. This pass extends the left service edge to contain the fixed
   USB-C B-row contacts, updates the shell CAD to the new `43 x 18 mm` board
   datum, and ties J1 `A4`/`A9`/`B4`/`B9` as a single VBUS contact group. This
-  pass moves `R2B` next to J1 `B5`, shifts the local VBUS trunk inward, and
+  pass moves `R14` next to J1 `B5`, shifts the local VBUS trunk inward, and
   moves the `NTC1`/`R3` pair down out of D1's immediate `USB_D+` corridor.
   This pass reroutes the J1 `A6`/`A7` to D1 data escape onto `B.Cu` under the
   charger cluster, then re-enters beside D1 with the `USB_D-` entry via shifted
@@ -244,34 +249,34 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   D1 island with a rail-less TPD2E2U06DCK-class SC-70/SOT-323 data shunt,
   removing the D1 VBUS branch while keeping ERC and schematic-parity clean.
   This pass adds a service-edge GND/shield spine across the J1 ground contacts
-  and service shield pads, ties nearby `R2B`, `R1`, and `J_BAT` `MP1` into that
+  and service shield pads, ties nearby `R14`, `R1`, and `J2` `MP1` into that
   return, and drops D1/NTC ground through a B-side via without reintroducing
   VBUS-clamped ESD protection. This pass reroutes the battery-side GND fanout:
-  `R8`/`J_BAT` `MP2` now dogleg away from `VBAT_SENSE`, `J_BAT` pad 2 joins
-  that local return, `J_BAT` `MP1` uses a B-side via return, and
-  `R2A`/left `SW1`/`Q2` source share one local ground chain. This pass also
+  `R8`/`J2` `MP2` now dogleg away from `VBAT_SENSE`, `J2` pad 2 joins
+  that local return, `J2` `MP1` uses a B-side via return, and
+  `R13`/left `SW1`/`Q2` source share one local ground chain. This pass also
   normalizes the six remaining sub-minimum first-board vias to the board-rule
   minimum `0.50` mm diameter / `0.30` mm drill, then moves the `VREG_3V3`
   sensor feed off the PAW3204 LED/GND pad column through a right-side B-side
-  trunk with a short `C1B` branch. This pass also moves `R6` onto the existing
-  local GND run, first shifts `TP_LEDKIT` out of the `C1B` / GND pinch, and
+  trunk with a short `C9` branch. This pass also moves `R6` onto the existing
+  local GND run, first shifts `TP_LEDKIT` out of the `C9` / GND pinch, and
   doglegs the U3 `VBAT_PROTECTED` escape around the TP4054 GND/CHRG pad row
   before it rejoins U4 VIN. This pass then moves C2 closer to U4 VIN and
   retargets the C2 `VBAT_PROTECTED` leg while keeping the C2 GND pad as an
   explicit blocker rather than accepting a bad stitch. This follow-on
   micro-retargets C2 again inside the U4 input-cap pocket, preserves the U3
   dogleg and shell-bound footprints, and leaves the rejected direct
-  `SW1`/`U1`/`C1A` stitches out because they still increase total debt. This
-  follow-on also reroutes the `C1B` ground return around the PAW3204 LED pad
+  `SW1`/`U1`/`C8` stitches out because they still increase total debt. This
+  follow-on also reroutes the `C9` ground return around the PAW3204 LED pad
   column without moving the shell-bound PAW3204 aperture, then the retained
   contract cleanup deletes the non-BOM `TP_LEDKIT` pad/stub and leaves the
   PAW3204 LED-kit pin as an explicit local no-connect. This follow-on
-  moves non-shell-bound `C1A` into the MCU-side decoupling pocket and ties it to
-  U1 `3V3` / `GND1`. This follow-on then moves non-shell-bound `TP_VBAT`,
+  moves non-shell-bound `C8` into the MCU-side decoupling pocket and ties it to
+  U1 `3V3` / `GND1`. This follow-on then moves non-shell-bound `TP4`,
   reroutes `VBAT_SENSE` below the top `SW1` GND pad, and ties the right `SW1`
-  ring pad into the local U1/C1A ground leg. This follow-on then reroutes
+  ring pad into the local U1/C8 ground leg. This follow-on then reroutes
   `CLICK_PRIMARY_N` through a B-side via pair so the click trace no longer runs
-  through the lower `SW1` GND pad. This follow-on also reroutes the C1B/U2
+  through the lower `SW1` GND pad. This follow-on also reroutes the C9/U2
   B-side GND leg around the PAW3204 LED pad column. KiCad CLI `10.0.1` still
   reports DRC=161 and unconnected=9, with schematic-parity=0. This follow-on
   then moves non-shell-bound `R1` into a horizontal charger-programming pocket
@@ -283,7 +288,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   then moves the local D1/NTC ground return to a short B-side dogleg, removing
   the `GND`/`NTC_SENSE` short while preserving shell-bound footprints, the
   accepted C2 placement, and the accepted U3 dogleg. This follow-on also
-  micro-retargets non-shell-bound `TP_VBAT` upward to clear the upper
+  micro-retargets non-shell-bound `TP4` upward to clear the upper
   `SW1`/`VBAT_SENSE` short; KiCad CLI `10.0.1` then reported DRC=153 and
   unconnected=9, with schematic-parity=0. This pass moves the PAW3204 optical
   aperture datum circle from `Edge.Cuts` to `Cmts.User` so it remains a
@@ -292,21 +297,21 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   right of the bring-up pads. This pass also keeps the ESP32-C3 external antenna
   keep-out strict for tracks, vias, pads, and copper pour while allowing the
   owning module footprint whose antenna courtyard extends to the board edge.
-  This follow-on moves the dense left-service reference fields for `J_BAT`,
-  `Q1`, `R8`, and `R2A` from `F.SilkS` to `F.Fab`, keeping the bring-up labels
+  This follow-on moves the dense left-service reference fields for `J2`,
+  `Q1`, `R8`, and `R13` from `F.SilkS` to `F.Fab`, keeping the bring-up labels
   in the source file without printing clipped silkscreen in the service pocket.
   KiCad CLI `10.0.2` then reported DRC=105 and unconnected=9, with
-  schematic-parity=0. This follow-on moves non-shell-bound `R2A` to
+  schematic-parity=0. This follow-on moves non-shell-bound `R13` to
   `(111.650, 95.000)` and retargets its `USB_CC1_RD` plus local GND endpoints,
   clearing the `USB_CC1_RD` / `CHARGE_GATE` short while keeping ERC,
   unconnected count, and schematic/PCB parity unchanged. KiCad CLI `10.0.2`
   then reported DRC=104 and unconnected=9, with schematic-parity=0. This
   follow-on retargets the `VBAT_SENSE` divider junction to `(113.000, 91.900)`,
-  pulling the `R7`/`R8`/`TP_VBAT` sense trunk above the upper `SW1` ground ring
+  pulling the `R7`/`R8`/`TP4` sense trunk above the upper `SW1` ground ring
   without moving shell-bound `SW1` or its CAD dome pocket. KiCad CLI `10.0.2`
   then reported DRC=102 and unconnected=9, with schematic-parity=0. This
   follow-on retargets the top-edge `VBUS_5V` trunk start to
-  `(105.600, 91.600)`, clearing the `J_BAT` `MP1` short without moving the
+  `(105.600, 91.600)`, clearing the `J2` `MP1` short without moving the
   then-shell-bound battery connector or adding a via. KiCad CLI `10.0.2` then reported
   DRC=101 and unconnected=9, with schematic-parity=0. This follow-on flips the
   non-polar `R9` divider resistor in place so the right-side `VBUS_5V` trunk
@@ -314,14 +319,14 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   existing top node, while moving `R9`'s source reference field to `F.Fab` to
   avoid printed copper overlap in that dense pocket. KiCad CLI `10.0.2` then
   reported DRC=98 and unconnected=9, with schematic-parity=0. This follow-on
-  moves non-shell-bound `R11` and `TP_CHRG` down into the charger-status pocket
+  moves non-shell-bound `R11` and `TP1` down into the charger-status pocket
   at `y=105.000`, retargets their `CHRG_STAT` and `VREG_3V3` local segments,
   and moves their source reference fields to `F.Fab` so the dense regulator
   pocket is not burdened with printed labels. KiCad CLI `10.0.2` then reported
   DRC=95 and unconnected=9, with schematic-parity=0. This follow-on keeps the
   accepted top-edge `VBUS_5V` and `VBAT_SENSE` copper after scratch retargets
   introduced shorting, copper-edge, or unconnected debt, and instead moves the
-  source-only `R7`, `TP_VBAT`, and `SW1` reference fields to `F.Fab`. KiCad CLI
+  source-only `R7`, `TP4`, and `SW1` reference fields to `F.Fab`. KiCad CLI
   `10.0.2` then reported DRC=90 and unconnected=9, with schematic-parity=0.
   This follow-on keeps the accepted `CHARGE_EN`, `VREG_3V3`, and
   `VBAT_PROTECTED` copper after scratch `CHARGE_EN` route and `R6` placement
@@ -353,9 +358,9 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   and instead nudges Q1 upward by another `0.10` mm while retargeting its three
   local service endpoints. KiCad CLI `10.0.2` then reported DRC=54 and
   unconnected=9, with schematic-parity=0. This follow-on rejects
-  regulator/power-pocket width, R11/TP_CHRG, U4, R6, C2 GND, C1A, and layer-hop
+  regulator/power-pocket width, R11/TP1, U4, R6, C2 GND, C8, and layer-hop
   probes that held total DRC or traded the target row for new debt, and instead
-  nudges non-shell-bound `TP_VBAT` right by `0.10` mm while retargeting its two
+  nudges non-shell-bound `TP4` right by `0.10` mm while retargeting its two
   local `VBAT_SENSE` endpoints. KiCad CLI `10.0.2` then reported DRC=53 and
   unconnected=9, with schematic-parity=0. This follow-on rejects direct SCLK,
   top-dogleg SCLK, `VBUS_DETECT`, and `SENSOR_MOTION_N` route variants that
@@ -363,12 +368,12 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   `SENSOR_SCLK` jog from `y=99.900` to `y=99.980`. KiCad CLI `10.0.2` then
   reported DRC=51 and unconnected=9, with schematic-parity=0. This follow-on
   rejects VBUS spine, VBUS dogleg, B-side motion-hop, and right-of-VBUS
-  `TP_MOT` variants that held total DRC or added dangling vias, shorts, mask, or
-  clearance debt, and instead moves non-shell-bound `TP_MOT` from
+  `TP2` variants that held total DRC or added dangling vias, shorts, mask, or
+  clearance debt, and instead moves non-shell-bound `TP2` from
   `(122.050, 97.900)` to `(121.250, 99.500)` while retargeting its local
   `SENSOR_MOTION_N` endpoint. KiCad CLI `10.0.2` now reports DRC=48 and
   unconnected=9, with schematic-parity=0. This follow-on rejects left-service
-  Q1/R2A/R4/CC1 micro-nudges plus via/layer-hop trunk moves that held total DRC
+  Q1/R13/R4/CC1 micro-nudges plus via/layer-hop trunk moves that held total DRC
   or introduced shorts, dangling vias, clearance, mask, or unconnected debt, and
   instead lowers the `VBAT_SENSE` divider junction to `(113.000, 92.100)` while
   moving `SW1` and the CAD dome pocket from `(114.200, 95.000)` to
@@ -379,23 +384,23 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   `NTC_SENSE` junction from `(110.420, 106.700)` to `(109.900, 106.700)`. KiCad
   CLI `10.0.2` now reports DRC=45 and unconnected=9, with schematic-parity=0.
   This follow-on rejects left-service VBUS doglegs, VBUS junction moves, and
-  broad R2B/CC2 shifts that held total DRC or added shorts, copper-edge,
-  hole-clearance, mask, or extra clearance debt, and instead moves only `R2B`
+  broad R14/CC2 shifts that held total DRC or added shorts, copper-edge,
+  hole-clearance, mask, or extra clearance debt, and instead moves only `R14`
   from `(100.500, 101.500)` to `(100.400, 101.500)` while retargeting its local
   `USB_CC2_RD` and GND endpoints. KiCad CLI `10.0.2` now reports DRC=44 and
   unconnected=9, with schematic-parity=0. This follow-on rejects
-  `VBUS_5V`/`CHARGE_GATE`/`J_BAT` pocket doglegs and Q1/R2A micro-nudges that
+  `VBUS_5V`/`CHARGE_GATE`/`J2` pocket doglegs and Q1/R13 micro-nudges that
   held total DRC or opened shorting, clearance, mask, or courtyard debt, and
   instead moves shell-bound `SW1` from `(114.200, 95.300)` to
   `(114.350, 95.780)` while moving the CAD dome pocket with it. KiCad CLI
   `10.0.2` repeat runs later reported DRC=43; the next courtyard-only cleanup
-  narrows the source-controlled `J1`, `J_BAT`, `U1`, and `SW1` first-board
+  narrows the source-controlled `J1`, `J2`, `U1`, and `SW1` first-board
   courtyards without moving pads, copper, placements, or shell CAD bindings.
-  A follow-up scratch pass then tested `J_BAT` upward moves to create real
+  A follow-up scratch pass then tested `J2` upward moves to create real
   service-edge courtyard separation, but each candidate raised total DRC to
   `47..49` and reintroduced shorting rows, so no placement move is retained.
   This pass then narrows the `J1` service-edge courtyard to the actual USB-C
-  pad row, clearing the remaining `J1`/`J_BAT` courtyard row without moving
+  pad row, clearing the remaining `J1`/`J2` courtyard row without moving
   shell-bound pads, copper, placements, or CAD bindings. Same-slice C2
   ground-return and R8 divider placement probes were rejected because they
   raised total DRC. This follow-up rejects a via-assisted `NTC_SENSE` B-side
@@ -406,7 +411,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   `DRC=38` with `unconnected=9`, but still introduced current shorting rows,
   and the right-shifted correction rose to `DRC=44`. This follow-up also
   rejects a broader left power-switch corridor scratch redraw: moving
-  `R11`/`TP_CHRG` beside `U3` raised DRC to `55`, a B-side `CHARGE_EN` hop
+  `R11`/`TP1` beside `U3` raised DRC to `55`, a B-side `CHARGE_EN` hop
   raised DRC to `46`, and a right-shifted `Q2` placement raised DRC to `43`
   with `unconnected=10`. A true grouped placement translation that shifted
   `Q1`/`Q2`/`U3` left and `U4` right raised DRC to `72` with
@@ -419,7 +424,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   conservatively reported DRC=39 with unconnected=9, schematic-parity=0, no
   courtyard rows, and no current shorting bucket, because the board is still
   hand-routed. This follow-on closes six GND-continuity rows through a lower
-  `SW1` local stitch plus via-assisted U3, C2, `J_BAT`, left-trunk, and
+  `SW1` local stitch plus via-assisted U3, C2, `J2`, left-trunk, and
   U1-side C2 returns. Direct `J1` A12 and top-`SW1` closure variants were
   rejected because they reintroduced current shorting rows. KiCad CLI `10.0.2`
   then reported DRC=39 with unconnected=3, schematic-parity=0, no courtyard
@@ -438,7 +443,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   `CHARGE_GATE`/`CHARGE_EN`/`CHRG_STAT` doglegs; no candidate beat the live
   `DRC=40` baseline without reopening shorting, so no additional PCB topology
   is retained. A placement-level follow-up then tested bounded
-  `Q2`/`U4`/`C2`/`R11`/`TP_CHRG` moves with connected endpoint retargets rather
+  `Q2`/`U4`/`C2`/`R11`/`TP1` moves with connected endpoint retargets rather
   than detached components; the only below-40 scratch result introduced a
   `VBAT_PROTECTED`/`CHARGE_EN` short, and the clean variants failed to beat
   `DRC=40`, so no placement topology is retained either. A controlled corridor
@@ -457,8 +462,8 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   shorting or unconnected rows or merely matched the retained `DRC=40` board.
   No left-service fanout topology is retained. The right-side regulator/click
   density follow-up is rejected as well: direct `SW1` moves returned
-  non-library `DRC=49..65`, `SW1`+`C1A` moves returned `DRC=62..66`,
-  `U4`/`C2`/`R11`/`TP_CHRG` island moves returned `DRC=78..90`, and
+  non-library `DRC=49..65`, `SW1`+`C8` moves returned `DRC=62..66`,
+  `U4`/`C2`/`R11`/`TP1` island moves returned `DRC=78..90`, and
   island-plus-`SW1`/VREG-branch variants returned `DRC=89..103`, all with
   reopened shorting, dangling, or unconnected debt. No right-side density
   topology is retained.
@@ -499,8 +504,8 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   schematic-parity `0`, with no current shorting or courtyard bucket.
   This follow-on keeps the regulator choice and BOM fixed while moving
   non-shell-bound `U4` by `(+0.05, -0.05) mm` and switching only that regulator
-  to the source-controlled `RT9080_33GJ5_SOT23_5_ServiceClearance` footprint.
-  Shell-bound `J1`, `J_BAT`, `SW1`, the shell CAD openings, and `C2` stay fixed.
+  to the source-controlled `PowerFinger_P1:RT9080_J5` footprint.
+  Shell-bound `J1`, `J2`, `SW1`, the shell CAD openings, and `C2` stay fixed.
   KiCad CLI `10.0.2` then verified at `DRC=34`, `unconnected=0`,
   schematic-parity `0`, with no current shorting or courtyard bucket.
   This follow-on moves only non-shell-bound `R8` from `(111.800, 93.200)` to
@@ -516,9 +521,9 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   `10.0.2` then verified at `ERC=0`, `DRC=32`, `unconnected=0`,
   schematic-parity `0`, with no current shorting or courtyard bucket.
   This follow-on removes the onboard `R11` `CHRG_STAT` pull-up and its local
-  `VREG_3V3` spoke while keeping `TP_CHRG` as a fixture-observed TP4054 status
+  `VREG_3V3` spoke while keeping `TP1` as a fixture-observed TP4054 status
   pad. A fixture must provide a pull-up if charger status is measured.
-  This follow-on moves only `TP_CHRG` and its local `CHRG_STAT` segment from
+  This follow-on moves only `TP1` and its local `CHRG_STAT` segment from
   `(116.100, 105.000)` to `(116.000, 104.000)`, keeping the fixture-observed
   status contract while removing one net DRC row. KiCad CLI `10.0.2` now
   verifies at `ERC=0`, `DRC=30`, `unconnected=0`, schematic-parity `0`, with
@@ -531,58 +536,58 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   `10.0.2` now verifies at `ERC=0`, `DRC=27`, `unconnected=0`,
   schematic-parity `0`, with no current shorting, dangling, or courtyard
   bucket.
-  This follow-on moves the `R2B` / lower service-shield GND leg from F.Cu to a
+  This follow-on moves the `R14` / lower service-shield GND leg from F.Cu to a
   B-side via pair between `(100.880, 101.500)` and `(100.650, 104.100)`. That
-  clears the local `VBUS_5V` crossing without moving `J1`, `R2A`, `R2B`, `SW1`,
+  clears the local `VBUS_5V` crossing without moving `J1`, `R13`, `R14`, `SW1`,
   the fixture-fed service jumper, or shell CAD anchors. KiCad CLI `10.0.2` now
   verifies at `ERC=0`, `DRC=26`, `unconnected=0`, schematic-parity `0`, with no
   current shorting, dangling, or courtyard bucket.
-  This follow-on moves only the fixture-observed `TP_CHRG` pad and its local
+  This follow-on moves only the fixture-observed `TP1` pad and its local
   `CHRG_STAT` endpoint from `(116.000, 104.000)` to `(109.800, 101.600)`,
   shortening the charger-status spur beside `U3` without adding an onboard
   pull-up, MCU consumer, shell change, service-anchor move, or BOM change.
   KiCad CLI `10.0.2` now verifies at `ERC=0`, `DRC=23`, `unconnected=0`,
   schematic-parity `0`, with no current shorting, dangling, or courtyard
   bucket.
-  This follow-on replaces the direct `R7`-to-`J_BAT` `VBAT_PROTECTED` diagonal
+  This follow-on replaces the direct `R7`-to-`J2` `VBAT_PROTECTED` diagonal
   with a front-layer battery-service dogleg through `(107.500, 92.400)` and
-  `(107.500, 95.300)`, keeping `J_BAT`, `R7`/`R8`, the fixture-fed service
+  `(107.500, 95.300)`, keeping `J2`, `R7`/`R8`, the fixture-fed service
   jumper, shell CAD anchors, BOM, and schematic netlist fixed. KiCad CLI
   `10.0.2` now verifies at `ERC=0`, `DRC=21`, `unconnected=0`,
   schematic-parity `0`, with no current shorting, dangling, hole-clearance, or
   courtyard bucket.
-  This follow-on moves C1A, the MCU `VREG_3V3` decoupler, from
+  This follow-on moves C8, the MCU `VREG_3V3` decoupler, from
   `(118.450, 94.950)` to `(118.450, 94.700)` and retargets only its local
-  `VREG_3V3` and GND endpoints. U1, SW1, J_BAT, the battery-service dogleg,
+  `VREG_3V3` and GND endpoints. U1, SW1, J2, the battery-service dogleg,
   shell CAD anchors, BOM, and schematic netlist stay fixed. KiCad CLI `10.0.2`
   now verifies at `ERC=0`, `DRC=20`, `unconnected=0`, schematic-parity `0`,
   with no current shorting, dangling, hole-clearance, or courtyard bucket.
   This follow-on then moves only the long `VBAT_SENSE` ADC leg onto a
   via-assisted B-side escape between `(116.600, 93.250)` and
-  `(118.550, 96.850)`, and bends the local C1A GND return through
+  `(118.550, 96.850)`, and bends the local C8 GND return through
   `(119.200, 95.300)` before U1 `GND1`. U1, SW1's shell-bound click coordinate,
-  C1A, J_BAT, the off-board service anchors, PAW3204 aperture, antenna
+  C8, J2, the off-board service anchors, PAW3204 aperture, antenna
   keep-out, active BOM contract, and schematic netlist stay fixed. KiCad CLI
   `10.0.2` now verifies at `ERC=0`, `DRC=17`, `unconnected=0`,
   schematic-parity `0`, with no current shorting, dangling, hole-clearance, or
   courtyard bucket.
-  This follow-on then removes the long front-layer U4-to-U1/C1A `VREG_3V3`
+  This follow-on then removes the long front-layer U4-to-U1/C8 `VREG_3V3`
   diagonal, reuses the existing sensor-rail via at `(114.900, 102.900)`, adds
   one U1-side via at `(118.000, 94.550)`, and lands back at U1 `3V3` with a
-  short F.Cu hop. U1, SW1's shell-bound click coordinate, C1A, J_BAT, the
+  short F.Cu hop. U1, SW1's shell-bound click coordinate, C8, J2, the
   off-board service anchors, PAW3204 aperture, antenna keep-out, active BOM
   contract, and schematic netlist stay fixed. KiCad CLI `10.0.2` now verifies
   at `ERC=0`, `DRC=15`, `unconnected=0`, schematic-parity `0`, with no current
   shorting, dangling, hole-clearance, or courtyard bucket.
   This follow-on then moves only the B-side `SENSOR_LED_KIT` return column from
   `x=115.600` to `x=116.000`, clearing the local `VREG_3V3` clearance row. U1,
-  U2, SW1's shell-bound click coordinate, C1A, J_BAT, the off-board service
+  U2, SW1's shell-bound click coordinate, C8, J2, the off-board service
   anchors, PAW3204 aperture, antenna keep-out, active BOM contract, and
   schematic netlist stay fixed. KiCad CLI `10.0.2` now verifies at `ERC=0`,
   `DRC=14`, `unconnected=0`, schematic-parity `0`, with no current shorting,
   dangling, hole-clearance, or courtyard bucket.
   This follow-on then re-probes the live `DRC=14` U4/power/sense/service
-  corridor without moving `J1`, `J_BAT`, `SW1`, `U2`, the antenna keep-out,
+  corridor without moving `J1`, `J2`, `SW1`, `U2`, the antenna keep-out,
   off-board service anchors, the fixture-fed charge-service jumper, shell-bound
   placements, or the active BOM contract. USB data-pair doglegs, U4 GND
   doglegs, `SENSOR_LED_KIT` column moves, and `NTC_SENSE` via/dogleg escapes
@@ -591,7 +596,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   retained.
   This follow-on then removes the non-BOM `TP_LEDKIT` test pad and its B-side
   `SENSOR_LED_KIT` spur instead of moving that spur again. U2, the PAW3204
-  aperture, `J1`, `J_BAT`, `SW1`, off-board service anchors, fixture-fed
+  aperture, `J1`, `J2`, `SW1`, off-board service anchors, fixture-fed
   charge-service jumper, antenna keep-out, active BOM contract, and shell-bound
   placements stay fixed; U2 pin 5 is now an explicit schematic no-connect and
   no-net PCB/source-footprint pad. KiCad CLI `10.0.2` now verifies at `ERC=0`,
@@ -599,7 +604,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   dangling, hole-clearance, or courtyard bucket.
   This follow-on then promotes the board to a documented four-layer stackup and
   moves only the long via-to-via `VREG_3V3` support span from `B.Cu` to
-  `In1.Cu`. `J1`, `J_BAT`, `SW1`, `U2`, the PAW3204 aperture, off-board service
+  `In1.Cu`. `J1`, `J2`, `SW1`, `U2`, the PAW3204 aperture, off-board service
   anchors, fixture-fed charge-service jumper, antenna keep-out, active BOM
   contract, shell-bound placements, and schematic netlist stay fixed. KiCad CLI
   `10.0.2` now verifies at `ERC=0`, `DRC=11`, `unconnected=0`,
@@ -705,22 +710,22 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   finishes the local `VBAT_PROTECTED` corridor by bending the U3-to-U4/C2 front
   leg through `(111.200, 103.050)` and reshaping the C2-node `In1.Cu`
   service-feed leg through `(111.000, 105.000)` / `(109.800, 101.000)`, clearing
-  the U4-side and U3-side GND-via clearance rows without moving `J1`, `J_BAT`,
+  the U4-side and U3-side GND-via clearance rows without moving `J1`, `J2`,
   `SW1`, `U2`, the antenna keep-out, service anchors, shell-bound placements,
   or the active BOM contract. The retained board verifies at `ERC=0`, `DRC=0`,
   `unconnected=0`, schematic-parity `0`, with no current shorting, dangling,
   hole-clearance, track-width, solder-mask-bridge, clearance, crossing, or
   courtyard bucket.
-  The earlier local reducer scratch remains rejected for broad C1A rotation,
+  The earlier local reducer scratch remains rejected for broad C8 rotation,
   pad-shape, front-layer dogleg, and B-side GND-return variants; the retained
-  C1A results in this lane are the coordinate nudge above plus the local
+  C8 results in this lane are the coordinate nudge above plus the local
   GND-return dogleg paired with the `VBAT_SENSE` via-pair escape. U4
   NC/GND pad and GND-via variants; `VREG_3V3`, `VBAT_PROTECTED`, and
   `NTC_SENSE` endpoint-junction moves; `SW1` dome-ring pad-shape variants; and
   a USB service-pair sanity check either held `DRC=23` or reopened shorting,
   dangling, hole-clearance, unconnected, or extra clearance/mask debt.
   The placement-level four-layer scratch is rejected too. Moving only
-  non-shell-bound support parts while keeping `J1`, `J_BAT`, `U1`, `U2`, `SW1`,
+  non-shell-bound support parts while keeping `J1`, `J2`, `U1`, `U2`, `SW1`,
   the PAW3204 aperture, antenna keep-out, outline, and first-board BOM/netlist
   fixed returned non-library `DRC=127` with `unconnected_items=32` when the old
   route geometry was retained, and non-library `DRC=137` with
@@ -729,7 +734,7 @@ focal distance, RF behavior, or click ergonomics are already proven in hardware.
   variants returned non-library `DRC=549..573` with `unconnected_items=74..75`.
   No fixed-anchor placement-level four-layer topology is retained.
   The first envelope scratch is rejected too. Coordinated scratch moves for the
-  service edge, `J1`, `J_BAT`, `SW1`, and support parts returned non-library
+  service edge, `J1`, `J2`, `SW1`, and support parts returned non-library
   `DRC=149..157` with `unconnected_items=49..50`, `shorting_items=17..21`, and
   a reopened courtyard row when the old route geometry was retained. Generated
   bus reroutes for the same envelope candidates returned non-library

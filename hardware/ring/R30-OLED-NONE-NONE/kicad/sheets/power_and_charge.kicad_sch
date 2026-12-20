@@ -2001,7 +2001,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "PowerFinger_Ring:RT9080_33GJ5_SOT23_5_ServiceClearance"
+		(property "Footprint" "PowerFinger_P1:RT9080_J5"
 			(at 160.02 98.425 0.0000)
 			(effects
 				(font
@@ -2028,7 +2028,7 @@
 				(justify left)
 			)
 		)
-		(property "lcsc" "C882092"
+		(property "lcsc" "C841192"
 			(at 162.56 95.2499 0)
 			(effects
 				(font
@@ -2902,7 +2902,7 @@
 		(dnp no)
 		(fields_autoplaced no)
 		(uuid "d9ccbeca-4ee8-42d2-b8e9-dc9d8a1bec8c")
-		(property "Reference" "J_BAT"
+		(property "Reference" "J2"
 			(at 195.58 133.35 0)
 			(effects
 				(font
@@ -2966,7 +2966,7 @@
 		(instances
 			(project "simple_circuit"
 				(path "/3bb73a68-f2e3-4fdc-8035-844d8d9ecf61"
-					(reference "J_BAT")
+					(reference "J2")
 					(unit 1)
 				)
 			)
@@ -2982,7 +2982,7 @@
 			(dnp no)
 			(fields_autoplaced no)
 			(uuid "27b3526a-48a4-4a31-9570-52cac65e3566")
-			(property "Reference" "TP_CHRG"
+			(property "Reference" "TP1"
 				(at 190.5 151.638 0)
 				(effects
 					(font
@@ -3037,7 +3037,7 @@
 			(instances
 				(project "simple_circuit"
 					(path "/3bb73a68-f2e3-4fdc-8035-844d8d9ecf61"
-						(reference "TP_CHRG")
+						(reference "TP1")
 						(unit 1)
 					)
 				)

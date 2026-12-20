@@ -108,7 +108,7 @@ add_library(power_manager STATIC
 )
 target_compile_definitions(power_manager PUBLIC
     CONFIG_POWERFINGER_WAKE_GPIO_MASK=0x20
-    CONFIG_POWERFINGER_HALL_POWER_PIN=9
+    CONFIG_POWERFINGER_SENSOR_POWER_PIN=9
     CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=0
     CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL=1
     CONFIG_POWERFINGER_NTC_ADC_CHANNEL=1
@@ -130,9 +130,9 @@ add_library(power_manager_pen STATIC
 target_compile_definitions(power_manager_pen PUBLIC
     CONFIG_POWERFINGER_WAKE_GPIO_MASK=0x130
     CONFIG_POWERFINGER_WAKE_SENSOR_PIN=8
-    CONFIG_POWERFINGER_HALL_POWER_PIN=6
-    CONFIG_POWERFINGER_HALL_POWER_ACTIVE_LOW
-    CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=7
+    CONFIG_POWERFINGER_SENSOR_POWER_PIN=10
+    CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=0
+    CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL=1
 )
 powerfinger_host_target(power_manager_pen)
 target_include_directories(power_manager_pen PUBLIC
@@ -287,8 +287,8 @@ add_executable(test_click_pen
 powerfinger_host_target(test_click_pen)
 target_compile_definitions(test_click_pen PRIVATE
     CONFIG_POWERFINGER_FORM_FACTOR_PEN=1
-    CONFIG_POWERFINGER_BARREL_PIN=4
-    CONFIG_POWERFINGER_TIP_DOME_PIN=5
+    CONFIG_POWERFINGER_BARREL_PIN=5
+    CONFIG_POWERFINGER_TIP_DOME_PIN=1
 )
 target_include_directories(test_click_pen PRIVATE
     ../ring/components/click/include
@@ -327,20 +327,58 @@ add_test(NAME test_pen_wake_debounce COMMAND test_pen_wake_debounce)
 powerfinger_host_target(test_pen_wake_debounce)
 set_tests_properties(test_pen_wake_debounce PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})
 
-add_executable(test_ball_hall
-    test_ball_hall.c
-    ../ring/components/sensors/ball_hall.c
-)
-target_include_directories(test_ball_hall PRIVATE
-    ../ring/components/sensors/include
-    ../ring/components/state_machine/include
-    ../ring/components/pf_hal/include
-    mocks
-)
-target_link_libraries(test_ball_hall unity mock_hal)
-add_test(NAME test_ball_hall COMMAND test_ball_hall)
-powerfinger_host_target(test_ball_hall)
-set_tests_properties(test_ball_hall PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})
+function(power_p1_test target mask driver)
+    add_executable(${target} test_power_p1.c ${driver}
+        ../ring/components/power/power_manager.c
+        ../ring/components/ble_hid/ble_gap_handler.c)
+    target_compile_definitions(${target} PRIVATE
+        CONFIG_POWERFINGER_P1=1 CONFIG_POWERFINGER_VBAT_SETTLE_MS=90
+        CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL=1 CONFIG_POWERFINGER_VBAT_ADC_CHANNEL=0
+        CONFIG_POWERFINGER_SENSOR_POWER_PIN=10 CONFIG_POWERFINGER_WAKE_GPIO_MASK=${mask}
+        CONFIG_POWERFINGER_SENSOR_SCLK_PIN=4 CONFIG_POWERFINGER_SENSOR_SDIO_PIN=7)
+    target_include_directories(${target} PRIVATE
+        ../pen/components/pen_wake/include ../ring/components/power/include
+        ../ring/components/ble_hid/include ../ring/components/state_machine/include
+        ../ring/components/sensors/include ../ring/components/pf_hal/include mocks)
+    target_link_libraries(${target} unity mock_hal)
+    powerfinger_host_target(${target})
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})
+endfunction()
+power_p1_test(test_power_p1_light 32 ../ring/components/sensors/paw3204.c)
+target_sources(test_power_p1_light PRIVATE ../ring/components/sensors/p1_startup.c
+    ../ring/components/click/click_gpio.c)
+target_include_directories(test_power_p1_light PRIVATE ../ring/components/click/include)
+target_compile_definitions(test_power_p1_light PRIVATE
+    CONFIG_POWERFINGER_CAPTURE=1 CONFIG_POWERFINGER_DOME_PIN=5
+    CONFIG_POWERFINGER_OPTICAL_SWAP_XY=1
+    CONFIG_POWERFINGER_OPTICAL_INVERT_X=1 CONFIG_POWERFINGER_OPTICAL_INVERT_Y=1)
+power_p1_test(test_power_p1_pen 34 ../pen/components/pen_wake/pen_wake_debounce.c)
+target_compile_definitions(test_power_p1_pen PRIVATE
+    CONFIG_POWERFINGER_FORM_FACTOR_PEN=1 CONFIG_POWERFINGER_BARREL_PIN=5
+    CONFIG_POWERFINGER_TIP_DOME_PIN=1 CONFIG_POWERFINGER_WAKE_SENSOR_PIN=-1)
+
+function(roller_test target axes)
+    add_executable(${target} test_ball_hall.c ../ring/components/sensors/ball_hall.c
+        ../ring/components/sensors/p1_startup.c)
+    target_compile_definitions(${target} PRIVATE
+        CONFIG_POWERFINGER_P1=1 CONFIG_SENSOR_BALL_HALL=1
+        CONFIG_POWERFINGER_SENSOR_SCLK_PIN=4 CONFIG_POWERFINGER_SENSOR_SDIO_PIN=7
+        CONFIG_POWERFINGER_HALL_AXES=${axes} CONFIG_POWERFINGER_HALL_COUNTS_PER_TURN=240)
+    target_include_directories(${target} PRIVATE
+        ../ring/components/sensors/include ../ring/components/pf_hal/include mocks)
+    target_link_libraries(${target} unity mock_hal)
+    powerfinger_host_target(${target})
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})
+endfunction()
+roller_test(test_ball_hall 2)
+roller_test(test_ball_hall_x 1)
+roller_test(test_ball_hall_reversed 2)
+target_compile_definitions(test_ball_hall_x PRIVATE CONFIG_POWERFINGER_CAPTURE=1)
+target_compile_definitions(test_ball_hall PRIVATE CONFIG_POWERFINGER_CAPTURE=1)
+target_compile_definitions(test_ball_hall_reversed PRIVATE
+    CONFIG_POWERFINGER_HALL_INVERT_X=1 CONFIG_POWERFINGER_HALL_INVERT_Y=1)
 
 add_executable(test_pmw3360
     test_pmw3360.c

@@ -1,0 +1,46 @@
+board,refs,value,footprint,nets_in_pin_order,target_each_usd,selection
+core,U1,ESP32-C3-MINI-1-N4X,C3_MINI_1,GND GND V3 - STRAP2 - - EN - - GND VSENSE AUX_N GND - HEAD_ON - CLK_IO KEY_N - DAT_IO STRAP8 BOOT - - - - - - RX TX - - - - GND GND GND GND GND GND GND GND GND GND GND GND GND GND GND GND GND GND,2.20,Espressif N4X integral antenna 4 MB
+core,Q1,AO3401A,SOT23,GND VIN PACK,0.10,AOS P-channel reverse polarity input
+core,U2,RT9080-33GJ5,RT9080_J5,VIN GND VIN - V3,0.20,Richtek fixed 3.3 V J5 only
+core,U3,TPS22919DCKR,TPS22919_DCK,V3 GND HEAD_ON - VHEAD VHEAD,0.29,TI SC70 active high with discharge
+core,D1,PESD5V2S2UT,SOT23,AUX_EXT KEY_EXT GND,0.12,Nexperia 5.2 V common anode pin 3
+core,C1,10u,C0805,VIN GND,0.04,X5R or X7R 10 V
+core,C2 C4,10u,C0805,V3 GND,0.04,X5R or X7R 10 V check effective capacitance
+core,C3,100n,C0603,V3 GND,0.01,X7R 16 V
+core,C5,100n,C0603,VSENSE GND,0.01,X7R 16 V 10 percent
+core,C6,1u,C0603,V3 GND,0.02,X7R 10 V minimum
+core,C7,1u,C0603,EN GND,0.02,X7R 10 V minimum
+core,R1,220k 0.1%,R0603,VIN VSENSE,0.04,Thin film 0.1 percent
+core,R2,220k 0.1%,R0603,VSENSE GND,0.04,Thin film 0.1 percent
+core,R3,100k,R0603,HEAD_ON GND,0.01,1 percent
+core,R4,47R,R0603,CLK_IO CLK,0.01,1 percent
+core,R5,47R,R0603,DAT_IO DAT,0.01,1 percent
+core,R6,2k2,R0603,AUX_EXT AUX_N,0.01,1 percent
+core,R7,2k2,R0603,KEY_EXT KEY_N,0.01,1 percent
+core,R8,22k,R0603,V3 AUX_N,0.01,1 percent
+core,R9,22k,R0603,V3 KEY_N,0.01,1 percent
+core,R10,10k,R0603,V3 EN,0.01,1 percent
+core,R11,10k,R0603,V3 STRAP2,0.01,1 percent
+core,R12,10k,R0603,V3 STRAP8,0.01,1 percent
+core,R13,10k,R0603,V3 BOOT,0.01,1 percent
+core,J1,SIM / PACK,Tail_2,PACK GND,0,Keyed removable polarized harness priced at system level
+core,J2,SENSOR,Tail_4,VHEAD GND CLK DAT,0,Wire tails only
+core,J3,SWITCHES,Tail_3,AUX_EXT GND KEY_EXT,0,One normally open contact per signal to pin 2
+core,J4,UART0,Tail_6,BOOT EN GND RX TX GND,0,Unpowered service pads
+light,J1,TO CORE,Tail_4,VHEAD GND CLK DAT,0,Connect to core J2 by pin number
+light,U1,PAW3204DB-TJ3L,TJ3L_Trial,RESET MOTION_N DAT CLK LED_K GND VHEAD VDDA,1.70,Matched kit includes PNLR-012LSI lens clip and emitter
+light,C1,100n,C0603,VHEAD GND,0.01,X7R 16 V
+light,C2,10u,C0805,VHEAD GND,0.04,X5R or X7R 10 V
+light,C3,1u,C0603,VDDA GND,0.02,X7R 10 V minimum
+light,R1,300R,R0603,VHEAD LED_A,0.01,1 percent starting value pending emitter envelope
+light,R2,100k,R0603,RESET GND,0.01,1 percent active high reset bias
+light,J2,IR LED,Emitter_Trial,LED_A LED_K,0,Emitter included in kit
+light,TP1,RST,Probe,RESET,0,Reset probe
+light,TP2,MOT,Probe,MOTION_N,0,Motion probe
+axis,U1,TMAG5273A2QDBVR,TMAG5273_DBV,CLK GND GND VHEAD - DAT,1.45,X uses A2 at 0x35. Y must use TMAG5273B2QDBVR at 0x22
+axis,C1,100n,C0603,VHEAD GND,0.01,X7R 16 V
+axis,R1,3k9,R0603,VHEAD CLK,0.01,1 percent on each axis
+axis,R2,3k9,R0603,VHEAD DAT,0.01,1 percent on each axis
+axis,J1,TO CORE,Tail_4,VHEAD GND CLK DAT,0,Wire in parallel at core J2
+contact,J1,DRY CONTACT,Tail_2,KEY_EXT GND,0,Pluggable normally open path
+contact,SW1,RCG05200N,Dome_5p3,KEY_EXT GND,0.15,Snaptron plus removable retainer. Confirm force before use

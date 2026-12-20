@@ -310,15 +310,21 @@ small UI target.
 
 **Procedure:**
 
-1. Open a click-test webpage or program that displays cursor position at each
-   click event (e.g., https://clickspeedtest.com or a simple HTML page that logs
-   `event.clientX, event.clientY` on mousedown).
-2. Place the ring on the test surface with 100g weight (normal pressure).
-3. Position the cursor at a known screen location.
-4. Click the dome switch 50 times. Pause ~1 second between clicks. Try to press
-   straight down without lateral force.
-5. For each click, record the cursor position at the mousedown event.
-6. Compute displacement from the initial position for each click.
+1. Open the [offline task page](../companion/web/comparison/index.html).
+   Follow the [operator procedure](BENCH-INPUT-COMPARISON.md). Record a run
+   code, actual controller and switch, gain, screen scaling and browser zoom.
+2. For a mechanical test use the 100 g load on the fixture. For a person,
+   use their chosen support and natural pressure. Never apply weights to a person.
+3. Establish the measured screen-pixel to CSS-pixel ratio using a known
+   display distance or captured display coordinates. Set the movement limit
+   before starting. Retain the same setup and scale for all comparisons.
+4. An operator cues each intended press with Space, including missed presses.
+   Start on the dot. Advance only after the attempt and release. Take breaks
+   with P. Close attempt 50 with Space. Escape stops early. Keep every result.
+5. Save the JSON with initial, pre-cue, down and up positions. Compute the
+   distance of each first primary down from the initial reference. Also report
+   the distance from the preceding cue to isolate press-induced movement.
+   Report missing presses separately with the actual number of measured downs.
 
 **Derived metrics:**
 
@@ -327,13 +333,18 @@ small UI target.
 | Max click displacement | `max(sqrt((x_i - x_0)^2 + (y_i - y_0)^2))` | px |
 | Mean click displacement | `mean(sqrt((x_i - x_0)^2 + (y_i - y_0)^2))` | px |
 | Cumulative drift | `sqrt((x_50 - x_0)^2 + (y_50 - y_0)^2)` | px |
-| Failure count | Clicks where displacement > dead zone threshold | count out of 50 |
+| Failure count | Attempts exceeding the preregistered movement limit or lacking exactly one valid on-target press and release | count out of 50 |
 
 **Notes:**
-- The "dead zone threshold" is the firmware's configured dead zone radius. If
-  the firmware suppresses movement below N counts during click events, use that
-  value as the threshold. If no click dead zone is implemented, use 3px as the
-  threshold for this test and flag the firmware for dead zone implementation.
+- Report the firmware suppression setting in counts. Use its calibrated
+  screen equivalent only with a verified mapping, gain and acceleration.
+  If there is no configured suppression use the 3 screen-pixel fallback
+  and flag the missing suppression. Convert to CSS pixels before entry.
+  The default 3 CSS pixels is for practice. The 36 CSS pixel aiming radius
+  tests off-target events independently. Count each failed attempt once.
+  A changed viewport, missing calibration, incomplete block or absent event
+  evidence cannot establish a pass. Missing attempts never become zeros.
+  A missing final down leaves cumulative drift unavailable.
 - On soft surfaces (fabric, fleece, skin), the surface itself deforms under click
   force, which may cause sensor displacement. Record whether displacement
   correlates with surface deformation.

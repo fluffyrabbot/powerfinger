@@ -23,7 +23,7 @@ References:
   connector shell or a metal enclosure feature.
 - Keep the USB D+/D- path short, direct, and symmetric enough for a small full-
   speed device board.
-- Place `R1A` / `R1B` at the ESP32-S3 side of the pair, not at the connector;
+- Place `R4` / `R5` at the ESP32-S3 side of the pair, not at the connector;
   connector-side protection belongs at `J1` / `D1`.
 - Keep `VBUS_5V` entry, the LDO, and its output capacitor physically coherent so
   the board does not treat `VREG_3V3` like an abstract off-page supply.

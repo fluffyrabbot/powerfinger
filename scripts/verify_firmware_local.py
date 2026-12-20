@@ -22,6 +22,9 @@ TEST_TIMEOUT = 60
 PROBE_TIMEOUT = 30
 PROBE_OUTPUT_LIMIT = 65536
 PACKETS = {
+    **{f"P1-{board}": tuple(f"hardware/shared/P1/{board}/{board}.kicad_{kind}"
+                             for kind in ("sch", "pcb"))
+       for board in ("core", "light", "axis", "contact")},
     "R30-OLED-NONE-NONE": (
         "hardware/ring/R30-OLED-NONE-NONE/kicad/r30_oled_none_none.kicad_sch",
         "hardware/ring/R30-OLED-NONE-NONE/kicad/r30_oled_none_none.kicad_pcb",
@@ -33,11 +36,16 @@ PACKETS = {
 }
 CONFIGURATIONS = {
     "ring": ("ring", "r30-oled-none-none", "esp32c3"),
+    "ring-p1": ("ring", "ring-p1", "esp32c3"),
     "ring-generic": ("ring", "ring-generic", "esp32c3"),
+    "light-bench": ("ring", "light-bench", "esp32c3"),
+    "pen-bench": ("pen", "pen-bench", "esp32c3"),
+    "pen-axis": ("pen", "pen-axis", "esp32c3"),
     "pen": ("pen", "pen", "esp32c3"),
     "puck": ("puck", "puck", "esp32c3"),
     "hub": ("hub", "hub", "esp32s3"),
 }
+CAPTURE = ("light-bench", "pen-bench", "pen-axis")
 R30_EXPECTED = {
     "CONFIG_SENSOR_PAW3204": "y",
     "CONFIG_CLICK_SNAP_DOME": "y",
@@ -52,7 +60,7 @@ R30_EXPECTED = {
     "CONFIG_POWERFINGER_NTC_ADC_CHANNEL": "1",
     "CONFIG_POWERFINGER_VBUS_DETECT_PIN": "3",
     "CONFIG_POWERFINGER_CHARGE_ENABLE_PIN": "-1",
-    "CONFIG_POWERFINGER_HALL_POWER_PIN": "-1",
+    "CONFIG_POWERFINGER_SENSOR_POWER_PIN": "-1",
 }
 
 
@@ -74,13 +82,13 @@ def execute(command, output, timeout, cwd=None, env=None):
         raise
 
 
-def probe(command, cwd=None, env=None):
+def probe(command, cwd=None, env=None, *, limit=PROBE_OUTPUT_LIMIT):
     """Bound metadata in memory even if a malfunctioning tool prints a lot."""
     with tempfile.TemporaryFile() as output:
         code = execute(command, output, PROBE_TIMEOUT, cwd=cwd, env=env)
         output.seek(0)
-        raw = output.read(PROBE_OUTPUT_LIMIT + 1)
-    if len(raw) > PROBE_OUTPUT_LIMIT:
+        raw = output.read(limit + 1)
+    if len(raw) > limit:
         raise ValueError(f"metadata output exceeds limit: {command[0]}")
     value = raw.decode("utf-8", errors="replace").strip()
     if code:
@@ -132,7 +140,7 @@ class Runner:
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("projects", nargs="*", metavar="CONFIGURATION")
-    parser.add_argument("--all", action="store_true", help="all five firmware configurations and default checks")
+    parser.add_argument("--all", action="store_true", help="all firmware configurations and default checks")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--fast", "--host-tests-only", action="store_true", help="verifier, host, contracts, operator and companion tests")
     modes.add_argument("--firmware-only", action="store_true", help="selected firmware builds only")
@@ -162,7 +170,7 @@ def plan(selected):
     firmware_enabled = not (selected.fast or hardware_only or selected.doctor)
     configurations = []
     if firmware_enabled:
-        configurations = list(CONFIGURATIONS) if selected.all else list(dict.fromkeys(selected.projects or ["ring", "hub"]))
+        configurations = list(CONFIGURATIONS) if selected.all else list(dict.fromkeys(selected.projects or ["ring", "ring-p1", "hub"]))
     return {
         "configurations": configurations,
         "host": not (selected.firmware_only or hardware_only or selected.doctor),
@@ -268,13 +276,82 @@ def run_host(runner, repo, sanitizer=False):
     runner.stage(f"{label}/tests", ["ctest", "--test-dir", build, "--output-on-failure", "--timeout", str(TEST_TIMEOUT)])
 
 
-def check_r30(config):
+def p1_expected(name):
+    project = CONFIGURATIONS[name][0]
+    pen = project == "pen"
+    capture = name in CAPTURE
+    expected = {
+        "CONFIG_FREERTOS_HZ": "1000",
+        "CONFIG_POWERFINGER_P1": "y",
+        "CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS": None,
+        "CONFIG_POWERFINGER_CAPTURE": "y" if capture else None,
+        f"CONFIG_POWERFINGER_FORM_FACTOR_{project.upper()}": "y",
+        "CONFIG_SENSOR_BALL_HALL" if pen else "CONFIG_SENSOR_PAW3204": "y",
+        "CONFIG_CLICK_SNAP_DOME": "y",
+        "CONFIG_POWERFINGER_SENSOR_SCLK_PIN": "4",
+        "CONFIG_POWERFINGER_SENSOR_SDIO_PIN": "7",
+        "CONFIG_POWERFINGER_DOME_PIN": "5",
+        "CONFIG_POWERFINGER_WAKE_GPIO_MASK": "34" if pen else "32",
+        "CONFIG_POWERFINGER_VBAT_DIVIDER_EQUAL": "y",
+        "CONFIG_POWERFINGER_VBAT_ADC_CHANNEL": "0",
+        "CONFIG_POWERFINGER_VBAT_SETTLE_MS": "90",
+        "CONFIG_POWERFINGER_NTC_ADC_CHANNEL": "-1",
+        "CONFIG_POWERFINGER_VBUS_DETECT_PIN": "-1",
+        "CONFIG_POWERFINGER_CHARGE_ENABLE_PIN": "-1",
+        "CONFIG_POWERFINGER_SENSOR_POWER_PIN": "10",
+        "CONFIG_POWERFINGER_SENSOR_NCS_PIN": None,
+    }
+    if capture:
+        expected.update({
+            "CONFIG_ESP_CONSOLE_UART_CUSTOM": "y",
+            "CONFIG_ESP_CONSOLE_UART_TX_GPIO": "21",
+            "CONFIG_ESP_CONSOLE_UART_RX_GPIO": "20",
+            "CONFIG_ESP_CONSOLE_UART_NUM": "0",
+            "CONFIG_ESP_CONSOLE_UART_BAUDRATE": "460800",
+            "CONFIG_LOG_DEFAULT_LEVEL": "3",
+        })
+    if pen:
+        expected.update({
+            "CONFIG_POWERFINGER_BARREL_PIN": "5",
+            "CONFIG_POWERFINGER_TIP_DOME_PIN": "1",
+            "CONFIG_POWERFINGER_WAKE_SENSOR_PIN": "-1",
+            "CONFIG_POWERFINGER_HALL_AXES": "1" if name == "pen-axis" else "2",
+        })
+    else:
+        expected.update({
+            "CONFIG_POWERFINGER_OPTICAL_SWAP_XY": "y",
+            "CONFIG_POWERFINGER_OPTICAL_INVERT_Y": "y",
+            "CONFIG_POWERFINGER_OPTICAL_INVERT_X": "y",
+        })
+    return expected
+
+
+def check_p1_linkage(name, listing):
+    """Catch an accidental HID build in place of a quiet UART bench image."""
+    symbols = {line.partition(".")[0] for line in listing.splitlines()}
+    required = {"app_main", "power_manager_init", "p1_sensor_probe", "sensor_init", "sensor_read", "click_init"}
+    hid = {"ble_hid_mouse_init", "esp_bt_controller_init", "nimble_port_init", "ble_gap_adv_start", "nvs_flash_init"}
+    forbidden = set()
+    if name in CAPTURE:
+        forbidden.update(hid)
+    else:
+        required.update(hid)
+    if CONFIGURATIONS[name][0] == "pen":
+        required.add("hal_i2c_open")
+    else:
+        forbidden.add("hal_i2c_open")
+    missing, extra = required - symbols, forbidden & symbols
+    if missing or extra:
+        raise ValueError(f"{name} ELF missing {sorted(missing)}, unexpected {sorted(extra)}")
+
+
+def check_profile(config, expected):
     values = {}
     for line in config.read_text().splitlines():
         if "=" in line and not line.startswith("#"):
             key, value = line.split("=", 1)
             values[key] = value
-    wrong = [f"{key}: expected {value}, got {values.get(key)}" for key, value in R30_EXPECTED.items() if values.get(key) != value]
+    wrong = [f"{key}: expected {value}, got {values.get(key)}" for key, value in expected.items() if values.get(key) != value]
     if wrong:
         raise ValueError("; ".join(wrong))
 
@@ -319,6 +396,12 @@ def run_firmware(runner, repo, data, sdk_tools, configurations):
             defaults = [repo / "firmware" / project / "sdkconfig.defaults"]
             if name == "ring":
                 defaults.append(repo / "firmware/ring/sdkconfig.defaults.r30_oled_none_none")
+            elif name in ("ring-p1", "light-bench"):
+                defaults.append(repo / "firmware/ring/sdkconfig.defaults.p1")
+            elif name == "pen-axis":
+                defaults.append(repo / "firmware/pen/sdkconfig.defaults.axis")
+            if name in CAPTURE:
+                defaults.append(repo / "firmware/ring/sdkconfig.defaults.capture")
             for path in defaults:
                 if not path.is_file():
                     raise ValueError(f"missing defaults: {path}")
@@ -333,12 +416,20 @@ def run_firmware(runner, repo, data, sdk_tools, configurations):
                 runner.note(f"{label}/build", "skipped", "configure failed")
                 continue
             if name == "ring":
-                check_r30(config)
+                check_profile(config, R30_EXPECTED)
                 runner.note(f"{label}/profile", "passed", "resolved R30 sensor, click and pin contract matches")
+            elif name in ("ring-p1", "pen", "puck", *CAPTURE):
+                check_profile(config, p1_expected(name))
+                runner.note(f"{label}/profile", "passed", "resolved P1 supply, head and switch contract matches")
             built = runner.stage(f"{label}/build", idf_command(sdk, tools, [*options, "build"]), env=env)
             check_lock(repo, data)
             if built:
                 artifacts = [build / f"powerfinger_{project}.{suffix}" for suffix in ("bin", "elf")]
+                if name in ("ring-p1", "pen", "puck", *CAPTURE):
+                    listing = probe(idf_command(sdk, tools, ["riscv32-esp-elf-nm", "--defined-only",
+                                                             "-j", artifacts[1]]), limit=2**20)
+                    check_p1_linkage(name, listing)
+                    runner.note(f"{label}/linkage", "passed", "P1 head and runtime symbols checked")
                 hashes = {str(path): digest(path) for path in artifacts}
                 runner.note(f"{label}/artifacts", "passed", "firmware artifacts retained", artifacts=hashes, sdkconfig=str(config))
         except (OSError, ValueError, subprocess.SubprocessError) as error:
@@ -377,12 +468,16 @@ def run_hardware(runner, repo):
                 report.unlink(missing_ok=True)
                 command = ["kicad-cli", "sch" if kind == "erc" else "pcb", kind, "--severity-all", "--format", "json", "--exit-code-violations", "-o", report, repo / source]
                 if kind == "drc":
-                    command.append("--schematic-parity")
+                    command.extend(["--schematic-parity", "--refill-zones"])
                 command_ok = runner.stage(label, command)
                 count = finding_count(report, kind)
                 runner.note(f"{label}/report", "passed" if command_ok and count == 0 else "failed", f"{count} findings", artifact=str(report))
             except (OSError, ValueError) as error:
                 runner.note(f"{label}/report", "failed", str(error))
+
+    runner.stage("hardware/export-contracts", [
+        sys.executable, repo / "scripts/check_p1.py", "--output", runner.report_dir / "kicad/native",
+    ])
 
 
 def write_report(path, report):
@@ -435,13 +530,14 @@ def main(argv=None):
                     runner.note(f"doctor/{name}", "failed" if "error" in value else "passed", value.get("error", value.get("version", "available")))
             runner.stage("doctor/ruby-libraries", ["ruby", "-e", "require 'yaml'; require 'csv'"], timeout=PROBE_TIMEOUT)
         if selection["host"]:
-            runner.stage("verifier/regressions", [sys.executable, "-m", "unittest", "scripts.test_verify_firmware_local"], timeout=COMMAND_TIMEOUT)
+            runner.stage("verifier/regressions", [sys.executable, "-m", "unittest", "scripts.test_verify_firmware_local", "scripts.test_p1"], timeout=COMMAND_TIMEOUT)
             run_host(runner, repo)
             for name, command in (
                 ("contracts", [repo / "scripts/check-contracts-local.sh"]),
                 ("operator/factory", [repo / "scripts/scaffold-shenzhen-seeed-factory-reply.py", "--self-test"]),
                 ("operator/coupon", [repo / "scripts/ingest-usb-hub-coupon-results.py", "--self-test"]),
                 ("companion/protocol", ["node", "--test", repo / "companion/test/protocol.test.mjs"]),
+                ("companion/comparison", ["node", "--test", repo / "companion/test/comparison.test.mjs"]),
             ):
                 runner.stage(name, command)
         if selection["sanitizers"]:

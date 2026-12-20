@@ -30,7 +30,7 @@ if "-o" not in sys.argv:
     raise SystemExit(0)
 source = next(arg for arg in sys.argv if arg.endswith((".kicad_sch", ".kicad_pcb")))
 kind = "erc" if "sch" in sys.argv else "drc"
-packet = "hub" if "usb_hub" in source else "ring"
+packet = os.path.basename(source).split(".")[0] if "/P1/" in source else ("hub" if "usb_hub" in source else "ring")
 with open(os.environ["PF_KICAD_LOG"], "a") as log:
     log.write(packet + ":" + kind + "\n")
 scenario = os.environ.get("PF_KICAD_SCENARIO", "clean")
@@ -65,6 +65,8 @@ class FixtureTests(unittest.TestCase):
         (self.repo / "scripts").mkdir()
         for name in ("verify_firmware_local.py", "verify-firmware-local.sh"):
             shutil.copy2(REPO / "scripts" / name, self.repo / "scripts" / name)
+        # Export parsing has independent negative tests in test_p1.
+        (self.repo / "scripts/check_p1.py").write_text("import sys\nassert '--output' in sys.argv\n")
         (self.repo / "toolchains").mkdir()
         (self.repo / "toolchains/esp-idf-local.json").write_text(json.dumps(MANIFEST))
         (self.repo / "firmware/hub").mkdir(parents=True)
@@ -112,12 +114,21 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(report["result"], "fail")
         self.assertTrue(any(stage["status"] == "failed" for stage in report["stages"]))
 
-    def test_clean_hardware_runs_both_packets(self):
+    def test_clean_hardware_runs_all_packets(self):
         result, report = self.run_verifier("--hardware-only")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(report["result"], "pass")
-        self.assertEqual(set((self.repo / "kicad.log").read_text().splitlines()), {"ring:erc", "ring:drc", "hub:erc", "hub:drc"})
+        self.assertEqual(set((self.repo / "kicad.log").read_text().splitlines()), {
+            f"{packet}:{kind}" for packet in ("ring", "hub", "core", "light", "axis", "contact")
+            for kind in ("erc", "drc")
+        })
         self.assertFalse(any(stage["name"].startswith("sdk/") for stage in report["stages"]))
+
+    def test_export_mismatch_fails(self):
+        (self.repo / "scripts/check_p1.py").write_text("raise SystemExit(1)")
+        result, report = self.run_verifier("--hardware-only")
+        self.assert_failed(result, report)
+        self.assertIn("hardware/export-contracts", [s["name"] for s in report["stages"] if s["status"] == "failed"])
 
     def test_missing_kicad_fails(self):
         (self.bin / "kicad-cli").unlink()
@@ -161,8 +172,8 @@ class FixtureTests(unittest.TestCase):
 
     def test_default_all_and_generic_plans(self):
         for arguments, expected in (
-            (("--firmware-only",), ["ring", "hub"]),
-            (("--firmware-only", "--all"), ["ring", "ring-generic", "pen", "puck", "hub"]),
+            (("--firmware-only",), ["ring", "ring-p1", "hub"]),
+            (("--firmware-only", "--all"), ["ring", "ring-p1", "ring-generic", "light-bench", "pen-bench", "pen-axis", "pen", "puck", "hub"]),
             (("--firmware-only", "ring-generic"), ["ring-generic"]),
         ):
             with self.subTest(arguments=arguments):
@@ -237,6 +248,34 @@ class ExecutionTests(unittest.TestCase):
             (sdk / "export.sh").write_text('echo activation-failed >&2\nreturn 1\n')
             with self.assertRaisesRegex(ValueError, "activation-failed"):
                 VERIFIER.probe(command)
+
+    def test_p1_rejects_wrong_board_pin_charge_and_axis_count(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sdkconfig"
+            for profile in ("ring-p1", "puck", "pen-axis", "pen", "light-bench", "pen-bench"):
+                expected = VERIFIER.p1_expected(profile)
+                for key in expected:
+                    actual = {**expected, key: "99"}
+                    path.write_text("".join(f"{k}={v}\n" for k, v in actual.items() if v is not None))
+                    with self.subTest(profile=profile, key=key), self.assertRaisesRegex(ValueError, key):
+                        VERIFIER.check_profile(path, expected)
+
+    def test_p1_image_requires_the_right_runtime_and_bus(self):
+        common = "app_main power_manager_init p1_sensor_probe sensor_init sensor_read click_init".split()
+        hid = "ble_hid_mouse_init esp_bt_controller_init nimble_port_init ble_gap_adv_start nvs_flash_init".split()
+        for name in ("ring-p1", "puck", "pen", *VERIFIER.CAPTURE):
+            pen = name.startswith("pen")
+            app = common + (["hal_i2c_open"] if pen else [])
+            expected = app if name in VERIFIER.CAPTURE else app + hid
+            VERIFIER.check_p1_linkage(name, "\n".join(expected))
+            for wrong in [expected[1:], app + hid if name in VERIFIER.CAPTURE else app,
+                          expected + ["hal_i2c_open"] if not pen else [s for s in expected if s != "hal_i2c_open"]]:
+                with self.subTest(name=name, wrong=wrong), self.assertRaisesRegex(ValueError, "ELF"):
+                    VERIFIER.check_p1_linkage(name, "\n".join(wrong))
+            if name in VERIFIER.CAPTURE:
+                for symbol in hid:
+                    with self.assertRaisesRegex(ValueError, symbol):
+                        VERIFIER.check_p1_linkage(name, "\n".join(app+[symbol+".isra.0"]))
 
     def test_configuration_failure_skips_build_and_aggregates(self):
         class FakeRunner(VERIFIER.Runner):

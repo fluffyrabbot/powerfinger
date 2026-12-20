@@ -41,7 +41,7 @@ active_component_anchors:
       - integrated PCM
       - UN 38.3
       - No harvested cells
-  J_BAT:
+  J2:
     function: off_board_battery_service_interface
     value: VBAT+/VBAT-/MP shield pads
     package: PCB pads

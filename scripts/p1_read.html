@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>$label$ · PowerFinger P1</title>
+<style>
+*{box-sizing:border-box}
+:root{background:#faf9f5;color:#152e36;font:1.04rem/1.6 system-ui,sans-serif}
+body{max-width:76rem;margin:auto;padding:1rem clamp(1rem,4vw,2.6rem) 3rem}
+header,footer{display:flex;gap:.7rem 1.5rem;flex-wrap:wrap;align-items:center;
+  justify-content:space-between;padding:.8rem 0;font-weight:660}
+header{border-bottom:2px solid;margin-bottom:1.5rem}
+header b{padding:.3rem .65rem;border-radius:.35rem;color:#802f0a;background:#ffe4c9}
+main{display:grid;grid-template-columns:minmax(13rem,21%) minmax(0,1fr);gap:3rem;align-items:start}
+article{min-width:0;overflow-wrap:anywhere}
+h1,h2,h3,h4{letter-spacing:-.025em;line-height:1.2;text-wrap:balance;break-after:avoid}
+h1{font-size:clamp(2rem,4.2vw,3.1rem);margin:.15em 0 .6em}
+h2{margin:1.6em 0 .55em;padding-top:.8rem;border-top:1px solid #a4b1af}
+nav{font-size:.94rem;position:sticky;top:1rem;max-height:95vh;overflow:auto;overflow-wrap:anywhere;padding:.6rem}
+nav ul{list-style:none;margin:0;padding:0}
+nav ul ul{padding-left:.9rem}
+nav li{margin:.7rem 0}
+a{color:#005e57;font-weight:600;text-underline-offset:.18em}
+:focus-visible{outline:3px solid #a14000;outline-offset:3px}
+a[href^="http"]::after{content:" ↗";font-size:.8em}
+article :is(ul,ol){padding-left:1.5rem}
+article li{margin:.65rem 0}
+pre,code{font:.9em/1.55 ui-monospace,monospace}
+pre{background:#e9f1ef;padding:1rem;border-radius:.48rem;white-space:pre-wrap;overflow-wrap:anywhere}
+:not(pre)>code{background:#e3eeeb;padding:.12em .2em}
+blockquote{border-left:.25rem solid #ae541c;padding-left:1rem;margin:1rem 0}
+.table-scroll{max-width:100%;overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;background:white;font-size:.92rem;line-height:1.45;width:100%}
+td,th{text-align:left;vertical-align:top;padding:.68rem;border-bottom:1px solid #c7d4d2;overflow-wrap:anywhere}
+th{background:#e5efec;overflow-wrap:break-word}tr{break-inside:avoid}
+input[type=checkbox]{width:1rem;height:1rem;vertical-align:middle}
+footer{font-size:.93rem;border-top:1px solid #a4b1af;margin-top:2rem}
+@media(max-width:56rem){main{display:block}nav{position:static;max-height:none;margin-bottom:1.5rem}
+nav ul ul{display:flex;flex-wrap:wrap;gap:.25rem 1.2rem}nav ul ul li{margin:.35rem 0}
+td,th{min-width:7rem}}
+@page{size:A4;margin:16mm}
+@media print{body{padding:0;font-size:10pt}nav,footer{display:none}main{display:block}.table-scroll{overflow:visible}
+table{table-layout:fixed;font-size:8.5pt}
+tr{break-inside:avoid}td,th{min-width:0;padding:.32rem;overflow-wrap:anywhere}h1{font-size:23pt}a{color:inherit}pre{font-size:8.5pt}}
+</style>
+<header id="start"><a href="$home$index.html">← PowerFinger / P1</a>
+<b>Review only · No fabrication release</b><a href="$original$">Markdown source</a></header>
+<main>
+<nav aria-label="On this page">
+$table-of-contents$
+</nav>
+<article>
+$body$
+</article>
+</main>
+<footer><a href="#start">Back to top</a>
+<span>External references open online. Hardware CERN-OHL-S-2.0 · Software MIT</span>
+<a href="$home$index.html">Engineering review</a></footer>
+</html>

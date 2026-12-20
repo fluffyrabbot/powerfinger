@@ -59,7 +59,7 @@ References:
   not treat `VREG_3V3` as a dev-board inheritance or an off-page assumption.
 - `GPIO19` and `GPIO20` are used by the S3 USB block by default. Do not hang
   LEDs, strap resistors, or unrelated debug logic on them.
-- `R1A` and `R1B` implement the first-board 22R series damping decision for
+- `R4` and `R5` implement the first-board 22R series damping decision for
   `GPIO19` / `GPIO20`; keep those parts close to the module side of the pair.
 - `GPIO43` and `GPIO44` are the default UART0 pins. Even if the first board
   does not stuff a connector for them, provide probeable service pads.

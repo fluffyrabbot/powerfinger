@@ -268,7 +268,7 @@
   (symbol (lib_id "PowerFinger:C_0402_SUPPORT") (at 71.12 93.98 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "3d19d010-0c01-4f01-8001-000000000401")
-    (property "Reference" "C1B" (at 71.12 91.44 0)
+    (property "Reference" "C9" (at 71.12 91.44 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "100nF sensor" (at 71.12 96.52 0)
@@ -284,7 +284,7 @@
     (pin "2" (uuid "3d19d010-0c01-4f01-8001-000000000403"))
     (instances
       (project "r30_oled_none_none"
-        (path "/" (reference "C1B") (unit 1))
+        (path "/" (reference "C9") (unit 1))
       )
     )
   )
@@ -343,7 +343,7 @@
   (symbol (lib_id "PowerFinger:TESTPAD_1MM") (at 142.24 63.5 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "3d19d010-0c01-4f01-8001-000000000601")
-    (property "Reference" "TP_RST" (at 142.24 60.96 0)
+    (property "Reference" "TP3" (at 142.24 60.96 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "SENSOR_NRESET local bring-up pad only" (at 142.24 66.04 0)
@@ -355,14 +355,14 @@
     (pin "1" (uuid "3d19d010-0c01-4f01-8001-000000000602"))
     (instances
       (project "r30_oled_none_none"
-        (path "/" (reference "TP_RST") (unit 1))
+        (path "/" (reference "TP3") (unit 1))
       )
     )
   )
   (symbol (lib_id "PowerFinger:TESTPAD_1MM") (at 142.24 73.66 0) (unit 1)
     (in_bom yes) (on_board yes) (dnp no)
     (uuid "3d19d010-0c01-4f01-8001-000000000603")
-    (property "Reference" "TP_MOT" (at 142.24 71.12 0)
+    (property "Reference" "TP2" (at 142.24 71.12 0)
       (effects (font (size 1.27 1.27)))
     )
     (property "Value" "SENSOR_MOTION_N local bring-up pad only" (at 142.24 76.2 0)
@@ -374,7 +374,7 @@
     (pin "1" (uuid "3d19d010-0c01-4f01-8001-000000000604"))
     (instances
       (project "r30_oled_none_none"
-        (path "/" (reference "TP_MOT") (unit 1))
+        (path "/" (reference "TP2") (unit 1))
       )
     )
   )

@@ -1,0 +1,13 @@
+(footprint "Tail_3"
+  (version 20241229)
+  (generator "powerfinger")
+  (layer "F.Cu")
+  (descr "3-way solder tail, 2 mm pitch. No paste. Pin one square. | SPDX-License-Identifier: CERN-OHL-S-2.0")
+  (property "Reference" "REF**" (at 0 -2.5) (layer "F.Fab") (effects (font (size 0.7 0.7) (thickness 0.1))))
+  (property "Value" "Tail_3" (at 0 2.5) (layer "F.Fab") hide (effects (font (size 0.7 0.7) (thickness 0.1))))
+  (attr smd)
+  (fp_rect (start -2.85 -1.15) (end 2.85 1.15) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+  (pad "1" smd rect (at -2.0 0) (size 1.2 1.8) (layers "F.Cu" "F.Mask"))
+  (pad "2" smd roundrect (at 0.0 0) (size 1.2 1.8) (layers "F.Cu" "F.Mask") (roundrect_rratio 0.1))
+  (pad "3" smd roundrect (at 2.0 0) (size 1.2 1.8) (layers "F.Cu" "F.Mask") (roundrect_rratio 0.1))
+)

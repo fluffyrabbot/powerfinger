@@ -1,6 +1,11 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE KiCad Skeleton
 
+**Earlier off-body packet.** Keep cells and charging disconnected.
+The regulator land pattern lives in [the shared library](../../../shared/P1/PowerFinger.pretty).
+Open the complete repository to retain relative library references. Use
+[P1](../../../shared/P1/README.md) for new input boards.
+
 This directory is the PCB/schematic starting point for the active optical ring
 lane. It is intentionally honest about its state: the first routed PCB pass now
 exists, and the power/USB plus MCU/radio plus sensor/click sheets now include
@@ -72,7 +77,7 @@ packet gates.
 - routed sheet nets promoted to passive global labels where they intentionally
   match flat PCB net names, with the project-local `Q1` VBUS service jumper,
   aligned USB ESD D+/D- labels, and service shield pads mapped to `SH`
-- `J_BAT` backed by a project-local first-board symbol that models `MP1`/`MP2`
+- `J2` backed by a project-local first-board symbol that models `MP1`/`MP2`
   as GND-tied shield/service pads, so schematic/PCB parity is clean
 - first routing cleanup of USB-C SMT contact pad length, snap-dome contact
   geometry, and wrong first-pass power/USB endpoint coordinates
@@ -84,7 +89,7 @@ packet gates.
   the drop, and separates the long `USB_D+`/`USB_D-` lanes into U1
 - connector-edge cleanup that extends the fixed J1 service lip leftward and
   ties J1 `A4`/`A9`/`B4`/`B9` as one VBUS contact group
-- connector-cluster cleanup that moves `R2B` beside J1 `B5`, shifts the local
+- connector-cluster cleanup that moves `R14` beside J1 `B5`, shifts the local
   VBUS trunk inward, and moves `NTC1`/`R3` out of D1's immediate `USB_D+`
   corridor
 - A-side USB data cleanup that moves the J1 `A6`/`A7` to D1 escape onto `B.Cu`
@@ -100,19 +105,19 @@ packet gates.
   with a rail-less TPD2E2U06DCK-class SC-70/SOT-323 data-line shunt, removing
   the D1 VBUS branch from the constrained service-edge pocket
 - service-edge GND/shield spine that ties the J1 ground contacts and shell
-  stakes, pulls `R2B` and `R1` into the lower return, reaches `J_BAT` `MP1`
+  stakes, pulls `R14` and `R1` into the lower return, reaches `J2` `MP1`
   from the upper return, and drops D1/NTC ground through a local B-side via
   without reintroducing VBUS-clamped ESD protection
-- battery-side GND fanout cleanup that doglegs `R8`/`J_BAT` `MP2` away from
-  the `VBAT_SENSE` trace, ties `J_BAT` pad 2 into that local return, moves
-  `J_BAT` `MP1` onto a B-side return via, and joins `R2A`/left `SW1`/`Q2`
+- battery-side GND fanout cleanup that doglegs `R8`/`J2` `MP2` away from
+  the `VBAT_SENSE` trace, ties `J2` pad 2 into that local return, moves
+  `J2` `MP1` onto a B-side return via, and joins `R13`/left `SW1`/`Q2`
   source into one local ground chain
 - via-rule cleanup that brings the six remaining sub-minimum first-board vias
   from `0.46` mm diameter / `0.20` mm drill to the board-rule minimum
   `0.50` mm diameter / `0.30` mm drill
 - sensor-rail cleanup that moves the `VREG_3V3` via off the PAW3204
   `SENSOR_LED_KIT`/GND pad column, routes the sensor `VDD`/`VDDA` feed down a
-  right-side `B.Cu` trunk, and keeps `C1B` tied in with a short local branch
+  right-side `B.Cu` trunk, and keeps `C9` tied in with a short local branch
 - `TP_LEDKIT` contract cleanup that supersedes the earlier PAW3204 LED test-pad
   move by deleting the non-BOM pad/stub and leaving the PAW3204 LED-kit pin as
   an explicit local no-connect
@@ -121,16 +126,16 @@ packet gates.
 - C2 input-cap placement cleanup that moves and micro-retargets the 10uF
   capacitor closer to U4 VIN while leaving its GND pad as an honest unconnected
   blocker
-- B-side sensor-pocket cleanup that reroutes the `C1B` ground return around the
+- B-side sensor-pocket cleanup that reroutes the `C9` ground return around the
   PAW3204 LED pad column without moving the shell-bound PAW3204 aperture
-- C1A MCU-side decoupler cleanup that moves the non-shell-bound capacitor into
+- C8 MCU-side decoupler cleanup that moves the non-shell-bound capacitor into
   the U1 `3V3` / `GND1` pocket while leaving the shell-bound `SW1` and U1
   placements fixed
-- `TP_VBAT` / right-SW1 cleanup that reroutes `VBAT_SENSE` below the top dome
-  ground pad and ties the right `SW1` ring pad into the local U1/C1A ground leg
+- `TP4` / right-SW1 cleanup that reroutes `VBAT_SENSE` below the top dome
+  ground pad and ties the right `SW1` ring pad into the local U1/C8 ground leg
 - SW1 click cleanup that reroutes `CLICK_PRIMARY_N` through a B-side via pair
   instead of through the lower dome ground pad
-- C1B/U2 B-side GND cleanup that doglegs around the PAW3204 LED pad column
+- C9/U2 B-side GND cleanup that doglegs around the PAW3204 LED pad column
   without moving the shell-bound sensor aperture
 - R1 charger-programming cleanup that moves non-shell-bound `R1` into a
   horizontal pocket and returns its GND pad through the accepted B-side trunk
@@ -138,23 +143,23 @@ packet gates.
   the accepted C2 placement and U3 `VBAT_PROTECTED` dogleg
 - D1/NTC ground-return cleanup that moves the local GND leg through a B-side
   dogleg so it no longer shorts the `NTC_SENSE` divider trace
-- `TP_VBAT` micro-retarget that moves the sense test pad upward and removes the
+- `TP4` micro-retarget that moves the sense test pad upward and removes the
   upper `SW1`/`VBAT_SENSE` short
-- left-service silkscreen cleanup that moves the dense `J_BAT`, `Q1`, `R8`,
-  and `R2A` reference fields to `F.Fab` instead of printing clipped labels over
+- left-service silkscreen cleanup that moves the dense `J2`, `Q1`, `R8`,
+  and `R13` reference fields to `F.Fab` instead of printing clipped labels over
   the bring-up pads/copper
-- `R2A` placement cleanup that moves the CC1 pull-down to `(111.650, 95.000)`
+- `R13` placement cleanup that moves the CC1 pull-down to `(111.650, 95.000)`
   and retargets its `USB_CC1_RD` plus GND endpoints, clearing the
   `USB_CC1_RD` / `CHARGE_GATE` short without changing ERC, unconnected count,
   or schematic/PCB parity
-- `VBAT_SENSE` divider-junction cleanup that retargets the `R7`/`R8`/`TP_VBAT`
+- `VBAT_SENSE` divider-junction cleanup that retargets the `R7`/`R8`/`TP4`
   sense trunk through `(113.000, 91.900)`, clearing the upper `SW1` dome-ring
   short without moving shell-bound `SW1` or the CAD dome pocket
 - `SW1` / `VBAT_SENSE` topology cleanup that lowers the divider junction to
   `(113.000, 92.100)` and moves the serviceable dome plus shell pocket to
   `(114.200, 95.300)`, reducing total DRC while keeping shorts closed
 - top-edge `VBUS_5V` trunk cleanup that retargets the VBUS feed from
-  `(105.820, 91.600)` to `(105.600, 91.600)`, clearing the `J_BAT` `MP1`
+  `(105.820, 91.600)` to `(105.600, 91.600)`, clearing the `J2` `MP1`
   short without moving the then-shell-bound battery connector
 - in-place `R9` divider flip so the right-side `VBUS_5V` trunk lands on the
   VBUS pad and `VBUS_DETECT` exits the opposite pad into the existing top node,
@@ -165,12 +170,12 @@ packet gates.
   the earlier short-free topology that later ground-continuity and
   three-contact dome-ring closures brought to the current verified
   `DRC=40`, `unconnected=0`, parity `0` snapshot
-- non-shell-bound `R11` / `TP_CHRG` relocation down into the charger-status
+- non-shell-bound `R11` / `TP1` relocation down into the charger-status
   pocket at `y=105.000`, shortening the `CHRG_STAT` run and moving their source
   reference fields to `F.Fab` in the dense regulator pocket
 - top-edge source-label cleanup that keeps the accepted `VBUS_5V` /
   `VBAT_SENSE` copper after scratch retargets introduced shorting or edge debt,
-  and moves the `R7`, `TP_VBAT`, and `SW1` reference fields to `F.Fab`
+  and moves the `R7`, `TP4`, and `SW1` reference fields to `F.Fab`
 - charge/regulator-pocket source-label cleanup that keeps the accepted
   `CHARGE_EN`, `VREG_3V3`, and `VBAT_PROTECTED` copper after scratch retargets
   reintroduced shorting or unconnected debt, and moves the `Q2`, `U4`, and `R6`
@@ -193,28 +198,28 @@ packet gates.
   top-edge `VBUS_5V`/`VBAT_SENSE` variants with unconnected, shorting, or
   copper-edge debt, then nudges Q1 upward by a retained total `0.30` mm and
   retargets its three local service endpoints
-- TP_VBAT top power-pocket cleanup that rejects regulator width, R11/TP_CHRG,
-  U4, R6, C2 GND, C1A, and layer-hop probes that held total DRC or added debt,
-  then nudges `TP_VBAT` right by `0.10` mm and retargets its two local
+- TP4 top power-pocket cleanup that rejects regulator width, R11/TP1,
+  U4, R6, C2 GND, C8, and layer-hop probes that held total DRC or added debt,
+  then nudges `TP4` right by `0.10` mm and retargets its two local
   `VBAT_SENSE` endpoints
 - SENSOR_SCLK MCU-column cleanup that rejects direct SCLK, top-dogleg SCLK,
   `VBUS_DETECT`, and `SENSOR_MOTION_N` route variants with shorts or clearance
   debt, then raises the local SCLK jog from `y=99.900` to `y=99.980`
-- TP_MOT MCU-column cleanup that rejects VBUS spine, VBUS dogleg, B-side
-  motion-hop, and right-of-VBUS `TP_MOT` variants with dangling vias, shorts,
-  mask, or clearance debt, then moves `TP_MOT` to `(121.250, 99.500)` and
+- TP2 MCU-column cleanup that rejects VBUS spine, VBUS dogleg, B-side
+  motion-hop, and right-of-VBUS `TP2` variants with dangling vias, shorts,
+  mask, or clearance debt, then moves `TP2` to `(121.250, 99.500)` and
   retargets its local `SENSOR_MOTION_N` endpoint
 - NTC sense-spine cleanup that rejects USB data-pair and broad `NTC_SENSE`
   trunk/layer-hop variants with shorts, clearance, mask, or track-width debt,
   then moves only the local `NTC_SENSE` junction from `(110.420, 106.700)` to
   `(109.900, 106.700)`
 - Left-service CC2 pulldown cleanup that rejects VBUS doglegs, VBUS junction
-  moves, and broad R2B shifts with shorts, copper-edge, hole-clearance, mask, or
-  extra clearance debt, then moves only `R2B` from `(100.500, 101.500)` to
+  moves, and broad R14 shifts with shorts, copper-edge, hole-clearance, mask, or
+  extra clearance debt, then moves only `R14` from `(100.500, 101.500)` to
   `(100.400, 101.500)` and retargets its local `USB_CC2_RD` and GND endpoints
 - GND-continuity cleanup that keeps the shell-bound placements and schematic
   contracts intact while closing six unconnected rows: a lower `SW1` local GND
-  stitch, via-assisted U3 and C2 returns, a via-assisted `J_BAT` pad-2 return,
+  stitch, via-assisted U3 and C2 returns, a via-assisted `J2` pad-2 return,
   a left-trunk B-side bridge, and a C2-to-U1-side GND return; direct `J1` A12
   and top-`SW1` closure variants were rejected because they reintroduced
   current shorting rows
@@ -248,9 +253,9 @@ packet gates.
   anchors remain fixed: support-part moves plus retained routes returned
   non-library `DRC=127`, targeted inner-power replacements returned
   non-library `DRC=137`, and full via-per-pad reroutes returned non-library
-  `DRC=549..573`; the next reducer must let the service edge, `J1`, `J_BAT`,
+  `DRC=549..573`; the next reducer must let the service edge, `J1`, `J2`,
   and `SW1` move with shell CAD, or change component classes
-- envelope scratches that moved the service edge, `J1`, `J_BAT`, `SW1`, and
+- envelope scratches that moved the service edge, `J1`, `J2`, `SW1`, and
   support parts together are also rejected with the current first-board
   BOM/netlist: retained-route variants returned non-library `DRC=149..157`, and
   generated bus reroutes returned non-library `DRC=307..317`; the next reducer
@@ -274,7 +279,7 @@ packet gates.
   shorting or courtyard bucket
 - U4 regulator land-pattern cut that keeps the RT9080 part and pinout, moves
   non-shell-bound `U4` by `(+0.05, -0.05) mm`, and switches only that footprint
-  to `PowerFinger_Ring:RT9080_33GJ5_SOT23_5_ServiceClearance`; KiCad CLI
+  to `PowerFinger_P1:RT9080_J5`; KiCad CLI
   `10.0.2` then reported ERC `0`, DRC `34`, unconnected `0`, and schematic parity
   `0` with no current shorting or courtyard bucket
 - `R8` divider clearance cleanup that moves only non-shell-bound `R8` to
@@ -287,7 +292,7 @@ packet gates.
   unconnected `0`, and schematic parity `0` with no current shorting or
   courtyard bucket
 - CHRG_STAT fixture-status cut that removes the onboard `R11` pull-up and its
-  local `VREG_3V3` spoke while keeping `TP_CHRG` as a fixture-observed
+  local `VREG_3V3` spoke while keeping `TP1` as a fixture-observed
   TP4054 status pad; KiCad CLI `10.0.2` now reports ERC `0`, DRC `31`,
   unconnected `0`, and schematic parity `0` with no current shorting or
   courtyard bucket
@@ -297,13 +302,13 @@ packet gates.
   `GPIO10` no-connect, and moves the local U4 GND via to `(112.000, 102.700)`;
   KiCad CLI `10.0.2` now reports ERC `0`, DRC `27`, unconnected `0`, and
   schematic parity `0` with no current shorting or courtyard bucket
-- left-service return-topology cleanup that moves the `R2B` / lower service
+- left-service return-topology cleanup that moves the `R14` / lower service
   shield GND leg onto B.Cu through a via pair from `(100.880, 101.500)` to
   `(100.650, 104.100)`, clearing the local `VBUS_5V` crossing without moving
-  `J1`, `R2A`, `R2B`, `SW1`, the service jumper, or shell CAD anchors; KiCad
+  `J1`, `R13`, `R14`, `SW1`, the service jumper, or shell CAD anchors; KiCad
   CLI `10.0.2` now reports ERC `0`, DRC `26`, unconnected `0`, and schematic
   parity `0` with no current shorting, dangling, or courtyard bucket
-- TP_CHRG endpoint cleanup that moves only the fixture-observed status pad and
+- TP1 endpoint cleanup that moves only the fixture-observed status pad and
   its local `CHRG_STAT` segment from `(116.000, 104.000)` to
   `(109.800, 101.600)`, shortening the charger-status spur beside `U3` without
   adding an onboard pull-up, firmware consumer, shell change, service-anchor
@@ -311,27 +316,27 @@ packet gates.
   unconnected `0`, and schematic parity `0` with no current shorting, dangling,
   or courtyard bucket
 - battery-service `VBAT_PROTECTED` endpoint cleanup that replaces the direct
-  `R7`-to-`J_BAT` diagonal with a front-layer dogleg through
-  `(107.500, 92.400)` and `(107.500, 95.300)`, keeping `J_BAT`, `R7`/`R8`,
+  `R7`-to-`J2` diagonal with a front-layer dogleg through
+  `(107.500, 92.400)` and `(107.500, 95.300)`, keeping `J2`, `R7`/`R8`,
   the service jumper, shell CAD anchors, BOM, and schematic netlist fixed while
   clearing two live crossing rows; KiCad CLI `10.0.2` now reports ERC `0`,
   DRC `21`, unconnected `0`, and schematic parity `0` with no current shorting,
   dangling, hole-clearance, or courtyard bucket
-- C1A support-island cleanup that moves the MCU `VREG_3V3` decoupler from
+- C8 support-island cleanup that moves the MCU `VREG_3V3` decoupler from
   `(118.450, 94.950)` to `(118.450, 94.700)` and retargets only its local
-  `VREG_3V3` / GND endpoints, keeping U1, SW1, J_BAT, the battery-service
+  `VREG_3V3` / GND endpoints, keeping U1, SW1, J2, the battery-service
   dogleg, shell CAD anchors, BOM, and schematic netlist fixed while clearing
   one live clearance row; KiCad CLI `10.0.2` now reports ERC `0`, DRC `20`,
   unconnected `0`, and schematic parity `0` with no current shorting, dangling,
   hole-clearance, or courtyard bucket
 - `VBAT_SENSE` support-corridor cleanup that moves the long ADC leg onto a
   via-assisted B-side escape between `(116.600, 93.250)` and
-  `(118.550, 96.850)`, and bends only the local C1A GND return through
+  `(118.550, 96.850)`, and bends only the local C8 GND return through
   `(119.200, 95.300)` before U1 `GND1`; KiCad CLI `10.0.2` now reports ERC
   `0`, DRC `17`, unconnected `0`, and schematic parity `0` with no current
   shorting, dangling, hole-clearance, or courtyard bucket
 - `VREG_3V3` support-corridor cleanup that removes the long front-layer
-  U4-to-U1/C1A rail, reuses the existing sensor-rail via at
+  U4-to-U1/C8 rail, reuses the existing sensor-rail via at
   `(114.900, 102.900)`, adds one U1-side via at `(118.000, 94.550)`, and lands
   at U1 `3V3` with a short F.Cu hop; KiCad CLI `10.0.2` now reports ERC `0`,
   DRC `15`, unconnected `0`, and schematic parity `0` with no current shorting,
@@ -339,7 +344,7 @@ packet gates.
 - sensor-LED endpoint-column cleanup that moves only the B-side
   `SENSOR_LED_KIT` return column from `x=115.600` to `x=116.000`, clearing the
   local `VREG_3V3` clearance row while keeping U1, U2, SW1's shell-bound click
-  coordinate, C1A, J_BAT, the off-board service anchors, PAW3204 aperture,
+  coordinate, C8, J2, the off-board service anchors, PAW3204 aperture,
   antenna keep-out, active BOM, and schematic netlist fixed; KiCad CLI
   `10.0.2` now reports ERC `0`, DRC `14`, unconnected `0`, and schematic
   parity `0` with no current shorting, dangling, hole-clearance, or courtyard
@@ -434,7 +439,7 @@ packet gates.
   and retained service-feed endpoint; the final retained front bend through
   `(111.200, 103.050)` plus the `In1.Cu` dogleg through
   `(111.000, 105.000)` / `(109.800, 101.000)` clears the two remaining local
-  GND-via clearance rows without moving `J1`, `J_BAT`, `SW1`, `U2`, the antenna
+  GND-via clearance rows without moving `J1`, `J2`, `SW1`, `U2`, the antenna
   keep-out, or the shell-bound/service anchors; the straight inner span and
   front-layer C2-node diagonal were rejected with shorting, mask, or extra
   clearance debt, while the retained topology verifies at ERC `0`, DRC `0`,
@@ -449,7 +454,7 @@ recommended sense support parts: `R7`/`R8` = `100k`/`100k` for `VBAT_SENSE` and
 `R9`/`R10` = `10k`/`100k` for `VBUS_DETECT`. `VBAT_SENSE` and `VBUS_DETECT`
 are routed to the ESP32-C3 resources named in
 [INTERFACE-CONTRACT.md](INTERFACE-CONTRACT.md). `CHRG_STAT` remains locally
-testable at `TP_CHRG`, but it has no onboard pull-up and no MCU GPIO or
+testable at `TP1`, but it has no onboard pull-up and no MCU GPIO or
 firmware consumer is claimed yet. A fixture must provide a pull-up if charger
 status is measured. PAW3204 `SENSOR_NRESET` and `SENSOR_MOTION_N` are likewise
 local bring-up pads only for the first optical board, not firmware reset or wake
@@ -466,7 +471,7 @@ shell using these KiCad facts:
   center `(120.5, 100)`
 - off-board service-pad access: `J1` at `(102.650, 100.000)` on the left
   service edge
-- off-board battery service path: `J_BAT` at `(108.600, 94.250)`
+- off-board battery service path: `J2` at `(108.600, 94.250)`
 - dome pocket: `SW1` at `(122.000, 97.550)`
 - optical datum: `U2`/board aperture at `(116.500, 100.000)`
 - antenna copper void: `x=136.60..142.00` across the board width on all copper layers

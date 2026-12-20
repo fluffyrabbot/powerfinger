@@ -7,13 +7,19 @@ This is the canonical checklist for the current PowerFinger program.
 
 - **Primary claim:** a user with limited wrist mobility can browse, click,
   drag, and scroll on everyday surfaces without host-side remapping software
-- **Active validation lane:** `R30-OLED-NONE-NONE` ring pair plus `USB-HUB`
-- **Hedge lane:** `WSTD-BALL-NONE-NONE` wand
-- **Deferred until Gate 6:** ball+Hall ring, puck, Pro optical-on-ball ring,
+- **Active validation lane:** one optical ring, then a ring pair plus `USB-HUB`.
+  R30 is the earlier off-body reference. Use the shared P1 foundation for new input boards.
+- **Comparison work:** interchangeable finger, puck and pen tops with local or
+  separate click, plus a low support experiment. Keep user and hardware evidence distinct.
+- **Hedge lane:** adjustable pen and separate magnetic shaft measurements.
+- **Deferred until Gate 6:** ball+Hall ring, production puck, Pro optical-on-ball ring,
   OCR / camera work, IMU hybrids, direct BLE companion mode, OTA UX, packaged
   companion apps, and broader gesture expansion
 
 ## Source Of Truth
+
+- [P1 design and affordability](../hardware/shared/P1/README.md), [electrical contract](../hardware/shared/P1/ELECTRICAL.md) and [board release checks](../hardware/shared/P1/BRINGUP.md)
+- [Interchangeable comparison fixture](../hardware/shared/P1/fixture/README.md) and [operator protocol](BENCH-INPUT-COMPARISON.md)
 
 - First-test purchasing: [FIRST-TEST-SHOPPING-LIST.md](FIRST-TEST-SHOPPING-LIST.md)
 - Ring packet: [hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md](../hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md)
@@ -35,8 +41,11 @@ Run `scripts/verify-firmware-local.sh` for the active-lane verification contract
 1. Verifier regression tests, host unit tests, contract checks, operator
    self-tests, and companion protocol tests pass.
 2. Host tests also pass under AddressSanitizer and UndefinedBehaviorSanitizer.
-3. The active R30 optical profile and hub build from committed defaults.
-4. Both active hardware packets pass strict KiCad ERC/DRC and schematic parity.
+3. The R30 optical, P1 optical and hub profiles build from committed defaults.
+4. All six boards pass strict KiCad ERC/DRC, schematic parity and export checks.
+5. For P1 changes use `--all` to cover puck, pen, the three UART measurement
+   profiles and the generic development build. Regenerate the P1 review to
+   verify the mechanical fixtures, pin registration and placement variants.
 
 Inspect `build-verification/verification.json` for the selected checks and their
 results. A fast, firmware-only, hardware-only, or report-only run does not
@@ -48,8 +57,8 @@ and accessibility evidence required by the gates below. See
 
 ### Gate 0 — Claim Freeze
 
-- Keep README and top-level build docs focused on the optical ring pair + hub
-- Treat the wand as hedge-only, not as a parallel primary program
+- Prove the optical ring control loop before duplicating a controller or adding the hub
+- Use the puck and adjustable grip to compare access. Keep the roller test separate
 - Keep deferred features documented as backlog or defensive publication, not as
   active implementation promises
 
@@ -60,7 +69,7 @@ and accessibility evidence required by the gates below. See
   [DRIVER-HARDWARE-CONTRACT.md](DRIVER-HARDWARE-CONTRACT.md) before treating a
   tracking failure as firmware-only
 - Run the surfaces and metrics defined in [SURFACE-TEST-PROTOCOL.md](SURFACE-TEST-PROTOCOL.md)
-- Use the [ring, separate switch, and puck comparison](BENCH-INPUT-COMPARISON.md)
+- Use the [ring, remote, puck and pen comparison](BENCH-INPUT-COMPARISON.md)
   to distinguish click-placement effects from wearing the ring.
 - Publish measured outcomes back into the relevant test/rubric docs rather than
   separate ad hoc notes

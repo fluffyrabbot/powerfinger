@@ -83,7 +83,14 @@ If the programmed connection policy or measured power falls short, fix that
 behavior and repeat the affected tests before promoting the baseline. The
 existing power budgets remain estimates until measurements support them.
 
-## Local verification result
+## P1 scope
+
+Use the [P1 bring-up record](../hardware/shared/P1/BRINGUP.md) with the
+matching [local verifier](FIRMWARE-VERIFY-LOCAL.md). The three UART images
+measure sensor and switch behaviour without starting BLE. Only the separate
+HID builds can supply radio evidence. All physical results remain pending.
+
+## Earlier connection-policy verification result
 
 The connection-policy follow-up passed all 36 stages of `scripts/verify-firmware-local.sh --all`:
 14 verifier regressions, host CTest executables with and without ASan/UBSan

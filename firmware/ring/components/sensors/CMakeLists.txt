@@ -9,6 +9,9 @@ elseif(CONFIG_SENSOR_PMW3360)
 elseif(CONFIG_SENSOR_BALL_HALL)
     set(SENSOR_SRCS "ball_hall.c")
 endif()
+if(CONFIG_POWERFINGER_P1)
+    list(APPEND SENSOR_SRCS "p1_startup.c")
+endif()
 
 idf_component_register(
     SRCS ${SENSOR_SRCS}

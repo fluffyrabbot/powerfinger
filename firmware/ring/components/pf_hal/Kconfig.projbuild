@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: MIT
+# Shared ESP32-C3 controller and input profiles
+
+menu "PowerFinger Configuration"
+
+    config POWERFINGER_P1
+        bool "P1 controller with external charging" if !POWERFINGER_FORM_FACTOR_PEN && !POWERFINGER_FORM_FACTOR_PUCK
+        default y if POWERFINGER_FORM_FACTOR_PEN || POWERFINGER_FORM_FACTOR_PUCK
+        default n
+
+    config POWERFINGER_CAPTURE
+        bool "P1 off-body UART0 measurements only (no HID)"
+        depends on POWERFINGER_P1
+        default n
+        help
+            Use sdkconfig.defaults.capture with one head on the bench.
+            This runtime never initializes BLE and does not apply user gains.
+
+    choice POWERFINGER_SENSOR_DRIVER
+        prompt "Sensor driver"
+        default SENSOR_BALL_HALL if POWERFINGER_FORM_FACTOR_PEN
+        default SENSOR_PAW3204 if POWERFINGER_P1
+        default SENSOR_NONE
+        help
+            Select the motion sensor driver. Use NONE for Phase 0
+            (fake data, BLE HID validation only).
+
+        config SENSOR_NONE
+            bool "None (fake data for Phase 0)"
+            depends on !POWERFINGER_P1
+
+        config SENSOR_PAW3204
+            bool "PAW3204 optical (Standard tier)"
+            depends on !POWERFINGER_FORM_FACTOR_PEN
+
+        config SENSOR_PMW3360
+            bool "PMW3360 optical-on-ball (Pro tier)"
+            depends on !POWERFINGER_P1
+
+        config SENSOR_BALL_HALL
+            bool "Magnetic roller angles (TMAG5273)"
+            depends on POWERFINGER_P1 && POWERFINGER_FORM_FACTOR_PEN
+    endchoice
+
+    choice POWERFINGER_CLICK_INPUT
+        prompt "Click input"
+        default CLICK_SNAP_DOME if POWERFINGER_P1
+        default CLICK_NONE
+        help
+            Select the click input mechanism. Use NONE for Phase 0.
+
+        config CLICK_NONE
+            bool "None (no click for Phase 0)"
+            depends on !POWERFINGER_P1
+
+        config CLICK_SNAP_DOME
+            bool "Normally open contact (dome or remote switch)"
+
+        config CLICK_PIEZO_LRA
+            bool "Piezo + LRA haptic (ADC + PWM, Pro tier)"
+            depends on !POWERFINGER_P1
+    endchoice
+
+    config POWERFINGER_SENSOR_SCLK_PIN
+        int "Sensor serial clock GPIO pin"
+        default 4
+        depends on SENSOR_PAW3204 || SENSOR_PMW3360 || SENSOR_BALL_HALL
+
+    config POWERFINGER_SENSOR_SDIO_PIN
+        int "Sensor SDIO / SDA / MOSI GPIO pin"
+        default 7 if POWERFINGER_P1
+        default 6
+        depends on SENSOR_PAW3204 || SENSOR_PMW3360 || SENSOR_BALL_HALL
+
+    config POWERFINGER_SENSOR_NCS_PIN
+        int "Sensor chip select GPIO pin"
+        default 10
+        depends on SENSOR_PMW3360 || (SENSOR_PAW3204 && !POWERFINGER_P1)
+
+    config POWERFINGER_SENSOR_MISO_PIN
+        int "Sensor MISO GPIO pin (PMW3360 SPI only)"
+        default 7
+        depends on SENSOR_PMW3360
+
+    config POWERFINGER_PMW3360_CPI_DEFAULT
+        int "PMW3360 default CPI (100-12000, steps of 100)"
+        default 1600
+        depends on SENSOR_PMW3360
+        help
+            Default CPI for the PMW3360 sensor. 1600 is a good starting
+            point for Pro tier. Runtime-adjustable via BLE DPI multiplier.
+
+    config POWERFINGER_OPTICAL_SWAP_XY
+        bool "Exchange optical axes before applying signs"
+        depends on SENSOR_PAW3204
+        default y if POWERFINGER_P1
+        help
+            LIGHT places the kit on top with the emitter to the right.
+            The projected axes point up (raw X) and left (raw Y).
+            Verify four marked strokes on the actual assembly.
+
+    config POWERFINGER_OPTICAL_INVERT_X
+        bool "Reverse horizontal optical direction"
+        depends on SENSOR_PAW3204
+        default y if POWERFINGER_P1
+
+    config POWERFINGER_OPTICAL_INVERT_Y
+        bool "Reverse vertical optical direction"
+        depends on SENSOR_PAW3204
+        default y if POWERFINGER_P1
+
+    config POWERFINGER_HALL_AXES
+        int "Number of fitted TMAG5273 boards (1 for the X jig)"
+        range 1 2
+        default 2
+        depends on SENSOR_BALL_HALL
+
+    config POWERFINGER_HALL_COUNTS_PER_TURN
+        int "Roller counts per turn before user DPI scaling"
+        range 24 1440
+        default 240
+        depends on SENSOR_BALL_HALL
+
+    config POWERFINGER_HALL_INVERT_X
+        bool "Invert X roller sense"
+        default n
+        depends on SENSOR_BALL_HALL
+
+    config POWERFINGER_HALL_INVERT_Y
+        bool "Invert Y roller sense"
+        default n
+        depends on SENSOR_BALL_HALL
+
+    config POWERFINGER_DOME_PIN
+        int "Snap dome GPIO pin"
+        default 5
+        depends on CLICK_SNAP_DOME
+
+    config POWERFINGER_VBAT_ADC_CHANNEL
+        int "VBAT ADC channel number"
+        default 0
+
+    config POWERFINGER_VBAT_DIVIDER_EQUAL
+        bool "Equal-resistor battery sense divider"
+        default y if POWERFINGER_P1
+        default n
+        help
+            Double the calibrated ADC pin voltage for a 1:1 resistor pair.
+
+    config POWERFINGER_NTC_ADC_CHANNEL
+        int "NTC ADC channel number (-1 if not populated)"
+        default -1
+        help
+            ADC channel used for the cell-temperature NTC divider.
+            Set to -1 for pre-hardware dev boards or variants where the
+            charging-safety thermistor is not yet populated.
+
+    config POWERFINGER_CHARGE_ENABLE_PIN
+        int "Charge-enable MOSFET GPIO pin (-1 if not populated)"
+        default -1
+        help
+            GPIO driving the P-channel MOSFET gate that enables VBUS into
+            the charge controller. Set to -1 when the board has no firmware-
+            controlled charge gate yet.
+
+    config POWERFINGER_VBUS_DETECT_PIN
+        int "USB VBUS detect GPIO pin (-1 if not populated)"
+        default -1
+        help
+            GPIO that reads a board-driven active-high USB presence signal.
+            Set to -1 for dev-board bring-up or boards without the finished
+            charge/safety path.
+
+    config POWERFINGER_SENSOR_POWER_PIN
+        int "Switched sensor supply GPIO (-1 for always on)"
+        default 10 if POWERFINGER_P1
+        default -1
+
+    config POWERFINGER_VBAT_SETTLE_MS
+        int "Battery divider settling time at boot in milliseconds"
+        range 0 500
+        default 90 if POWERFINGER_P1
+        default 0
+
+    config POWERFINGER_WAKE_GPIO_MASK
+        int "Deep sleep wake GPIO bitmask"
+        default 34 if POWERFINGER_FORM_FACTOR_PEN
+        default 32 if CLICK_SNAP_DOME
+        default 0
+        help
+            Bitmask of GPIOs enabled as deep sleep wake sources.
+            Use only RTC GPIOs. Zero selects timer recovery.
+
+    config POWERFINGER_DEVICE_NAME
+        string "BLE device name"
+        default "PowerPen" if POWERFINGER_FORM_FACTOR_PEN
+        default "PowerPuck" if POWERFINGER_FORM_FACTOR_PUCK
+        default "PowerFinger Ring"
+        help
+            BLE GAP device name advertised to hosts and displayed
+            during pairing. Override per form factor.
+
+    config POWERFINGER_SLEEP_TIMEOUT_MS
+        int "Idle-to-sleep timeout (ms)"
+        default 60000 if POWERFINGER_FORM_FACTOR_PUCK
+        default 45000
+        help
+            Duration of no activity before entering deep sleep from
+            CONNECTED_IDLE. Protective shutdown is independent of this timeout.
+
+endmenu

@@ -1592,7 +1592,7 @@
 		(dnp no)
 		(fields_autoplaced no)
 		(uuid "714a99a6-1739-4392-a464-24cc9dce2a5e")
-		(property "Reference" "R2A"
+		(property "Reference" "R13"
 			(at 141.732 90.17 90)
 			(effects
 				(font
@@ -1655,7 +1655,7 @@
 		(instances
 			(project "simple_circuit"
 				(path "/5cdf6bc0-1d6d-4761-b5b2-853e85c36594"
-					(reference "R2A")
+					(reference "R13")
 					(unit 1)
 				)
 			)
@@ -1671,7 +1671,7 @@
 		(dnp no)
 		(fields_autoplaced no)
 		(uuid "4b596df6-368d-444b-b796-c94c0c55872d")
-		(property "Reference" "R2B"
+		(property "Reference" "R14"
 			(at 156.972 90.17 90)
 			(effects
 				(font
@@ -1734,7 +1734,7 @@
 		(instances
 			(project "simple_circuit"
 				(path "/5cdf6bc0-1d6d-4761-b5b2-853e85c36594"
-					(reference "R2B")
+					(reference "R14")
 					(unit 1)
 				)
 			)

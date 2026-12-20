@@ -33,10 +33,10 @@ NORMALIZED_SHORT = "1970-01-01T00:00:00"
 ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 
 BOARD_TO_ACTIVE_REF = {
-    "C1A": "C1",
-    "C1B": "C1",
-    "R1A": "R1",
-    "R1B": "R1",
+    "C8": "C1",
+    "C9": "C1",
+    "R4": "R1",
+    "R5": "R1",
 }
 
 PLACEMENT_ONLY_CONTRACT = {

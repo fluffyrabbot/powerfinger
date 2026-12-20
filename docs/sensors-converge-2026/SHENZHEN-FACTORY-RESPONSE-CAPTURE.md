@@ -112,7 +112,7 @@ status visible. Add rows only for actual factory proposals.
 | `J1` USB connector | SOFNG `USB-05`, LCSC `C112454`, USB-A male plug |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `U2` regulator | RT9080-33GJ5, SOT-23-5 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `D1` USB ESD | USBLC6-2SC6, SOT-23-6 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
-| `R1A` / `R1B` USB series resistors | 22R, 0402 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
+| `R4` / `R5` USB series resistors | 22R, 0402 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `C2` / `C3` power capacitors | `10uF` 0603 input, `1uF` effective 0603 output |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `C1`, `LED1`, `R2`, passives | Commodity support parts |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `SW1` recovery control | Service-size tactile or pad-actuated recovery path |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
@@ -169,7 +169,7 @@ profile unless the BDFL explicitly approves evaluating a new R30 path.
 | `U1` MCU/radio | `ESP32-C3-MINI-1-N4` |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `U2` optical sensor | PAW3204DB-TJ3L sensor/lens/emitter kit |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `LENS1` optical stack | Sensor-specific lens and clip |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
-| `BT1` / `J_BAT` battery service | Protected `80-100 mAh` LiPo with replaceable service harness to off-board pads |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
+| `BT1` / `J2` battery service | Protected `80-100 mAh` LiPo with replaceable service harness to off-board pads |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `U3` charger | TP4054 SOT-23-5 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `U4` regulator | RT9080-33GJ5 SOT-23-5 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |
 | `D1` USB service ESD | TPD2E2U06DCK-class rail-less dual TVS, SC-70/SOT-323 |  |  | Yes / no / unknown | Yes / no / unknown |  |  |  | Quote-only / verified / rejected / needs review |  |  |

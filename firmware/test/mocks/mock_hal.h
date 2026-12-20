@@ -9,6 +9,7 @@
 #include "hal_ble.h"
 #include "hal_types.h"
 #include "hal_sleep.h"
+#include "hal_gpio.h"
 #include <stdint.h>
 
 // Reset all mock state between tests
@@ -25,10 +26,15 @@ void mock_hal_set_adc_mv(uint32_t mv);
 void mock_hal_set_adc_status(hal_status_t status);
 
 // --- GPIO / sleep mock ---
+hal_gpio_mode_t mock_hal_gpio_mode(hal_pin_t pin);
+typedef void (*mock_hal_clock_observer_t)(bool level, hal_gpio_mode_t mode, bool data);
+void mock_hal_observe_clock(hal_pin_t clock, hal_pin_t data, mock_hal_clock_observer_t observer);
+void mock_hal_fail_next_gpio_mode(hal_pin_t pin, hal_gpio_mode_t mode);
 void mock_hal_get_last_gpio_set(hal_pin_t *pin, bool *level);
 int mock_hal_get_gpio_set_count(void);
 void mock_hal_get_last_wake_gpio_mask(uint64_t *pin_mask, bool *level);
 int mock_hal_get_wake_gpio_config_count(void);
+uint64_t mock_hal_wake_mask(bool level);
 uint32_t mock_hal_get_last_wake_timer_us(void);
 int mock_hal_get_wake_timer_config_count(void);
 void mock_hal_set_gpio_input(hal_pin_t pin, bool level);

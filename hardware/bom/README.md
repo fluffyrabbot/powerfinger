@@ -1,6 +1,12 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # Bills of Materials
 
+For new hardware use [P1 numbered connections and component targets](../shared/P1/parts.csv),
+[complete-device populations](../shared/P1/systems.csv) and the
+[quote check](../shared/P1/README.md#can-we-afford-it). All three forms use
+the shared P1 controller. The tables below are earlier variant estimates.
+Their priority labels predate this board revision. Do not place orders from them.
+
 Pre-schematic BOMs for P0 and P1 prototype variants. These are intent documents
 — they specify target components and acceptable alternatives. When KiCad
 schematics exist, the EE generates authoritative BOMs from the schematic and

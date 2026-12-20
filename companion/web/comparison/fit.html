@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Check a mouse and grip · PowerFinger</title>
+<link rel="stylesheet" href="bench.css">
+<link rel="stylesheet" href="fit.css">
+<script defer src="fit.js"></script>
+</head>
+<body>
+<main>
+<header><div class="brand">PowerFinger / P1</div><a href="index.html">Practice and compare →</a></header>
+<section class="intro">
+  <div><p class="overline">Paper fit check · Millimetres</p>
+  <h1>Could this mouse work?</h1>
+  <p>Use a mouse you already have. Turn it off. Leave the case closed.
+    Pick a flat point behind the buttons for the centre of the support.</p></div>
+  <div class="cue">Try the example first. Print at actual size and check both scales with a ruler.
+    Keep the sheet loose. Never wrap it around a finger.</div>
+</section>
+<div class="layout">
+  <form id="measure" class="card" autocomplete="off">
+    <h2>1. Measure the shell</h2>
+    <p>Measure straight distances in plan view. Use the width across opposing flat sides and
+      the height from the desk to your chosen centre. Keep the feet on the desk.</p>
+    <div class="fields">
+      <label>Width, mm<input type="number" name="donor-width" value="46" min="40" max="86" step="0.1" required></label>
+      <label>Height, mm<input type="number" name="donor-height" value="18" min="12.1" max="85" step="0.1" required></label>
+      <label>Centre to front, mm<input type="number" name="donor-front" value="48" min="22" max="110" step="0.1" required></label>
+      <label>Centre to back, mm<input type="number" name="donor-back" value="22" min="19" max="75" step="0.1" required></label>
+    </div>
+    <p class="note">The A4 sheet fits widths of 40–86 mm and lengths up to 145 mm.
+      Outside this range, draw the envelope at full size on larger paper.</p>
+    <h2>2. Choose the supports</h2>
+    <p>Allow room for a soft liner. Choose a familiar grip or measure a comfortable handle.
+       Compare the widths alongside the print without pressing down.</p>
+    <div class="fields">
+      <label>Trough width, mm<input type="number" name="finger" value="18" min="14" max="26" step="0.1" required></label>
+      <label>Finger angle, °<input type="number" name="ring-angle" value="30" min="20" max="40" step="0.1" required></label>
+      <label>Grip diameter, mm<input type="number" name="grip" value="21" min="16" max="32" step="0.1" required></label>
+      <label>Grip angle, °<input type="number" name="pen-angle" value="52" min="30" max="70" step="0.1" required></label>
+    </div>
+    <p id="message" role="status"></p>
+    <div class="row"><button id="print" type="button" disabled>Print or save PDF</button>
+      <button id="resetFit" type="button" class="secondary">Reset</button></div>
+  </form>
+  <aside class="card">
+    <h2>3. Check the contact sites</h2>
+    <p>The preview scales to the screen. Use the print to compare the shell with the dashed support
+      and all four crosses. Reject a rocking top, curved or flexible clamping surfaces, blocked controls
+      or any obstruction around the feet, wheel, lens or cable.</p>
+    <div id="preview"></div>
+    <p id="summary" class="note"></p>
+    <div id="heights" hidden>
+      <h2>4. Check finger height</h2>
+      <p>These estimates give the bare resting centre above the desk in mm, at the chosen angle.
+        They use the default feet, optics and unloaded dome travel. Add the actual vertical
+        thickness of the compressed liner. Measure the result before a trial.</p>
+      <dl>
+        <dt>Existing mouse with dome, A / B</dt><dd id="mouseHeight"></dd>
+        <dt>P1 optical, A / B</dt><dd id="high"></dd>
+        <dt>P1 fixed rest, E</dt><dd id="fixed"></dd>
+        <dt>P1 floating rest, F / G</dt><dd id="floating"></dd>
+      </dl>
+      <p class="note" id="room" role="status"></p>
+    </div>
+    <details>
+      <summary>Use these measurements in OpenSCAD</summary>
+      <p>From a local PowerFinger checkout, use a fresh output directory for each set of measurements.
+        Inspect the actual shell and the complete assembly before making parts.</p>
+      <pre id="command"></pre>
+    </details>
+  </aside>
+</div>
+<p>Check position and reach only. This rectangular envelope cannot approve a fit, force, retention or release.
+   No hardware connection is needed. Entries stay on this page.</p>
+<noscript>Enable local scripts to draw the sheet.</noscript>
+</main>
+</body>
+</html>

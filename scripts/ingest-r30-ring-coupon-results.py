@@ -42,7 +42,7 @@ CHECKS = [
     Check(
         "R30-BATTERY-HARNESS",
         "r30-oled-none-none-battery-harness-coupon.stl",
-        "Off-board `J_BAT` harness and service loop clear the seam during protected-cell lift-out",
+        "Off-board `J2` harness and service loop clear the seam during protected-cell lift-out",
     ),
     Check(
         "R30-SERVICE-LID-REMOVAL",

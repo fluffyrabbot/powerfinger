@@ -31,10 +31,12 @@ References:
 
 ## Scope Freeze
 
-This rubric assumes two active lanes only:
-
-- **Validation lane:** `R30-OLED-NONE-NONE` ring pair plus `USB-HUB`
-- **Hedge lane:** `WSTD-BALL-NONE-NONE` wand
+Validate one optical ring before the pair and USB hub. R30 stays an off-body
+reference. [P1](../hardware/shared/P1/README.md) is the current engineering
+revision shared by the ring, puck and pen. The [comparison](BENCH-INPUT-COMPARISON.md)
+uses alternative supports and switch sites to investigate accessibility at
+Gate 1. It does not promote three products or clear the integrated ring.
+Keep magnetic shaft validation separate as the pen hedge.
 
 Deferred until Gate 6:
 
@@ -42,7 +44,7 @@ Deferred until Gate 6:
 - Piezo + haptic click
 - IMU hybrids
 - OCR / camera features
-- Nail mount, wrist bracelet, tethered sensor
+- Nail mount, wrist bracelet and a finished tethered product
 - Rich companion-app work beyond basic configuration
 
 ---
@@ -65,7 +67,7 @@ Deferred until Gate 6:
   drag, and scroll on everyday surfaces without host-side remapping software."
 - The active lanes are frozen in writing: optical ring pair + hub for novelty,
   wand for productization hedge.
-- No P1 / Pro / OCR feature is described as blocking for the first proof.
+- No premium sensor or OCR feature is required for the first proof.
 
 **Red flags**
 

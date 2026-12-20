@@ -12,8 +12,13 @@ set(APP_RUNTIME_REQUIRES
     diagnostics
 )
 
+set(APP_RUNTIME_SOURCE app_runtime.c)
+if(CONFIG_POWERFINGER_CAPTURE)
+    set(APP_RUNTIME_SOURCE bench_capture.c)
+endif()
+
 idf_component_register(
-    SRCS "app_runtime.c"
+    SRCS ${APP_RUNTIME_SOURCE}
     INCLUDE_DIRS "include"
     REQUIRES ${APP_RUNTIME_REQUIRES}
     PRIV_REQUIRES app_update nvs_flash

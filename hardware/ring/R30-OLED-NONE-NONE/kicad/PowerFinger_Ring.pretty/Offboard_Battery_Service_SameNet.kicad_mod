@@ -2,7 +2,7 @@
   (layer "F.Cu")
   (descr "Off-board same-net replaceable battery service pads; no onboard JST-SH body")
   (tags "offboard battery service harness replaceable")
-  (property "Reference" "J_BAT" (at 0 -1.80 0) (layer "F.Fab") (effects (font (size 0.75 0.75) (thickness 0.11))))
+  (property "Reference" "J2" (at 0 -1.80 0) (layer "F.Fab") (effects (font (size 0.75 0.75) (thickness 0.11))))
   (property "Value" "off-board battery service pads" (at 0 1.90 0) (layer "F.Fab") (effects (font (size 0.75 0.75) (thickness 0.11))))
   (property "mfg_part_num" "OFFBOARD-BAT-SERVICE-PADS" (at 0 0 0) (layer "F.Fab") hide (effects (font (size 0.7 0.7))))
   (property "manufacturer" "PowerFinger" (at 0 0 0) (layer "F.Fab") hide (effects (font (size 0.7 0.7))))

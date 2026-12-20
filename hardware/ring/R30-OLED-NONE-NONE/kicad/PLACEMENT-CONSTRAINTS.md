@@ -30,7 +30,7 @@ placement classes for P0:
   and shell exterior
 - `U2`: bottom-side `PAW3204DB-TJ3L` 8-pin optical package centered on the
   aperture datum
-- `J_BAT`: source-controlled off-board same-net battery service pads for
+- `J2`: source-controlled off-board same-net battery service pads for
   `VBAT+`, `VBAT-`, and grounded shield/service pads
 - `J1`: source-controlled off-board same-net USB service pads for USB2 data,
   VBUS, CC pulldowns, GND, and shield continuity
@@ -68,7 +68,7 @@ closure hardware outside that void and preserve the U2 aperture datum.
   a red stackup item until the board outline, USB opening, battery bay, and
   ESP32 antenna keep-out are checked against physical CAD or a print.
 - The current shell CAD now uses this board outline directly as a top pod and
-  maps `J1`, `J_BAT`, `SW1`, `U2`, and the antenna keep-out from KiCad
+  maps `J1`, `J2`, `SW1`, `U2`, and the antenna keep-out from KiCad
   coordinates. Any PCB placement change to those references must be mirrored in
   `cad/r30_oled_none_none_shell_blank.scad` before the packet is mechanically
   honest.
@@ -113,7 +113,7 @@ at respin time.
 - `J1` service entry belongs in the battery + charge-path zone, near the VBUS
   entry rule in `Safety / Service Rules`, not across the zone boundary into
   the MCU region.
-- `J_BAT` battery service-pad interface belongs in the battery zone and must
+- `J2` battery service-pad interface belongs in the battery zone and must
   not force the battery envelope across the MCU or sensor zone boundary.
 - Antenna keep-out, battery envelope, sensor aperture, and dome actuation area
   are zone-bounded by earlier rules — do not compromise those boundaries to

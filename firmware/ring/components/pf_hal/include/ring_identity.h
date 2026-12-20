@@ -11,7 +11,14 @@
 #define RING_IDENTITY_FW_VERSION_MAJOR 0
 #define RING_IDENTITY_FW_VERSION_MINOR 1
 #define RING_IDENTITY_FW_VERSION_PATCH 0
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+#ifdef CONFIG_POWERFINGER_P1
+#define RING_IDENTITY_HARDWARE_REVISION "P1"
+#else
 #define RING_IDENTITY_HARDWARE_REVISION "DEVBOARD-C3"
+#endif
 
 const char *ring_identity_model_number(void);
 const char *ring_identity_firmware_revision(void);

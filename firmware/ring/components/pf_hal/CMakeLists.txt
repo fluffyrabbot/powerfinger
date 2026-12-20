@@ -14,9 +14,13 @@ set(HAL_SRCS
     "esp_idf/hal_ota_esp.c"
 )
 
+if(CONFIG_SENSOR_BALL_HALL)
+    list(APPEND HAL_SRCS "esp_idf/hal_i2c_esp.c")
+endif()
+
 idf_component_register(
     SRCS ${HAL_SRCS}
     INCLUDE_DIRS "include"
     REQUIRES esp_driver_gpio esp_driver_spi nvs_flash esp_timer esp_adc esp_pm bt esp_app_format esp_hw_support
-    PRIV_REQUIRES app_update
+    PRIV_REQUIRES app_update esp_driver_i2c
 )

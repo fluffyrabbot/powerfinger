@@ -68,9 +68,9 @@ Packet: `hardware/shared/USB-HUB/`
 - MCU/radio/USB: `ESP32-S3-MINI-1-N8` module with native USB.
 - USB connector: `SOFNG USB-05` (`LCSC C112454`) male USB-A direct-plug
   connector.
-- Regulator: RT9080-33GJ5 (`LCSC C882092`).
+- Regulator: RT9080-33GJ5 (`LCSC C841192`).
 - USB ESD: USBLC6-2SC6 (`LCSC C7519`).
-- USB series resistors: `R1A`/`R1B = 22R` in 0402 at the module side.
+- USB series resistors: `R4`/`R5 = 22R` in 0402 at the module side.
 - Capacitors: `C2 = 10uF` 0603 input bulk; `C3 = 1uF` 0603 output capacitor;
   0402 local decoupling where documented in the BOM/packet.
 - Mechanical packet: OpenSCAD enclosure with stepped outline, `MH1`/`MH2`
@@ -130,7 +130,7 @@ request and is not a release-to-build package.
   profile, not a drop-in substitution for this packet; `YS8205`-style
   integrated USB mouse controllers are not acceptable replacements.
 - Battery: protected `80-100 mAh` LiPo pack, connected through off-board
-  same-net battery service pads on `J_BAT`; direct cell-tab soldering is
+  same-net battery service pads on `J2`; direct cell-tab soldering is
   rejected, and battery service must remain replaceable through a harness or
   fixture.
 - Service interface: off-board same-net USB service pads on `J1` for USB2 data,
@@ -141,7 +141,7 @@ request and is not a release-to-build package.
   divider, and non-BOM `Q1` VBUS service jumper from fixture VBUS to TP4054
   `VCC`; no onboard MCU charge-enable switch is claimed in this P0.
 - Sense/status support: `R7`/`R8 = 100k`/`100k` for `VBAT_SENSE`,
-  `R9`/`R10 = 10k`/`100k` for `VBUS_DETECT`, and `TP_CHRG` as a
+  `R9`/`R10 = 10k`/`100k` for `VBUS_DETECT`, and `TP1` as a
   fixture-observed `CHRG_STAT` pad with no onboard pull-up. `CHRG_STAT` is not
   claimed as a firmware-consumed GPIO yet.
 - USB ESD: TPD2E2U06DCK-class rail-less dual data-line shunt in SC-70/SOT-323.
@@ -224,8 +224,8 @@ input, ask separately:
 - `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/MountingHole_1.4mm_Clamp.kicad_mod`
 - `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/PadActuated_Boot_Service.kicad_mod`
 - `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/R_0402_1005Metric_FirstBoard.kicad_mod`
-- `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/SOT-23-5_FirstBoard.kicad_mod`
-- `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/SOT-23-6_FirstBoard.kicad_mod`
+- `hardware/shared/P1/PowerFinger.pretty/RT9080_J5.kicad_mod`
+- `hardware/shared/P1/PowerFinger.pretty/USBLC6_2SC6.kicad_mod`
 - `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/TestPoint_Pad_D1.0mm_FirstBoard.kicad_mod`
 - `hardware/shared/USB-HUB/kicad/PowerFinger_USB.pretty/USB_A_Plug_SOFNG_USB-05.kicad_mod`
 - `hardware/shared/USB-HUB/cad/usb_hub_enclosure_blank.scad`
@@ -245,6 +245,23 @@ input, ask separately:
 - `hardware/ring/R30-OLED-NONE-NONE/kicad/r30_oled_none_none.kicad_pro`
 - `hardware/ring/R30-OLED-NONE-NONE/kicad/r30_oled_none_none.kicad_sch`
 - `hardware/ring/R30-OLED-NONE-NONE/kicad/r30_oled_none_none.kicad_pcb`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/fp-lib-table`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/sym-lib-table`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger.kicad_sym`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/sheets/mcu_radio.kicad_sch`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/sheets/power_and_charge.kicad_sch`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/sheets/sensor_and_click.kicad_sch`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/sheets/usb_and_service.kicad_sch`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/ESP32-C3-MINI-1_N4_Module_P0_AntennaRight.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/IR_Emitter_Lead_Pads.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/Offboard_Battery_Service_SameNet.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/Offboard_USB_Service_SameNet.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/PAW3204DB_TJ3L_Staggered_DIP8_Bottom_ApertureDatum.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/Snap_Dome_5mm_TwoPad_Serviceable.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/TestPoint_Pad_D1.0mm_FirstBoard.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/Thermistor_NTC_0402_1005Metric.kicad_mod`
+- `hardware/ring/R30-OLED-NONE-NONE/kicad/PowerFinger_Ring.pretty/VBUS_Service_Jumper_SOT23Land.kicad_mod`
+- `hardware/shared/P1/PowerFinger.pretty/RT9080_J5.kicad_mod`
 - `hardware/ring/R30-OLED-NONE-NONE/cad/r30_oled_none_none_shell_blank.scad`
 - `scripts/generate-r30-assembly-review.py`
 - `LICENSE-HARDWARE`

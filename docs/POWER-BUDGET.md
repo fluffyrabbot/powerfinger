@@ -1,5 +1,12 @@
 # Power Budget — Component-Level Estimates
 
+For new hardware use the [P1 supply analysis](../hardware/shared/P1/ELECTRICAL.md)
+and reproduce the calculations with `python3 scripts/p1_limits.py`. The 220 kΩ
+pair draws 8.41 µA at 3.70 V, with no NTC leg. Measure the whole system under
+load, including active-low switches, sensor, regulator, BLE and sleep transitions.
+The 3.70 V reported cutoff reduces usable capacity. Earlier run-time estimates,
+four analog Hall channels and charge budgets below do not transfer to P1.
+
 Pre-hardware estimates based on datasheet values, community measurements, and
 commercial BLE mouse benchmarks. No numbers in this document are measured on
 PowerFinger hardware. Confidence ratings: **HIGH** = datasheet spec under our
