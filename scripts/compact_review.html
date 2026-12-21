@@ -1,0 +1,379 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>PowerFinger · A first look at the compact devices</title>
+<style>
+*{box-sizing:border-box}
+:root{font:1rem/1.52 system-ui,sans-serif;color:#12363a;background:#f6f6f0;--sea:#065854;--hair:#baccc6;--ink:#11393a}
+body{margin:auto;padding:0 clamp(1rem,4vw,4rem) 3rem;max-width:93rem}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem}
+header,footer{border-bottom:1px solid var(--hair);padding:1rem 0}
+header b{font-size:1.24rem;letter-spacing:-.04em}
+header strong{color:#9e3712;font-size:.96rem}
+footer{border-block:1px solid var(--hair);margin-top:1.8rem;font-size:.93rem}
+header span{color:var(--sea);letter-spacing:.04em;border-left:1px solid var(--hair);padding-left:1rem;margin-left:1rem;font-size:.89rem}
+a{color:var(--sea);font-weight:660;text-underline-offset:.25em;text-decoration-thickness:.07em}
+a:hover{text-decoration-thickness:.14em}
+a,button,select,input{touch-action:manipulation}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.1;letter-spacing:-.042em;text-wrap:balance}
+h1{font-size:clamp(2.1rem,4.2vw,3.9rem);margin:.6em 0 .26em}
+h2{font-size:clamp(1.95rem,3.2vw,3.1rem)}
+h3{font-size:1.32rem;margin-bottom:.62rem}
+p{max-width:65ch}
+.sub{font-size:1.08rem;max-width:82ch;color:#385657}
+.mini,small,figcaption{font-size:.92rem;color:#415f5e;max-width:74ch}
+main{padding-top:1.55rem}
+.grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(18rem,1fr);gap:clamp(1rem,2.5vw,3rem);align-items:start}
+figure{margin:0;min-width:0}
+button,select{border:1px solid #62807a;border-radius:.5rem;background:white;color:var(--ink);font:inherit;font-weight:630;
+  min-height:2.9rem;padding:.54rem .8rem;cursor:pointer;max-width:100%}
+button:hover,select:hover{background:#e1f2ec}
+button[aria-pressed=true],.primary{color:white;background:var(--sea);border-color:var(--sea)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b74411;outline-offset:4px}
+.primary{display:inline-block;border-radius:.5rem;padding:.7rem 1rem;text-decoration:none}
+.primary:hover{background:#003737}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:.6rem;gap:.5rem}
+nav button{padding:.56rem .22rem;font-size:1.03rem}
+.stage{position:relative;overflow:hidden;border-radius:.85rem;
+  background:radial-gradient(ellipse at 35% 29%,#f7fbf4,#dae9e4 68%,#c1d9d3)}
+.stage:before{content:"";position:absolute;inset:0;opacity:.32;background:radial-gradient(#73938c .75px,transparent .95px) center/22px 22px}
+.stage span{position:absolute;left:.9rem;top:.8rem;color:#375855;font-size:.8rem;letter-spacing:.115em;font-weight:720;pointer-events:none}
+canvas{width:100%;height:clamp(22rem,33vw,33rem);display:block;position:relative;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.controls{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.65rem 0}
+.controls button,.controls select{flex:1 1 auto}
+.controls select{max-width:min(16rem,100%);font-weight:500}
+.controls label{font-weight:620}
+label[for=spread]{display:flex;gap:1rem;justify-content:space-between}
+input[type=range]{width:100%;height:2.5rem;display:block;accent-color:var(--sea);margin:0;cursor:pointer}
+aside{background:#fff;padding:clamp(1.2rem,2.1vw,2rem);border:1px solid var(--hair);border-radius:1rem}
+.eyebrow{color:#386660;text-transform:uppercase;font-size:.81rem;letter-spacing:.11em;font-weight:710;margin-bottom:.66rem}
+aside p{margin-top:.76rem}aside p.main{font-size:1.18rem;font-weight:570;line-height:1.39}
+#size{color:#145858;border-block:1px solid var(--hair);padding:.7rem 0}
+.cost{border-radius:.66rem;background:#e4f3eb;margin-top:1.25rem;padding:1rem}
+.cost p{margin:.3rem 0 .75rem}
+.cost b{font-size:1.72rem;letter-spacing:-.035em}
+#fitted, #margin{font-variant-numeric:tabular-nums}
+#question{font-weight:610}
+#balance{margin-top:1.5rem;padding:.9rem 1.25rem;border:1px solid var(--hair);background:white;border-radius:1rem}
+#balance summary{color:var(--sea);cursor:pointer;font-size:1.11rem;font-weight:665;padding:.5rem 0}
+#balance summary:focus-visible{outline:3px solid #b74411}
+#balance p{margin:.55rem 0}
+#balance label{display:block;font-weight:600}
+#balance select{display:block;margin-top:.6rem;min-width:6rem}
+.loads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:1rem;margin-top:1.2rem}
+.loads span{font-variant-numeric:tabular-nums;color:var(--sea)}
+#moments{background:#e4f3eb;border-radius:.5rem;padding:.8rem 1rem}
+#moments p{max-width:78ch}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.9rem;margin-top:2rem}
+.links section{border-top:3px solid var(--sea);padding-top:1rem}
+.links p{margin:.65rem 0}
+.links a{display:inline-block;padding:.3rem 0}
+.links .flow{display:flex;flex-wrap:wrap;gap:0 1.3rem;align-items:center}
+@media(max-width:60rem){.grid{grid-template-columns:1.35fr 1fr}.links{grid-template-columns:1fr 1fr}}
+@media(max-width:49rem){.grid,.links{grid-template-columns:minmax(0,1fr)}canvas{height:clamp(18rem,65vw,29rem)}.controls select{max-width:100%}.links{gap:1.2rem}.controls button{font-size:.97rem}header span{margin-left:.6rem;padding-left:.6rem}}
+@media(forced-colors:active){canvas{forced-color-adjust:none;background:#dce9e4}button[aria-pressed=true]{border:4px double}}
+@media print{body{padding:0}nav,.controls,.row input,label[for=spread],input,figcaption,footer{display:none}.grid{grid-template-columns:1fr}aside{break-inside:avoid}}
+</style>
+<header><div><b>PowerFinger</b><span>C2 / Design review</span></div>
+<strong>Hold fabrication, orders, power and wear</strong></header>
+<h1>Three ways to move a pointer.</h1>
+<p class="sub">Slide the device on the surface. Press the separate key to select. Lift to reposition.
+Each design carries its own sensor and radio. These are proposed actions, with no user trials yet.</p>
+<main>
+<div class="grid">
+<figure>
+<nav aria-label="Select a device">
+<button aria-pressed="true" data-form="ring">Ring</button>
+<button aria-pressed="false" data-form="pen">Pen</button>
+<button aria-pressed="false" data-form="puck">Puck</button>
+</nav>
+<div class="stage">
+<canvas id="model" role="img" aria-label="Rotatable device model" aria-describedby="what size"></canvas>
+<span id="tag">C2 / CAD MODEL</span>
+</div>
+<div class="controls">
+<button id="left">Turn left</button><button id="right">Turn right</button>
+<button id="under">Underside</button><button id="above">Top</button><button id="reset">Reset view</button>
+</div>
+<div class="controls">
+<label for="layer">Show</label>
+<select id="layer">
+<option value="all">Whole device</option><option value="inside">Electronics</option>
+<option value="point">Tracking point</option><option value="key">Separate key</option>
+</select>
+<button id="open">Separate parts</button>
+</div>
+<label for="spread">Assembled <span>Separated</span></label>
+<input id="spread" type="range" min="0" max="100" step="5" value="0" aria-label="Part separation" aria-valuetext="Assembled">
+<figcaption id="caption">Drag to rotate or use the buttons. Each view fits the frame.
+Separation illustrates the layers. Green electronics, grey pack reserve, orange key. Wires and shims hide as the parts move apart.</figcaption>
+<noscript>Use the fit sheets and design notes below. The model and calculator use local JavaScript.</noscript>
+</figure>
+<aside aria-live="polite" aria-atomic="true">
+<div class="eyebrow" id="code"></div>
+<h2 id="name">PowerFinger</h2>
+<p class="main" id="what"></p>
+<p id="size"></p>
+<p id="access"></p>
+<p id="question"></p>
+<div class="cost">
+<div><b id="fitted"></b> <span id="cap"></span></div>
+<p id="margin"></p>
+<a class="primary" id="calc" href="prices.html">Try actual prices →</a>
+</div>
+<p class="mini">Fitted materials for one in USD. Includes unquoted allowances. Minimum buys, labour, tax, tools and delivery can raise the outlay.</p>
+</aside>
+</div>
+<details id="balance" hidden>
+<summary>How much does the pen tail pull on the grip?</summary>
+<p>Compare the two shell halves in the model with a straight barrel. The case narrows between the bands to save weight. Each angle is a different shell. The 3D view stays at 50°.</p>
+<div class="loads">
+<label>Shell angle<select id="lean"></select></label>
+<label>Grip from elbow <span id="where"></span><input type="range" id="station" min="18" max="47" step="1" value="34"></label>
+<label>Density <span id="densityValue"></span><input type="range" id="density" min="0.5" max="2" step="0.05" value="1"></label>
+<label>Upward force at point <span id="forceValue"></span><input type="range" id="force" min="0" max="500" step="1" value="0"></label>
+</div>
+<div id="moments" role="status" aria-atomic="true">
+<p id="material"></p><p id="torque"></p><p id="normal"></p>
+</div>
+<p class="mini">All values are scenarios. A higher moment means more turning force to resist at the hand.
+Only the shell material and a vertical reaction at the point are included. The electronics, pack, grip, other parts, sideways forces and hand support are excluded. No force or comfort has been measured.</p>
+<button type="button" id="restartLoad">Reset comparison</button>
+</details>
+<div class="links">
+<section><h3>Compare at actual size</h3>
+<p>Print at 100% and measure the 50 mm line. Lay a familiar pointer beside the outline. Keep the paper flat.</p>
+<div class="flow"><a href="review/Fit-Letter.pdf">US Letter</a><a href="review/Fit-A4.pdf">A4</a></div>
+<p>Try the <a href="companion/web/comparison/index.html">practice task</a> with your usual pointer.
+The P1 support is a comparison fixture only.</p></section>
+<section><h3>Inspect the design</h3>
+<div class="flow"><a href="hardware/compact/MECHANICAL.html">Assembly and repair</a>
+<a href="hardware/compact/ELECTRICAL.html">Electrical design</a>
+<a href="circuits/copper.html">Trace a net</a><a href="circuits/index.html">Schematics and pad maps</a>
+<a href="geometry/fit.json">Fit results</a><a href="firmware/compact/README.html">Firmware</a>
+<a href="limits/limits.json">Power limits</a></div>
+<p>The case outlines and component envelopes come from the CAD. Motion, comfort, force and performance remain unmeasured.</p></section>
+<section><h3>Decide what to test</h3>
+<p>Start with fit and the two unpriced parts that matter most. The sensor needs an optical review and the pack needs verified protection and service access.</p>
+<div class="flow"><a href="hardware/compact/BRINGUP.html">Open decisions</a>
+<a href="hardware/compact/SOURCING.html">Price evidence</a>
+<a href="quotes/screen.csv">Cost sheet</a><a href="quotes/one-of-each.csv">Shared purchases</a></div></section>
+</div>
+</main>
+<footer><a href="hardware/compact/README.html">Device files and verification</a>
+<span>Offline review · Hardware CERN-OHL-S-2.0 · Software MIT</span>
+<a href="SHA256SUMS">Checksums</a></footer>
+<script>
+"use strict";
+const models = /* models */;
+const el = id => document.getElementById(id);
+const set = (id,text) => {el(id).textContent=text;};
+const devices = {
+  ring: {name:"PowerFinger", code:"01 / Fingertip", view:[-42,32],
+    what:"Slide a fingertip. The sensor travels just below the pad, with the heavier parts above the finger.",
+    size:"9.15 mm under the finger · 18 mm gauge at 30° · 17.72 × 27.70 × 14.57 mm upper case",
+    access:"A soft liner is intended to spread the load. One side peels open from a wide tab. The recessed key sits below the resting pad.",
+    question:"Can you reach the tab and rest your finger without clicking or crowding the next finger?"},
+  pen: {name:"PowerPen", code:"02 / Handheld", view:[-117,23],
+    what:"Slide the pen on its own point. The nose measures movement along the surface, like a mouse.",
+    size:"11.4 mm nose · 16 mm split grip · 18.8–20 mm upper barrel · 50° point angle",
+    access:"Choose a grip width and a fixed angle. The key sits on the grip. Lifting pauses motion. Hover and absolute tablet coordinates are outside this design.",
+    question:"Can your forearm stay supported while you turn, press and lift?"},
+  puck: {name:"PowerPuck", code:"03 / Free sliding", view:[67,34],
+    what:"Slide the whole disc. Rest a finger in the shallow dish and use the central key to select.",
+    size:"28 mm across · 15 mm high · flat base · one circuit board",
+    access:"No strap or grip is required. The board faces down at the surface. A separate rim detects contact so you can lift and reposition.",
+    question:"Can you return to the same forward direction and click without nudging the pointer?"}
+};
+const palette = {
+  housing:0x166463, lid:0xfff4d9, tray:0x7ac6b0, cell:0x9aabb3, shoe:0x156361,
+  socket:0x156361, bezel:0x273e43, board:0x118368, tip:0x118368,
+  peel:0x59b8a2, hinge:0x59b8a2, sleeve:0x65c1a9, seat:0xfff4d9, liner:0x7ac6b0,
+  shims:0x86c6bb, rim:0xe58844, button:0xff722a, bridge:0x2a3038
+};
+const tones = {
+  all:null, key:["button"],
+  inside:["board","tip","leads","cell","button","bridge"],
+  point:["rim","film","bridge","dots","tip","bezel","socket","shims"]
+};
+const canvas=el("model"), ctx=canvas.getContext("2d");
+let form, yaw, pitch, frame, drag;
+function decode(data) {
+  const bytes=Uint8Array.from(atob(data), c=>c.charCodeAt(0));
+  const view=new DataView(bytes.buffer);
+  const model=new Float32Array(bytes.length/2);
+  for (let i=0;i<model.length;i++) model[i]=view.getInt16(i*2,true)/100;
+  return model;
+}
+function displacement(key,amount) {
+  // Inspection offsets only. These are not service paths.
+  const point = {film:-19,bezel:-15,rim:-10,bridge:-5,dots:-5,tip:1,socket:9,board:1};
+  if (el("layer").value==="point") return [0,0,(point[key]||0)*amount];
+  if (form==="pen") {
+    const x = {housing:-23,lid:23,button:28,sleeve:-29};
+    const z = {bands:18,button:12,sleeve:6,bezel:-7,film:-20,rim:-13,bridge:-8,dots:-8};
+    return [(x[key]||0)*amount,0,(z[key]||0)*amount];
+  }
+  const z = {housing:0,board:8,tray:15,cell:22,lid:31,button:form==="ring"?-4:31,tip:-10,seat:-4,liner:-1,shoe:-17,
+             feet:form==="ring"?-20:-3,peel:0,hinge:0};
+  return [0,0,(z[key]??(form==="ring"?-18:0))*amount];
+}
+function project() {
+  const layer=el("layer").value, spread=Number(el("spread").value)/100;
+  const az=yaw*Math.PI/180, alt=pitch*Math.PI/180;
+  const ca=Math.cos(az), sa=Math.sin(az), cb=Math.cos(alt), sb=Math.sin(alt);
+  const parts=[];
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for (const [key,data] of Object.entries(models[form].parts)) {
+    if (layer!=="all" && !tones[layer].includes(key) &&
+        !(layer==="point" && key==="board" && form==="puck")) continue;
+    if (spread && (key==="leads" || key==="shims")) continue;
+    if (layer==="point" && key==="shims") continue;
+    const xyz=typeof data==="string" ? (models[form].parts[key]=decode(data)) : data;
+    const p=new Float32Array(xyz.length), [dx,dy,dz]=displacement(key,spread);
+    for(let i=0;i<p.length;i+=3) {
+      const x=xyz[i]+dx, y=xyz[i+1]+dy, z=xyz[i+2]+dz, toward=x*sa-y*ca;
+      const u=x*ca+y*sa, v=z*cb-toward*sb;
+      p[i]=u; p[i+1]=v; p[i+2]=toward*cb+z*sb;
+      x0=Math.min(x0,u); x1=Math.max(x1,u); y0=Math.min(y0,v); y1=Math.max(y1,v);
+    }
+    parts.push([p,palette[key]??0x24373b]);
+  }
+  const w=canvas.width,h=canvas.height;
+  const scale=Math.min(.89*w/(x1-x0),.84*h/(y1-y0));
+  for(const [p] of parts) {
+    for(let i=0;i<p.length;i+=3) {
+      p[i]=(p[i]-(x1+x0)/2)*scale+w/2;
+      p[i+1]=(p[i+1]-(y1+y0)/2)*scale+h*.485;
+      p[i+2]*=scale;
+    }
+  }
+  return parts;
+}
+// A depth buffer keeps the thin shells and nested contacts in order in local
+// file viewers, including browsers without hardware acceleration. Y points up.
+function paint(image,z,p,rgb) {
+  const {width:w,height:h,data}=image;
+  const r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
+  for(let i=0;i<p.length;i+=9) {
+    const x=p[i],y=p[i+1],d=p[i+2], ax=p[i+3]-x,ay=p[i+4]-y,az=p[i+5]-d;
+    const bx=p[i+6]-x,by=p[i+7]-y,bz=p[i+8]-d;
+    const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+    if(nz<1e-6) continue;
+    const length=Math.sqrt(nx*nx+ny*ny+nz*nz);
+    const light=(-.41*nx+.70*ny+.58*nz)/length;
+    const value=.68+.35*light, edge=10*(1-nz/length);
+    const red=r*value+edge,green=g*value+edge,blue=b*value+edge;
+    const lowX=Math.ceil(Math.min(x,x+ax,x+bx)), highX=Math.floor(Math.max(x,x+ax,x+bx));
+    const lowY=Math.ceil(Math.min(y,y+ay,y+by)), highY=Math.floor(Math.max(y,y+ay,y+by));
+    for(let j=lowY;j<=highY;j++) {
+      const row=(h-1-j)*w;
+      for(let k=lowX;k<=highX;k++) {
+        const u=(k-x)*by-(j-y)*bx, v=ax*(j-y)-ay*(k-x);
+        if(u<0 || v<0 || u+v>nz) continue;
+        const off=row+k, depth=d+(u*az+v*bz)/nz;
+        if(depth<=z[off]) continue;
+        z[off]=depth;
+        const pixel=off*4;
+        data[pixel]=red; data[pixel+1]=green; data[pixel+2]=blue; data[pixel+3]=255;
+      }
+    }
+  }
+}
+function display() {
+  frame=null;
+  const density=Math.min(drag?1:2,1400/canvas.clientWidth,980/canvas.clientHeight);
+  const w=Math.max(1,Math.round(density*canvas.clientWidth)), h=Math.max(1,Math.round(density*canvas.clientHeight));
+  canvas.width=w; canvas.height=h;
+  const image=ctx.createImageData(w,h), z=new Float32Array(w*h).fill(-Infinity);
+  for (const [p,rgb] of project()) paint(image,z,p,rgb);
+  ctx.putImageData(image,0,0);
+}
+function draw() {
+  if(frame==null) frame=requestAnimationFrame(display);
+}
+function refresh() {
+  const open=Number(el("spread").value);
+  const layer=el("layer"), key=layer.value==="key";
+  const label=layer.selectedOptions[0].textContent;
+  const state=open ? open+"% separated" : "Assembled";
+  el("spread").disabled=el("open").disabled=key;
+  set("open",open?"Reassemble":"Separate parts");
+  el("spread").setAttribute("aria-valuetext",state);
+  set("tag","C2 / "+form.toUpperCase()+" / "+label.toUpperCase());
+  canvas.setAttribute("aria-label",devices[form].name+" model. "+label+". "+state+".");
+  draw();
+}
+function reset() {
+  [yaw,pitch]=devices[form].view;
+  el("spread").value="0"; el("layer").value="all"; refresh();
+}
+const balance = models.pen.balance;
+for (const c of balance.cases) el("lean").add(new Option(c.angle+"°",String(c.angle)));
+function compareLoads() {
+  const angle=Number(el("lean").value), station=Number(el("station").value);
+  const density=Number(el("density").value), force=Number(el("force").value);
+  const arms=balance.cases.find(c=>c.angle===angle);
+  const distance=station*Math.cos(angle*Math.PI/180);
+  const gravity=c=>(-distance-c.centroid_mm[1])*c.volume_cm3*density*.00980665;
+  const light=gravity(arms.reduced), baseline=gravity(arms.straight);
+  const point=distance*force/1000;
+  for (const [key,id,label] of [["station","where",station+" mm"],["density","densityValue",density.toFixed(2)+" g/cm³"],["force","forceValue",force+" mN"]]) {
+    set(id,label);el(key).setAttribute("aria-valuetext",label);
+  }
+  set("material","For this material the two halves weigh "+(arms.reduced.volume_cm3*density).toFixed(2)+" g. The straight pair weighs "+(arms.straight.volume_cm3*density).toFixed(2)+" g.");
+  set("torque","The shell pulls the tail down with a moment of "+light.toFixed(2)+" N·mm. The straight pair produces "+baseline.toFixed(2)+" N·mm.");
+  set("normal","The point adds "+point.toFixed(2)+" N·mm in the same direction. Together the lighter shell and point contribute "+(light+point).toFixed(2)+" N·mm.");
+}
+function resetLoads() {
+  el("lean").value="50"; el("station").value=String(balance.station_mm);
+  el("density").value=String(balance.density_g_cm3); el("force").value="0";
+  compareLoads();
+}
+for(const id of ["lean","station","density","force"]) el(id).oninput=compareLoads;
+el("restartLoad").onclick=resetLoads;
+resetLoads();
+function choose(key) {
+  form=key;
+  el("balance").hidden=form!=="pen";
+  for(const button of document.querySelectorAll("[data-form]"))
+    button.setAttribute("aria-pressed",String(button.dataset.form===form));
+  for(const id of ["code","name","what","size","access","question"]) set(id,devices[form][id]);
+  const m=models[form];
+  set("fitted","$"+Number(m.fitted).toFixed(2));
+  set("cap","of $"+m.cap+" target");
+  set("margin","$"+m.margin+" left per device under these assumptions.");
+  el("calc").href="prices.html#"+form;
+  reset();
+}
+for(const button of document.querySelectorAll("[data-form]")) button.onclick=()=>choose(button.dataset.form);
+el("left").onclick=()=>{yaw-=30;draw();}; el("right").onclick=()=>{yaw+=30;draw();};
+el("above").onclick=()=>{pitch=85;draw();}; el("under").onclick=()=>{pitch=-80;draw();};
+el("reset").onclick=reset;
+el("layer").onchange=()=>{
+  if(el("layer").value==="key") el("spread").value="0";
+  refresh();
+};
+el("open").onclick=()=>{el("spread").value=Number(el("spread").value)?"0":"100";refresh();};
+el("spread").oninput=refresh;
+canvas.onpointerdown=e=>{
+  if(e.button!==0 || drag) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,yaw,pitch,id:e.pointerId};
+};
+canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId) return;
+  yaw=drag.yaw-(e.clientX-drag.x)*.6;
+  pitch=Math.max(-90,Math.min(90,drag.pitch+(e.clientY-drag.y)*.6));
+  draw();
+};
+canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;draw();}};
+new ResizeObserver(draw).observe(canvas);
+choose("ring");
+</script>
+</html>

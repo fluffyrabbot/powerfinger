@@ -486,3 +486,10 @@ target_include_directories(powerfinger_tests PRIVATE
 
 add_test(NAME powerfinger_tests COMMAND powerfinger_tests)
 set_tests_properties(powerfinger_tests PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})
+
+add_executable(compact_tests test_compact.c ../compact/src/input.c ../compact/src/pat.c)
+target_include_directories(compact_tests PRIVATE ../compact/src)
+target_link_libraries(compact_tests PRIVATE unity)
+powerfinger_host_target(compact_tests)
+add_test(NAME compact_tests COMMAND compact_tests)
+set_tests_properties(compact_tests PROPERTIES TIMEOUT ${POWERFINGER_HOST_TEST_TIMEOUT_SECONDS})

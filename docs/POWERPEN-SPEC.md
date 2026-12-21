@@ -1,18 +1,20 @@
-# PowerPen Specification — WSTD-BALL-NONE-NONE (Core PowerPen)
+# PowerPen · compact pointing pen
 
 ## Current engineering revision
 
-Use [P1](../hardware/shared/P1/README.md) and the [pen firmware profiles](../firmware/pen/README.md).
-The grip is 16–32 mm diameter with an optional 26 mm radio support, separate
-from the 30–70° pivot. Compare posture using the same optical base and remote
-switch as the ring and puck. Test the two magnetic shafts independently
-before the [closed ball carriage](../hardware/shared/P1/fixture/README.md#coupled-ball-carriage).
-This 76 mm instrument is for slip measurements. No integrated rolling pen or pack has been qualified.
+The [C2 pen](../hardware/compact/README.md) tracks at its own point.
+A 9 mm circuit looks straight down through a small sliding rim. The barrel
+leans 50° with a printable 30–70° choice. Choose a split 13–24 mm grip
+independently of the 18.8–20 mm radio section. The grip switch is separate from
+tip contact. The intended output is relative cursor movement over a usable
+surface. There is no pressure, hover, absolute tablet or tilt reporting.
+[Fit and service](../hardware/compact/MECHANICAL.md) ·
+[Grip moment comparison](../hardware/compact/MECHANICAL.md#pen-balance) ·
+[Bench firmware](../firmware/compact/README.md)
 
-The shared controller measures VIN/2 on ADC1 channel 0. GPIO4 and 7 run I²C.
-The TMAG5273A2 and B2 provide signed rotation from a diametric magnet on
-each shaft. The barrel or remote primary wakes on GPIO5, the tip or auxiliary
-on GPIO1. There is no dedicated motion wake detector or onboard charger.
+The [P1 pivot and separate shaft rig](../hardware/shared/P1/fixture/README.md)
+remain comparison tools. A pivot on a common base does not test this pen's
+point stability, grip force, balance or pointing accuracy.
 
 ## Historical four-sensor concept
 

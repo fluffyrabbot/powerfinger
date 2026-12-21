@@ -5,6 +5,7 @@
 // interface exposes only HID-level operations.
 
 #include "hal_ble.h"
+#include "hid_mouse.h"
 #include "ring_identity.h"
 #include "ring_settings.h"
 #include "esp_log.h"
@@ -88,41 +89,6 @@ static uint16_t s_hid_report_handle = 0;
 #define PF_UUID128_DIAGNOSTICS \
     BLE_UUID128_DECLARE(0x66, 0x72, 0x65, 0x77, 0x6F, 0x70, 0x54, 0xB0, \
                         0x67, 0x6E, 0x69, 0x72, 0x01, 0x04, 0x46, 0x50)
-
-// --- HID Report Descriptor ---
-// Standard mouse: 3 buttons + X + Y + wheel (4-byte report)
-static const uint8_t s_hid_report_map[] = {
-    0x05, 0x01,       // Usage Page (Generic Desktop)
-    0x09, 0x02,       // Usage (Mouse)
-    0xA1, 0x01,       // Collection (Application)
-    0x09, 0x01,       //   Usage (Pointer)
-    0xA1, 0x00,       //   Collection (Physical)
-    0x05, 0x09,       //     Usage Page (Button)
-    0x19, 0x01,       //     Usage Minimum (1)
-    0x29, 0x03,       //     Usage Maximum (3)
-    0x15, 0x00,       //     Logical Minimum (0)
-    0x25, 0x01,       //     Logical Maximum (1)
-    0x95, 0x03,       //     Report Count (3)
-    0x75, 0x01,       //     Report Size (1)
-    0x81, 0x02,       //     Input (Data, Variable, Absolute) — 3 buttons
-    0x95, 0x01,       //     Report Count (1)
-    0x75, 0x05,       //     Report Size (5)
-    0x81, 0x03,       //     Input (Constant) — 5-bit padding
-    0x05, 0x01,       //     Usage Page (Generic Desktop)
-    0x09, 0x30,       //     Usage (X)
-    0x09, 0x31,       //     Usage (Y)
-    0x09, 0x38,       //     Usage (Wheel)
-    0x15, 0x81,       //     Logical Minimum (-127)
-    0x25, 0x7F,       //     Logical Maximum (127)
-    0x75, 0x08,       //     Report Size (8)
-    0x95, 0x03,       //     Report Count (3)
-    0x81, 0x06,       //     Input (Data, Variable, Relative) — X, Y, wheel
-    0xC0,             //   End Collection
-    0xC0,             // End Collection
-};
-
-// --- HID Information characteristic (bcdHID 1.11, no localization, not boot capable) ---
-static const uint8_t s_hid_info[] = { 0x11, 0x01, 0x00, 0x02 };
 
 // --- GATT service definitions ---
 

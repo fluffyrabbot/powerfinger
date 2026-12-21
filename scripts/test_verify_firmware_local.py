@@ -31,6 +31,8 @@ if "-o" not in sys.argv:
 source = next(arg for arg in sys.argv if arg.endswith((".kicad_sch", ".kicad_pcb")))
 kind = "erc" if "sch" in sys.argv else "drc"
 packet = os.path.basename(source).split(".")[0] if "/P1/" in source else ("hub" if "usb_hub" in source else "ring")
+if "/compact/" in source:
+    packet = "C2-" + os.path.basename(source).split(".")[0]
 with open(os.environ["PF_KICAD_LOG"], "a") as log:
     log.write(packet + ":" + kind + "\n")
 scenario = os.environ.get("PF_KICAD_SCENARIO", "clean")
@@ -67,6 +69,7 @@ class FixtureTests(unittest.TestCase):
             shutil.copy2(REPO / "scripts" / name, self.repo / "scripts" / name)
         # Export parsing has independent negative tests in test_p1.
         (self.repo / "scripts/check_p1.py").write_text("import sys\nassert '--output' in sys.argv\n")
+        (self.repo / "scripts/check_compact.py").write_text("import sys\nassert '--output' in sys.argv\n")
         (self.repo / "toolchains").mkdir()
         (self.repo / "toolchains/esp-idf-local.json").write_text(json.dumps(MANIFEST))
         (self.repo / "firmware/hub").mkdir(parents=True)
@@ -119,7 +122,8 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(report["result"], "pass")
         self.assertEqual(set((self.repo / "kicad.log").read_text().splitlines()), {
-            f"{packet}:{kind}" for packet in ("ring", "hub", "core", "light", "axis", "contact")
+            f"{packet}:{kind}" for packet in ("ring", "hub", "core", "light", "axis", "contact",
+                                               "C2-ring", "C2-puck", "C2-pen", "C2-tip")
             for kind in ("erc", "drc")
         })
         self.assertFalse(any(stage["name"].startswith("sdk/") for stage in report["stages"]))
@@ -129,6 +133,12 @@ class FixtureTests(unittest.TestCase):
         result, report = self.run_verifier("--hardware-only")
         self.assert_failed(result, report)
         self.assertIn("hardware/export-contracts", [s["name"] for s in report["stages"] if s["status"] == "failed"])
+
+    def test_compact_mismatch_fails(self):
+        (self.repo / "scripts/check_compact.py").write_text("raise SystemExit(1)")
+        result, report = self.run_verifier("--hardware-only")
+        self.assert_failed(result, report)
+        self.assertIn("hardware/compact-exports", [s["name"] for s in report["stages"] if s["status"] == "failed"])
 
     def test_missing_kicad_fails(self):
         (self.bin / "kicad-cli").unlink()

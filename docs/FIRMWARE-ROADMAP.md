@@ -1,5 +1,11 @@
 # Firmware Roadmap — Software Build Order
 
+For compact products start at the [C2 build and measurement guide](../firmware/compact/README.md).
+The nRF52832 target uses a locked image, isolated capture and a separate
+calibrated pointer experiment. No claim below qualifies this board.
+
+## ESP research and comparison firmware
+
 Use the [local verifier](FIRMWARE-VERIFY-LOCAL.md) and a board-specific
 configuration. A generic development image cannot qualify the P1 power
 monitor, optical head, magnetic boards or switch wiring. The [P1 image table](../hardware/shared/P1/BRINGUP.md)
@@ -305,8 +311,10 @@ This is harder than the optical driver:
 separate sensor driver that plugs into the same BLE HID + power management +
 click stack from Phases 0–3. Everything else is identical.
 
-**Validate:** 4 Hall breakouts, a ball in a 3D-printed socket, spindles with
-magnets. Ugly but functional. When the P1 ring hardware arrives, flash and go.
+The historical experiment proposed four Hall breakouts, a ball in a printed
+socket and magnetic spindles. The current P1 fixture has its own
+[bench procedure](../hardware/shared/P1/BRINGUP.md). C2 uses optical tracking
+in all three forms. Neither accepts this proposed four-channel driver.
 
 **Done when:** Ball rotation produces usable cursor deltas. Resolution is low
 (~15–60 DPI equivalent) but sufficient for cursor control. Works on glass (the

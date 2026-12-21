@@ -340,7 +340,7 @@ def digest(file):
     return sha256(file.read_bytes()).hexdigest()
 
 
-def readable(root, files, revision):
+def readable(root, files, revision, family="P1"):
     """Render the packet's Markdown locally. Rewrite links in Pandoc's parsed tree."""
     bundled = {file.relative_to(ROOT) for file in files}
 
@@ -378,12 +378,12 @@ def readable(root, files, revision):
         rewrite(doc, tree)
         page = convert(json.dumps(tree), "-f", "json", "-t", "html5", "--wrap=none", "--toc",
                        "--toc-depth=2", "--template="+str(ROOT / "scripts/p1_read.html"),
-                       "-V", "home="+"../"*len(doc.parent.parts), "-V", "label="+doc.parent.name+
+                       "-V", "family="+family, "-V", "home="+"../"*len(doc.parent.parts), "-V", "label="+doc.parent.name+
                        " / "+doc.stem, "-V", "original="+doc.name)
         (root / doc.with_suffix(".html")).write_text(page, encoding="utf-8")
 
 
-def verify_links(root):
+def verify_links(root, templates=()):
     """Check static offline destinations and heading anchors without fetching anything."""
     ids = {}
     links = []
@@ -404,6 +404,8 @@ def verify_links(root):
 
     root = root.resolve()
     for file in sorted(root.rglob("*.html")):
+        if file.relative_to(root) in templates:
+            continue
         ids[file] = set()
         parser = Page()
         parser.feed(file.read_text(encoding="utf-8"))
@@ -419,18 +421,36 @@ def price_case(summary, details, connectors):
     fields = ("form", "units", "kit_allowance_usd", "pack_allowance_usd", "fitted_limit_usd",
               "panel_and_wire_per_unit_usd", "inline_and_wire_per_unit_usd",
               "panel_and_wire_batch_usd", "inline_and_wire_batch_usd")
-    case = {field: str(summary[field]) for field in fields}
+    case = {field.replace("_and_wire", ""): str(summary[field]) for field in fields}
+    suffix = "-10" if case["units"] == "10" else ""
+    case["sheet"] = f"{case['form']}{suffix}-unpriced.csv"
     case["options"] = [[str(change), str(saving), codes]
                        for change, saving, codes in p1_quote.single_options(details, connectors)]
     return case
 
 
-def price_page(root, cases):
-    expected = {(form, str(n)) for form in p1_quote.FORMS for n in (1, 10)}
+def price_page(root, cases, *, compact_forms=None):
+    forms = compact_forms or p1_quote.FORMS
+    expected = {(form, str(n)) for form in forms for n in (1, 10)}
     require(len(cases) == len(expected) and {(s["form"], s["units"]) for s in cases} == expected,
             "incomplete cost comparison")
     page = (ROOT / "scripts/p1_prices.html").read_text(encoding="utf-8")
     data = json.dumps(cases, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+    if compact_forms:
+        labels = dict(revision="C2", screen="quotes/screen.csv", detail="quotes/breakdown.csv",
+                      fixture="", socket="display:none", optic="Optical package", kitName="imager",
+                      parts="PAT9125EL-TKIT including integrated optics. Confirm exact suffix and pack size.",
+                      extra="quotes/one-of-each.csv", extraLabel="One of each", first="quotes/ring-1.csv")
+    else:
+        labels = dict(revision="P1", screen="cost-screen.csv", detail="cost-detail.csv",
+                      fixture='<option value="fixture">Fixture A–G</option>', socket="",
+                      optic="Complete optical kit", kitName="optical kit",
+                      parts="PAW3204DB-TJ3L, matching lens, emitter, clip and stops. "
+                            "A sensor price alone is incomplete.",
+                      extra="connector-detail.csv", extraLabel="Lead quantities", first="ring-unpriced.csv")
+    for token, value in labels.items():
+        page = page.replace("{{"+token+"}}", value)
+    require("{{" not in page and "/* price cases */" in page, "incomplete price page")
     (root / "prices.html").write_text(page.replace("/* price cases */", data), encoding="utf-8")
 
 

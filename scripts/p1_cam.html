@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>P1 · Trace a net</title>
+<title>{{revision}} · Trace a net</title>
 <style>
 *{box-sizing:border-box}
 :root{font-family:system-ui,sans-serif;color:#122d33;background:#faf9f5;line-height:1.5}
@@ -43,15 +43,13 @@ section{border-top:1px solid #a2b2b1;padding:1rem 0}
 @media(max-width:34rem){.tools{gap:.25rem .8rem}label{flex-wrap:wrap}}
 @media(forced-colors:active){svg,.legend{forced-color-adjust:none}}
 </style>
-<header><a href="index.html">← PowerFinger / P1</a> <strong>Review only · Hold fabrication</strong></header>
+<header><a href="index.html">← PowerFinger / {{revision}}</a> <strong>Review only · Hold fabrication</strong></header>
 <h1>Trace a net</h1>
 <p>Choose a connection by name or select copper on the drawing. Both layers line up as viewed from above.
 Inspect one layer at a time for overlapping tracks.</p>
-<noscript>Open cam.json and the separate plots for static results. Tracing requires local JavaScript.</noscript>
+<noscript>Open cam.json for static results. Tracing requires local JavaScript.</noscript>
 <div class="tools">
-<label>Board <select id="board">
-<option value="core">Controller</option><option value="light">Optical head</option>
-<option value="axis">Magnetic head</option><option value="contact">Switch</option></select></label>
+<label>Board <select id="board"></select></label>
 <label>Net <select id="net"></select></label>
 <label>Layer <select id="side"><option value="both">Both</option><option value="0">Top</option>
 <option value="1">Bottom</option></select></label>
@@ -83,7 +81,7 @@ Inspect one layer at a time for overlapping tracks.</p>
 <dt>Copper to any edge</dt><dd id="edge"></dd><dt>Copper to perimeter</dt><dd id="outer"></dd>
 <dt>Between bores</dt><dd id="drills"></dd><dt>Via to other net</dt><dd id="via"></dd>
 <dt>Pad bore to other net</dt><dd id="pad"></dd><dt>Via to mask opening</dt><dd id="cover"></dd>
-<dt>Top stencil openings</dt><dd id="stencils"></dd></dl>
+<dt>Stencil, top / bottom</dt><dd id="stencils"></dd></dl>
 <a href="cam.json">Measurements for all boards</a>
 </aside>
 </main>
@@ -93,7 +91,7 @@ Inspect one layer at a time for overlapping tracks.</p>
 two copper layers through continuous annular lands. Each resulting conductor must match one set
 of schematic pins. A split net, bridge or floating island fails the check. Clearances use the
 full calculation geometry. Only this preview simplifies the outlines.</p>
-<p>Mask outlines show exposed areas. All paste is on top. Drill outlines include vias and component holes.
+<p>Mask outlines show exposed areas. Select each face to check its stencil. Drill outlines show plated holes.
 Bore distances start at the hole wall. The perimeter excludes interior cutouts.
 The calculation assumes plated barrels and nominal alignment. Physical continuity, plating, etching,
 solderability, optical alignment, assembly tolerances and electrical performance still need separate checks.</p>
@@ -103,6 +101,7 @@ solderability, optical alignment, assembly tolerances and electrical performance
 const boards = /* boards */;
 const el = id => document.getElementById(id);
 const board = el("board"), net = el("net"), art = el("art");
+for (const [name, b] of Object.entries(boards)) board.add(new Option(b.label, name));
 const svg = (tag, attrs) => {
   const elem = document.createElementNS("http://www.w3.org/2000/svg", tag);
   Object.entries(attrs).forEach(([k, v]) => elem.setAttribute(k, v));
@@ -139,7 +138,7 @@ function draw() {
     if (d) group.append(svg("path", {d, stroke, "stroke-width":.047, fill:"none", "pointer-events":"none"}));
   };
   if (el("mask").checked) b.masks.forEach((d,i) => {if (show(i)) overlay(d, "#92fa93");});
-  if (el("paste").checked && show(0)) overlay(b.stencil, "#ff8bd2");
+  if (el("paste").checked) b.stencil.forEach((d,i) => {if (show(i)) overlay(d, "#ff8bd2");});
   for (const [name, cx, cy, diameter] of b.holes) {
     group.append(svg("circle", {cx, cy, r:diameter/2, stroke:"white", "stroke-width":.035, fill:"#10252f",
                                opacity:matches(name) ? 1 : .22, "data-net":name}));
@@ -164,7 +163,7 @@ function draw() {
   el("pad").textContent = b.stats.min_pad_bore_to_other_net_mm === null ?
     "None" : b.stats.min_pad_bore_to_other_net_mm+" mm";
   el("cover").textContent = b.stats.min_via_to_mask_opening_mm+" mm";
-  el("stencils").textContent = b.stats.top_stencil;
+  el("stencils").textContent = b.stats.top_stencil+" / "+(b.stats.bottom_stencil ?? 0);
 }
 function changeBoard() {
   const names = [...new Set(boards[board.value].pins.map(p => p[0]))].sort(

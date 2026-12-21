@@ -31,12 +31,13 @@ References:
 
 ## Scope Freeze
 
-Validate one optical ring before the pair and USB hub. R30 stays an off-body
-reference. [P1](../hardware/shared/P1/README.md) is the current engineering
-revision shared by the ring, puck and pen. The [comparison](BENCH-INPUT-COMPARISON.md)
-uses alternative supports and switch sites to investigate accessibility at
-Gate 1. It does not promote three products or clear the integrated ring.
-Keep magnetic shaft validation separate as the pen hedge.
+Validate a compact ring before the pair and USB hub. Each
+[C2 device](../hardware/compact/README.md) moves on its own.
+Require [independent release evidence](../hardware/compact/BRINGUP.md)
+before human tests. The [P1 fixture](../hardware/shared/P1/README.md)
+and [comparison](BENCH-INPUT-COMPARISON.md) investigate supports and switch
+placement. Keep those outcomes separate from product validation. R30 remains
+an off-body reference. Magnetic shaft measurements are exploratory.
 
 Deferred until Gate 6:
 

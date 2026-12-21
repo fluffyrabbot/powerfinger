@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+config BOARD_PF_C2
+    select SOC_NRF52832_QFAA if BOARD_PF_C2_NRF52832
+    select SOC_NRF52810_QFAA if BOARD_PF_C2_NRF52810

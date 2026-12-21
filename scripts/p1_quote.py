@@ -299,8 +299,13 @@ def catalog(form, units):
 
 
 def check(quote, form, units):
+    return check_lines(quote, template(form, units))
+
+
+def check_lines(quote, expected):
     """Check one supplier mix at the entered price breaks. No estimates for blanks."""
-    required = {r["item"]: r for r in template(form, units)}
+    required = {r["item"]: r for r in expected}
+    require(required and len(required) == len(expected), "empty or duplicate design lines")
     require(tuple(quote.fieldnames or ()) == FIELDS, "quote header differs from template")
     fitted = cash = Decimal(0)
     for row in quote:

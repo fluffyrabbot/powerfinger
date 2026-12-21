@@ -1,0 +1,31 @@
+boards,refs,value,footprint,nets_in_pin_order,item
+ring|puck|pen,U1,MS50SFA1 1Y32AI,MS50SFA1,- - SCL SDA IRQ_N - - HEAD_EN - V3 GND KEY_N SEAT_N - - SWDIO SWCLK RESET,radio
+ring|puck|pen,J1,BM02B-ACHSS-GAN-ETF,JST_ACH_2,PACK GND - -,inlet
+ring|puck|pen,Q1,AO3401A,SOT23,GND VIN PACK,reverse
+ring|puck|pen,U2,RT9080-30GJ5,RT9080_J5,VIN GND RUN - V3,regulator
+ring|puck|pen,U4,XC61CC3302MR-G,SOT23,RUN GND VIN,monitor
+ring|puck|pen,U3,TPS22919DCKR,TPS22919_DCK,V3 GND HEAD_EN - START START,gate
+ring|puck|pen,D1,PESD5V2S2UT,SOT23,KEY SEAT GND,guard
+ring|puck|pen,J2,Local click,Click,KEY GND,land
+ring|puck|pen,J4,SWD sense only,SWD,V3 GND SWDIO SWCLK RESET,land
+ring|pen,J3,6-way to nose,Link,HEAD GND SCL SDA IRQ_N SEAT,land
+tip,J3,6-way to body,Arc,HEAD GND SCL SDA IRQ_N SEAT,land
+ring|puck|pen,R1,100k,R0603,HEAD_EN GND,r100k
+ring|puck|pen,R2,47R 0.33W,R0603,START HEAD,r47hp
+ring|puck|pen,R3,4k7,R0603,HEAD SCL,r4k7
+ring|puck|pen,R4,4k7,R0603,HEAD SDA,r4k7
+ring|puck|pen,R5,100k,R0603,HEAD IRQ_N,r100k
+ring|puck|pen,R6,2k2,R0603,KEY KEY_N,r2k2
+ring|puck|pen,R7,2k2,R0603,SEAT SEAT_N,r2k2
+ring|puck|pen,R8,22k,R0603,V3 KEY_N,r22k
+ring|puck|pen,R9,22k,R0603,V3 SEAT_N,r22k
+ring|puck|pen,R10,10k,R0603,V3 RESET,r10k
+ring|puck|pen,C1,10u,C0805,VIN GND,c10
+ring|puck|pen,C2,10u,C0805,V3 GND,c10
+ring|puck|pen,C3,100n,C0603,V3 GND,c100n
+ring|puck|pen,C4,1u,C0603,V3 GND,c1
+puck|tip,U5,PAT9125EL-TKIT,PAT9125EL,HEAD VDDA HEAD GND SCL SDA IRQ_N GND,optic
+puck|tip,SW1,Lift bridge,Travel,SEAT GND,land
+puck|tip,C5 C7,10u,C0805,HEAD GND,c10
+puck|tip,C6 C8,100n,C0603,HEAD GND,c100n
+puck|tip,C9,4u7,C0603,VDDA GND,c4u7

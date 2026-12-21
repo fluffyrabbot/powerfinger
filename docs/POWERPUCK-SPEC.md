@@ -2,13 +2,17 @@
 
 ## Current engineering revision
 
-Use the shared [P1 controller and LIGHT head](../hardware/shared/P1/README.md).
-The [puck build](../firmware/puck/README.md) uses GPIO5 for primary click and
-wake, GPIO4/7 for motion, GPIO10 to switch the head and ADC1 channel 0 for VIN/2.
-No onboard charging or cell is qualified. The first
-[comparison](BENCH-INPUT-COMPARISON.md) uses a removable concave rest and the
-same remotely placed switch as the ring. Retain a single image for that
-comparison. The standalone enclosure and paired puck trials remain open.
+The [C2 puck](../hardware/compact/README.md) slides on its own. A concave
+28 mm × 15 mm enclosure contains the radio, optical sensor and proposed pack
+bay. The surface-facing rim detects contact. A separate top key clicks.
+The orientation grooves give a tactile cue. Check unintended rotation, reach,
+glide and re-acquisition with limited movement.
+[Fit and service](../hardware/compact/MECHANICAL.md) ·
+[Bench firmware](../firmware/compact/README.md)
+
+The [P1 puck rest](../hardware/shared/P1/fixture/README.md) compares a
+handle with other supports on the same instrument. It cannot establish
+standalone performance.
 
 ## Historical desktop concepts
 

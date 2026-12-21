@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
-# PowerFinger P1 · One controller, three forms
+# PowerFinger P1 · Interchangeable comparison fixture
 
 **Engineering review only. Hold fabrication, assembly orders, battery connection and wear.**
-P1 shares the expensive electronics. Swap a support, a passive switch or one sensor head without replacing the radio. The default comparison keeps the radio, power and cable anchor on the table. A person can choose the switch location independently of how they move the pointer.
+P1 is a test fixture only. The compact C2 ring, pen and puck carry their own electronics. P1 shares the expensive electronics across comparison conditions. Swap a support, a passive switch or one sensor head without replacing the radio. The default comparison keeps the radio, power and cable anchor on the table. A person can choose the switch location independently of how they move the pointer.
 
 Start with [the offline comparison](../../../companion/web/comparison/index.html) and a working pointer. The [trial protocol](../../../docs/BENCH-INPUT-COMPARISON.md) separates practice, donor evidence, assistive preferences and product qualification. No cloud, new PCB, hub, battery or sensor purchase is needed for practice.
 
@@ -35,7 +35,7 @@ All four use two copper layers and nominal 1.0 mm FR-4. Keep the shared symbol a
 2. Read the [electrical drawing notes and cable map](ELECTRICAL.md). Resolve the matching optics, mechanical stack, sourcing and finish with the [review and bring-up checklist](BRINGUP.md) before ordering anything. New input hardware has **no charger or USB power**. Only a current-limited simulator belongs on the bench. A future qualified pack would be removed for supervised external charging.
 3. Review [one controller and one switch](BENCH-DFM.md) first. Measure the optical head and one roller independently. Proceed to a second roller only after the first yields reproducible signed turns. Defer duplicating the radio or buying a hub until one input earns it.
 
-P1 replaces the R30 power architecture for new experiments. The earlier R30 and the USB hub are separate checked projects. Their support for diagnostics and the historical gate records remain useful. Never interchange R30 wiring or firmware with P1. Mechanical interchangeability does not establish electrical compatibility.
+P1 superseded the R30 power architecture for these fixture experiments. The earlier R30 and the USB hub are separate checked projects. Their support for diagnostics and the historical gate records remain useful. Never interchange R30 wiring or firmware with P1. Mechanical interchangeability does not establish electrical compatibility.
 
 ## Reproduce locally
 

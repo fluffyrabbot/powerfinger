@@ -5,20 +5,21 @@ This is the canonical checklist for the current PowerFinger program.
 
 ## Scope
 
-- **Primary claim:** a user with limited wrist mobility can browse, click,
-  drag, and scroll on everyday surfaces without host-side remapping software
-- **Active validation lane:** one optical ring, then a ring pair plus `USB-HUB`.
-  R30 is the earlier off-body reference. Use the shared P1 foundation for new input boards.
-- **Comparison work:** interchangeable finger, puck and pen tops with local or
-  separate click, plus a low support experiment. Keep user and hardware evidence distinct.
-- **Hedge lane:** adjustable pen and separate magnetic shaft measurements.
-- **Deferred until Gate 6:** ball+Hall ring, production puck, Pro optical-on-ball ring,
-  OCR / camera work, IMU hybrids, direct BLE companion mode, OTA UX, packaged
-  companion apps, and broader gesture expansion
+- Test whether someone with limited wrist mobility can point, click, hold,
+  release and reposition a single compact device. Keep evidence for each form.
+  A usable ring remains the first product goal. Add scrolling, pairing and hub
+  composition only after there is evidence for one working control.
+- C2 contains the sliding ring, self-contained pen and free puck. P1 is a
+  separate test fixture for changes of support or switch site. R30 stays off
+  body. Keep any roller or magnetic measurements separate.
+- Continue to defer camera, OCR, IMU hybrids, piezo haptics, advanced gesture
+  sets, production tooling and remote updates.
 
 ## Source Of Truth
 
-- [P1 design and affordability](../hardware/shared/P1/README.md), [electrical contract](../hardware/shared/P1/ELECTRICAL.md) and [board release checks](../hardware/shared/P1/BRINGUP.md)
+- [Compact product design](../hardware/compact/README.md), [wiring](../hardware/compact/ELECTRICAL.md),
+  [guarded firmware](../firmware/compact/README.md) and [release checks](../hardware/compact/BRINGUP.md)
+- [P1 fixture](../hardware/shared/P1/README.md) and [fixture-specific checks](../hardware/shared/P1/BRINGUP.md)
 - [Interchangeable comparison fixture](../hardware/shared/P1/fixture/README.md) and [operator protocol](BENCH-INPUT-COMPARISON.md)
 
 - First-test purchasing: [FIRST-TEST-SHOPPING-LIST.md](FIRST-TEST-SHOPPING-LIST.md)
@@ -36,13 +37,16 @@ or deferred unless the checklist itself is being updated deliberately.
 
 ## Verification Contract
 
+Run the [C2 checks](../hardware/compact/README.md#verification) on compact work.
+The ESP and hub procedures below cover the existing bench equipment.
+
 Run `scripts/verify-firmware-local.sh` for the active-lane verification contract:
 
 1. Verifier regression tests, host unit tests, contract checks, operator
    self-tests, and companion protocol tests pass.
 2. Host tests also pass under AddressSanitizer and UndefinedBehaviorSanitizer.
 3. The R30 optical, P1 optical and hub profiles build from committed defaults.
-4. All six boards pass strict KiCad ERC/DRC, schematic parity and export checks.
+4. All ten boards pass strict KiCad ERC/DRC, schematic parity and export checks.
 5. For P1 changes use `--all` to cover puck, pen, the three UART measurement
    profiles and the generic development build. Regenerate the P1 review to
    verify the mechanical fixtures, pin registration and placement variants.
@@ -65,9 +69,9 @@ and accessibility evidence required by the gates below. See
 ### Gate 1 — Single-Ring Human Control Loop
 
 - Prove browse, click, double-click, drag, and text-selection tasks with one ring
-- Check the PAW3204, lens/focal stack, and dome rows in
-  [DRIVER-HARDWARE-CONTRACT.md](DRIVER-HARDWARE-CONTRACT.md) before treating a
-  tracking failure as firmware-only
+- Review the [optical geometry, contact travel and power records](../hardware/compact/BRINGUP.md)
+  before attributing a tracking failure to firmware. Independent safety and
+  access review must precede any body contact or human control loop.
 - Run the surfaces and metrics defined in [SURFACE-TEST-PROTOCOL.md](SURFACE-TEST-PROTOCOL.md)
 - Use the [ring, remote, puck and pen comparison](BENCH-INPUT-COMPARISON.md)
   to distinguish click-placement effects from wearing the ring.
@@ -76,27 +80,20 @@ and accessibility evidence required by the gates below. See
 
 ### Gate 2 — Ring Package Closure
 
-- Close the active ring packet using
-  [hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md](../hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md)
-  and
-  [hardware/ring/R30-OLED-NONE-NONE/STACKUP-VERIFY.md](../hardware/ring/R30-OLED-NONE-NONE/STACKUP-VERIFY.md)
-- Ingest printed-coupon observations into
-  [hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md](../hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md)
-  before turning generated worksheet rows into ring closure state
-- Keep the packet-level KiCad interface contract aligned with
-  [DRIVER-HARDWARE-CONTRACT.md](DRIVER-HARDWARE-CONTRACT.md) whenever GPIO,
-  supply, sensor, or service-connector assumptions change
-- Do not start secondary ring or puck hardware while ring package closure is red
+- Check the [assembled stack](../hardware/compact/MECHANICAL.md) including
+  the entire case over the finger, peel release, loom strain, primary force
+  and resting height. Verify both lift and click across positions.
+- Require measured parts and dimensions for every C2 board. An R30 or P1
+  coupon cannot close these checks. Retain those records with their own packets.
 
 ### Gate 3 — Safety, Power, And RF Reality
 
-- Replace estimate-only claims with measured active / idle / deep-sleep numbers
-- Do not claim charge-safety behavior unless the `VBAT_SENSE`, NTC,
-  charge-enable, and VBUS-detect rows in
-  [DRIVER-HARDWARE-CONTRACT.md](DRIVER-HARDWARE-CONTRACT.md) are wired,
-  Kconfig-enabled, and observed on the actual board
-- Record enclosure charging, low-voltage cutoff, and BLE-link observations in
-  the existing power / safety docs that already govern those claims
+- Replace the [conditional limits](../hardware/compact/ELECTRICAL.md) with
+  measurements of the reviewed build, including emitter safety, brownout,
+  fault temperatures, active and idle current, and radio use near a hand.
+- No C2 charging circuit is fitted. Qualify a removable protected pack and its
+  matched, supervised external charging arrangement independently. A failed
+  earlier gate precludes wear, regardless of this checklist's section order.
 
 ### Gate 4 — Two-Ring Composition
 

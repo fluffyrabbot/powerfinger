@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: MIT -->
 # First-test shopping list
 
-> **Reuse first. Hold orders.** Use a working pointer and the
-> [offline comparison](BENCH-INPUT-COMPARISON.md). If hardware is later
-> justified, start with one CORE and one CONTACT off body. Check the
-> [P1 cost and source gaps](../hardware/shared/P1/README.md#can-we-afford-it)
-> with the [two-board feasibility brief](../hardware/shared/P1/BENCH-DFM.md)
-> and [board-specific acceptance record](../hardware/shared/P1/BRINGUP.md).
-> The earlier development-board and hub list below is reference only. A
-> USB-powered development kit has a different supply, wiring and RF envelope.
+> **Reuse first. Hold orders.** Use an existing pointer for the
+> [offline comparison](BENCH-INPUT-COMPARISON.md) and
+> [C2 paper fit](../hardware/compact/README.md#paper-fit). Inspect
+> [the compact affordability screen](../hardware/compact/SOURCING.md) and
+> [pre-fabrication checks](../hardware/compact/BRINGUP.md). P1 stays a
+> comparison fixture. Neither the fixture nor a hub is in a C2 device.
+
+## Historical ESP development list
 
 Refreshed 2026-09-07. USD, US suppliers, before shipping and tax. Listed prices
 were checked on that date; stock must be reconfirmed at checkout. Consumable

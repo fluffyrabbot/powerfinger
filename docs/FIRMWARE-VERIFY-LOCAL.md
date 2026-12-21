@@ -8,6 +8,14 @@ run writes a JSON report and per-stage log files under an ignored build director
 Commands and tests have timeouts; output is streamed to disk rather than
 accumulated in the agent's context.
 
+## Compact devices
+
+The verifier includes C2 host logic, quote and calibration regressions,
+and the four KiCad projects. To compile C2 Bluetooth firmware use the
+[Zephyr build verifier](../firmware/compact/README.md#local-builds). Run
+[mechanical, native and optional CAM checks](../hardware/compact/README.md#verification)
+separately. ESP profiles called pen, puck or ring do not run on C2.
+
 ## Default
 
 ```bash
@@ -17,7 +25,7 @@ scripts/verify-firmware-local.sh
 The default selection is verifier regression tests, host CTests, Ruby contract
 checks, Python operator and P1 self-tests, the companion protocol and comparison
 tests, a separate ASan+UBSan host CTest build, R30, `ring-p1`, `hub`,
-and strict KiCad 10 ERC/DRC for all six boards. Failures are collected across
+and strict KiCad 10 ERC/DRC for all ten boards. Failures are collected across
 independent stages; missing prerequisites fail explicitly and dependent checks
 are recorded as skipped. Such a run cannot pass.
 
@@ -101,7 +109,7 @@ Python 3.10 or newer, Node.js 18 or newer, Git, and Bash. Exact host patch
 versions are not pinned. OpenSCAD is recorded when available for CAD provenance;
 these checks do not render mechanical models. Run `python3 scripts/p1_review.py`
 with OpenSCAD for the additional [review package](../hardware/shared/P1/README.md).
-KiCad XML netlists and IPC-2581 geometry check P1 pin order, assembly datums,
+KiCad XML netlists and IPC-2581 geometry check C2 and P1 pin order, assembly datums,
 critical land patterns and paste apertures. The older R30 and hub have selected
 land and via checks. No export establishes vendor fit, yield or safe operation.
 

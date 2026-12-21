@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+board:
+  name: pf_c2
+  full_name: PowerFinger C2 MS50SFA1
+  vendor: others
+  socs:
+    - name: nrf52832
+    - name: nrf52810

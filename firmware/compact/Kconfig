@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+mainmenu "PowerFinger C2 bench"
+
+config PF_HEAD_TEST
+    bool "Permit a supervised, enclosed optical bench test"
+    default n
+    help
+      Requires an independently reviewed electrical and optical setup.
+      Leave off to lock the switched supply and exercise the contacts only.
+
+config PF_POINTER_TEST
+    bool "Permit a calibrated HID test on an isolated host"
+    depends on PF_HEAD_TEST
+    default n
+    help
+      Enables relative input only after a new encrypted calibration write,
+      host subscription and a full physical release. Never a user release.
+
+source "Kconfig.zephyr"

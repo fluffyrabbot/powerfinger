@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.20.0)
+if(NOT PF_FORM MATCHES "^(ring|pen|puck)$")
+  message(FATAL_ERROR "Choose -DPF_FORM=ring, pen or puck")
+endif()
+list(APPEND BOARD_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
+set(CONF_FILE "prj.conf;forms/${PF_FORM}.conf")
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(powerfinger_c2 C)
+target_include_directories(app PRIVATE src ../shared)
+target_sources(app PRIVATE src/main.c src/input.c src/pat.c src/link.c)
+target_compile_options(app PRIVATE -Wall -Wextra -Werror)

@@ -1,7 +1,8 @@
 # Prototype Spec — Active Validation Lane
 
-Open-source assistive ring mouse. BLE HID. Full design space and rationale at
-the links below — this document is the concise build spec.
+PowerFinger proposes three compact Bluetooth pointers for people who find a
+conventional mouse hard to use. The current revision is ready for design
+review. Fabrication and purchases remain on hold.
 
 - Design matrix: [COMBINATORICS.md](COMBINATORICS.md)
 - Click mechanisms: [CLICK-MECHANISMS.md](CLICK-MECHANISMS.md)
@@ -11,18 +12,20 @@ the links below — this document is the concise build spec.
 
 ## Current engineering revision
 
-Use the [P1 electrical and mechanical designs](../hardware/shared/P1/README.md)
-for new input electronics. Verify the passive switch route and one shared
-controller before replication. The [comparison](BENCH-INPUT-COMPARISON.md)
-includes the puck and adjustable pen grip. Magnetic sensing requires a
-separate shaft experiment. The ring pair and USB hub still follow a usable
-single ring. See the [rubric](GO-NO-GO-RUBRIC.md).
+[C2](../hardware/compact/README.md) puts the sensor beneath the fingertip,
+at the pen's point or under the sliding disc. Each device has a radio, a
+separate primary contact and a mechanism to stop motion on lift. A companion
+tablet or shared moving platform is unnecessary. Inspect the
+[mechanics](../hardware/compact/MECHANICAL.md), [firmware](../firmware/compact/README.md)
+and [sourcing screen](../hardware/compact/SOURCING.md).
+Hold fabrication, orders, cells and wear under the
+[release checks](../hardware/compact/BRINGUP.md). Reserve P1 for the
+[comparison](BENCH-INPUT-COMPARISON.md). Validate one ring before a pair.
 
-Hold custom orders, cells and wear. Earlier product sketches below are
-retained for design history. Their power circuits, costs and wiring cannot
-be combined with P1.
+## Earlier build concepts
 
----
+All remaining sections record design history, including their own legacy
+priorities. Their power circuits, sensors, prices and firmware do not apply to C2.
 
 ## Prototype 1 — Optical Ring Pair (x2 identical units)
 

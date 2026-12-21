@@ -2,7 +2,11 @@
 
 Historical sourcing survey from 2026-03-26. Reconfirm stock before relying on any listing.
 
-**Regulator correction, 2026-12-20 UTC.** The old supplier code points to a [JSY-MK-CH340 module](https://jlcpcb.com/partdetail/jsykj-JSY_MKCH340/C882092). Use [Richtek RT9080-33GJ5, C841192](https://jlcpcb.com/partdetail/RichtekTech-RT908033GJ5/C841192) as the sourcing lead. Discard superseded material lists. See the [current P1 review](../hardware/shared/P1/README.md) for new work.
+For compact C2 devices use [C2 sourcing](../hardware/compact/SOURCING.md)
+and the 3.0 V RT9080-30GJ5. A 3.3 V replacement has no upper tolerance margin
+under the sensor pin table. Keep the ESP examples below with their own designs.
+
+**ESP regulator correction, 2026-12-20 UTC.** The old supplier code points to a [JSY-MK-CH340 module](https://jlcpcb.com/partdetail/jsykj-JSY_MKCH340/C882092). Use [Richtek RT9080-33GJ5, C841192](https://jlcpcb.com/partdetail/RichtekTech-RT908033GJ5/C841192) as the sourcing lead. Discard superseded material lists. See the [P1 review](../hardware/shared/P1/README.md) for fixture work.
 
 This document checks whether each BOM line item across all four PowerFinger
 variants is available from at least two independent distributors, whether listed

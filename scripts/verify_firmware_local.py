@@ -22,6 +22,9 @@ TEST_TIMEOUT = 60
 PROBE_TIMEOUT = 30
 PROBE_OUTPUT_LIMIT = 65536
 PACKETS = {
+    **{f"C2-{board}": tuple(f"hardware/compact/{board}/{board}.kicad_{kind}"
+                            for kind in ("sch", "pcb"))
+       for board in ("ring", "puck", "pen", "tip")},
     **{f"P1-{board}": tuple(f"hardware/shared/P1/{board}/{board}.kicad_{kind}"
                              for kind in ("sch", "pcb"))
        for board in ("core", "light", "axis", "contact")},
@@ -478,6 +481,9 @@ def run_hardware(runner, repo):
     runner.stage("hardware/export-contracts", [
         sys.executable, repo / "scripts/check_p1.py", "--output", runner.report_dir / "kicad/native",
     ])
+    runner.stage("hardware/compact-exports", [
+        sys.executable, repo / "scripts/check_compact.py", "--output", runner.report_dir / "kicad/compact",
+    ])
 
 
 def write_report(path, report):
@@ -530,7 +536,9 @@ def main(argv=None):
                     runner.note(f"doctor/{name}", "failed" if "error" in value else "passed", value.get("error", value.get("version", "available")))
             runner.stage("doctor/ruby-libraries", ["ruby", "-e", "require 'yaml'; require 'csv'"], timeout=PROBE_TIMEOUT)
         if selection["host"]:
-            runner.stage("verifier/regressions", [sys.executable, "-m", "unittest", "scripts.test_verify_firmware_local", "scripts.test_p1"], timeout=COMMAND_TIMEOUT)
+            runner.stage("verifier/regressions", [sys.executable, "-m", "unittest",
+                         "scripts.test_verify_firmware_local", "scripts.test_p1", "scripts.test_compact"],
+                         timeout=COMMAND_TIMEOUT)
             run_host(runner, repo)
             for name, command in (
                 ("contracts", [repo / "scripts/check-contracts-local.sh"]),

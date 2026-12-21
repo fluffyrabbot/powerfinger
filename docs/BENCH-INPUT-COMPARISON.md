@@ -5,6 +5,15 @@
 
 Start with the pointer you already have and choose **Practice only**. Open the HTML file locally in a current desktop browser with the accompanying CSS and scripts. A keyboard operator can cue attempts independently of a participant's mouse button. No hub, installation, account, Web Serial permission or network connection is required. A facilitator's run checks the setup. A person who uses assistive input supplies the usability evidence.
 
+## Separate the fixture from the product
+
+The [compact devices](../hardware/compact/README.md) carry their own motion
+sensor and electronics. A–G here change one shared P1 instrument. Never
+record a standalone device as one of those conditions. A pad-height result
+does not validate a ring's dorsal mass. A handle result cannot establish
+pen stability, disc yaw or performance with a different imager. Carry the
+participant's preferred switch site forward as a hypothesis only.
+
 ## Build one interchangeable fixture
 
 For a first pass with no parts, try the [paper gauge](../companion/web/comparison/fit.html) and an intact mouse. Compare the shape and familiar handles by sight and reach. If another familiar input already delivers a primary mouse press, try it at a separate site with the same pointer. Record this as **Practice only** with the input method and any extra movement. The browser cannot tell which device made a press. Use A–D labels as reminders of the proposed configurations until the matching hardware is present.

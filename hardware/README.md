@@ -6,10 +6,12 @@ publication record.
 
 ## Active designs
 
-Start with [P1](shared/P1/README.md) for the shared three-form controller,
-optical and magnetic heads, dry contact and accessibility comparison fixture.
-Read the [power and wiring limits](shared/P1/ELECTRICAL.md) and [hold points](shared/P1/BRINGUP.md).
-Use a known working pointer for practice. No board or pack is cleared for purchase.
+Start with [C2](compact/README.md) for the compact ring, pen and puck.
+Each device moves across the desk and carries all of its electronics.
+The [P1 comparison fixture](shared/P1/README.md) is a separate bench
+instrument. Its interchangeable tops, heads and contact boards remain useful
+when holding the electronics constant helps isolate a preference.
+Keep both revisions on hold. Use a working pointer for practice.
 
 The earlier [R30 optical ring](ring/R30-OLED-NONE-NONE/MANIFEST.md) and
 [USB hub](shared/USB-HUB/MANIFEST.md) include routed KiCad boards and editable
@@ -24,6 +26,7 @@ still require independent verification. Keep the R30 fixture off the body.
 
 ## Required Structure
 
+- `compact/` — C2 product boards, shared tip, enclosures and service instructions
 - `ring/` — ring-specific CAD, PCB, assembly, and disassembly files
 - `wand/` — wand-specific CAD, PCB, assembly, and disassembly files
 - `shared/` — reusable modules, accessories, footprints, batteries, connectors,
@@ -32,7 +35,7 @@ still require independent verification. Keep the R30 fixture off the body.
 
 ## Publication Packets Present Today
 
-- `ring/R30-OLED-NONE-NONE/` — active validation-lane ring packet
+- `ring/R30-OLED-NONE-NONE/` — earlier optical validation packet
 - `ring/R30-BALL-NONE-NONE/` — deferred research packet for ball+Hall sensing
 - `wand/WSTD-BALL-NONE-NONE/` — wand hedge-lane packet
 - `shared/USB-HUB/` — hub packet used by multi-device composition
@@ -66,5 +69,5 @@ Active-lane packets may also include:
 - Every battery selection must satisfy `docs/BATTERY-SAFETY.md`.
 - Claims in hardware notes must match `docs/GO-NO-GO-RUBRIC.md`.
 - Do not mark unvalidated variants as production-ready.
-- Do not start secondary hardware variants before the active ring + hub packets
-  have concrete first-board outputs and linked validation evidence.
+- Require [device-specific evidence](compact/BRINGUP.md) before any release.
+  Sharing a circuit or a comparison trial does not qualify another form.

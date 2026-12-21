@@ -1,6 +1,12 @@
 # Power Budget — Component-Level Estimates
 
-For new hardware use the [P1 supply analysis](../hardware/shared/P1/ELECTRICAL.md)
+For compact products use the [C2 circuit and current limits](../hardware/compact/ELECTRICAL.md)
+and `python3 scripts/compact_limits.py`. The radio is an nRF52832, the optical
+supply is switched and an independent voltage detector gates the regulator.
+No C2 cell or runtime is qualified. Measure startup, active motion, static load,
+advertising, idle, brownout and recovery with the assembled radio and loom.
+
+For the comparison fixture use the [P1 supply analysis](../hardware/shared/P1/ELECTRICAL.md)
 and reproduce the calculations with `python3 scripts/p1_limits.py`. The 220 kΩ
 pair draws 8.41 µA at 3.70 V, with no NTC leg. Measure the whole system under
 load, including active-low switches, sensor, regulator, BLE and sleep transitions.

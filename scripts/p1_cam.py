@@ -189,7 +189,7 @@ def separation(named):
     return min((p.distance(q) for (s, p), (t, q) in combinations(named, 2) if s != t), default=None)
 
 
-def bore_clearances(physical, vias, masks):
+def bore_clearances(physical, vias, masks, tented_diameter=.25):
     """Finished hole edge distances in mm. Separate tented vias from open plated pads."""
     exposure = geo.union_all([opening for side in masks for opening in side])
     tented, opened = [], []
@@ -197,7 +197,7 @@ def bore_clearances(physical, vias, masks):
         centre = geo.Point(x, y)
         radius = diameter / 2
         foreign = min(centre.distance(poly) for layer in physical for label, poly in layer if label != net)
-        if diameter == .25:
+        if diameter == tented_diameter:
             tented.append((foreign - radius, centre.distance(exposure) - radius))
         else:
             opened.append(foreign - radius)
@@ -286,6 +286,24 @@ def svg_path(shape):
     return "".join(segments)
 
 
+def preview(label, size, report, layers, points, holes, mask, paste, border):
+    return dict(
+        label=label, stats=report, size=size, profile=svg_path(border),
+        metal=[[(net, svg_path(g)) for net, g in side] for side in layers],
+        holes=[(net, x, -y, d) for net, x, y, d in holes],
+        pins=[(net, ".".join(key), x, -y) for net, key, x, y in points],
+        masks=["".join(map(svg_path, side)) for side in mask],
+        stencil=["".join(map(svg_path, side)) for side in paste])
+
+
+def write_review(root, evidence, boards, revision):
+    (root / "cam.json").write_text(json.dumps(evidence, indent=2, allow_nan=False)+"\n", encoding="utf-8")
+    payload = json.dumps(boards, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    html = template.replace("{{revision}}", revision).replace("/* boards */", payload)
+    (root / "copper.html").write_text(html, encoding="utf-8")
+
+
 def export(root, native, parts, with_dc=False):
     results = {}
     boards = {}
@@ -301,19 +319,12 @@ def export(root, native, parts, with_dc=False):
                     import p1_dc
                 p1_dc.export(root, layers, points, holes)
             results[name] = report
-            boards[name] = dict(
-                stats=report, size=SIZES[name], profile=svg_path(border),
-                metal=[[(net, svg_path(g)) for net, g in side] for side in layers],
-                holes=[(net, x, -y, d) for net, x, y, d in holes],
-                pins=[(net, ".".join(key), x, -y) for net, key, x, y in points],
-                masks=["".join(map(svg_path, side)) for side in mask],
-                stencil="".join(map(svg_path, paste[0])))
+            label = {"core": "Controller", "light": "Optical head", "axis": "Magnetic head",
+                     "contact": "Switch"}[name]
+            boards[name] = preview(label, SIZES[name], report, layers, points, holes, mask, paste, border)
     evidence = {
         "method": "Dark KiCad X2 polygons minus metric plated bores. Group annuli across layers. "
                   "Match physical islands to schematic pins and the P1 pin table.",
         "units": "mm", "segments_per_quadrant": CHORDS, "clearance_tolerance": EPS,
         "gerbonara": version("gerbonara"), "shapely": geo.__version__, "boards": results}
-    (root / "cam.json").write_text(json.dumps(evidence, indent=2)+"\n", encoding="utf-8")
-    payload = json.dumps(boards, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
-    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
-    (root / "copper.html").write_text(template.replace("/* boards */", payload), encoding="utf-8")
+    write_review(root, evidence, boards, "P1")

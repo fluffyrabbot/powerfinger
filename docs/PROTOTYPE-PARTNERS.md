@@ -1,9 +1,35 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Choosing a prototype partner for PowerFinger
 
-The first purchase worth considering is a working comparison fixture, a recorded bench run, and the right to reproduce both. PowerFinger has editable hardware and firmware sources. Physical ring fit, click usability, optical tracking on a tray, power consumption and achieved unit cost still need evidence. Allow up to $15 in fitted prototype parts for the base ring and $25 per other variant. Quote engineering, fixture fabrication, assembly, sourcing, freight and participant work separately.
+Partner discussions should start with the [three standalone C2 devices](../hardware/compact/README.md).
+Ask about the sensor, pack, assembly and landed cost of one ring before paying
+for duplication. Treat the P1 comparison fixture as optional test equipment.
+The fitted limits are $15 for the ring and $25 each for pen and puck.
+Separate engineering, assembly, tooling, freight, channel support and
+participant work from these limits. The fixture investigations below
+remain useful for accessibility research. They do not define the products.
 
-## Choose the route by the missing capability
+## First product conversation
+
+Ask a potential manufacturer and catalog partner which single use case they
+would take on. A first review should cover the actual C2 point, radio land
+drawing, protected pack, closed optical enclosure and cost at one and ten.
+Ask for the assumptions and uncertainty behind each quote. Do not treat
+a fixture demonstration as a compact product trial.
+
+- For a manufacturing partner, ask who funds engineering, test tooling and
+  inventory, who owns editable changes, and who handles certification,
+  distribution, returns and replacements.
+- For an assistive technology partner, ask which gap in its range is real,
+  what evidence users would want and who will support setup, access needs
+  and repairs. Check whether the relationship requires a paid custom order.
+- Retain the open hardware and firmware terms. Decide on any spend or public
+  product claim only after reviewing the scope and [open gates](../hardware/compact/BRINGUP.md).
+
+## Separate comparison and earlier supplier research
+
+The options below concern experiments with interchangeable supports and
+earlier boards. None authorizes building, purchasing or a trial.
 
 | Situation | Recommended partner and scope | Evidence that earns the next expense |
 |---|---|---|
@@ -17,13 +43,13 @@ The first purchase worth considering is a working comparison fixture, a recorded
 
 **Shenzhen leads.** TroubleMaker advertises shared lab access, freelancer collaboration and outsourced development. Ask for the hands-on arrangement and name the optical/electrical work in the inquiry. Seeed Fusion lists PCB assembly, sourcing, mechanical services and functional-test fixtures. Ask separately for DFM review, fixture work and assembly. Confirm staffing, lab availability, exact optics and small-quantity terms directly before arranging travel. These are capability leads, with no engagement or quotation assumed. [TroubleMaker](https://troublemakershenzhen.com/) · [Seeed Fusion services](https://support.seeed.cc/portal/en/kb/articles/what-is-fusion) · [Seeed testing services](https://www.seeedstudio.com/fusion-testing-solutions.html)
 
-## What to pitch
+### Earlier fixture discussion
 
 > PowerFinger is an offline, repairable pointing device for people with limited wrist movement. We want to learn whether a person can rest their hand, move a pointer, select text and drag on a tray. We have a ring design and three ways to test the same optics. We are looking for an engineering partner who can put those fixtures on a bench with us, show us what fails, and return the editable fixes. Please itemize the fitted parts separately from minimum buys, assembly and engineering fees.
 
 Bring or send the revision identifier, a one-page drawing or unpowered shell, the exact sensor/lens/emitter requirements, one local test document, and the [comparison worksheet](BENCH-INPUT-COMPARISON.md). A video from a donor fixture should be labelled as donor evidence. When physical evidence is unavailable, show the design and ask to reproduce a defined measurement. Keep the hub's existing quote path and the ring's DFM-only annex distinct. The three-condition sled is a test fixture. [Factory packet](sensors-converge-2026/SHENZHEN-SEEED-QUOTE-PACKET.md)
 
-## A first work order either partner can quote
+### Earlier fixture work order for comparison
 
 1. List what the lab already has and what it will purchase. Require exact optical kit contents, assembly drawings, contact force, source, MOQ and an estimate at one and ten units. Identify the responsible engineer and agree on separate charges for engineering, prototypes and rework. Define who retains and ships good and failed samples.
 2. Start with an unpowered fit mock and a powered, off-body optical fixture. Include the board, cell dummy, harness bend, lens, feet and reopenable lid in the fit check. Return dimensions, collision photos, and the observed optical gap under load. On the powered fixture, show rail readings, acquisition of sensor identity, emitter operation, reversible X/Y, button release and raw HID logs.

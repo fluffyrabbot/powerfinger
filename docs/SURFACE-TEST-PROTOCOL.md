@@ -1,8 +1,12 @@
 # Surface Compatibility Test Protocol
 
-A complete, reproducible test protocol for evaluating PowerFinger tracking
-performance across all target surfaces. Designed to be executable on day 1 of
-hardware arrival by someone who has never tested a mouse sensor before.
+Use the same six surfaces across the three compact devices. Meet the
+[C2 review gates](../hardware/compact/BRINGUP.md) before any powered work.
+Keep the emitter enclosed throughout bench qualification. Use the
+[C2 capture protocol](../firmware/compact/README.md#calibration) for
+these boards. Record glass failures explicitly. Treat a tile, overlay,
+different nose angle, support or switch location as a new condition.
+The earlier setup examples below are specific to their hardware.
 
 References:
 - Prototype spec: [PROTOTYPE-SPEC.md](PROTOTYPE-SPEC.md)

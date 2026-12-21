@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
-<title>P1 · Parts and minimum purchases</title>
+<title>{{revision}} · Parts and minimum purchases</title>
 <style>
 *{box-sizing:border-box}
 :root{font-family:system-ui,sans-serif;color:#152f3b;background:#f8f8f4;line-height:1.55;font-variant-numeric:tabular-nums}
@@ -46,31 +46,31 @@ h2.sep{border-top:1px solid #bececc;padding-top:1.1rem;margin-top:1.08rem}
 @media(max-width:28rem){.grid,.grid.two{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr);gap:0}dd{text-align:left;margin-bottom:.45rem}}
 @media print{body{padding:0;font-size:10pt}button,footer a{display:none}section,aside{break-inside:avoid}}
 </style>
-<header><a href="index.html">← PowerFinger / P1</a><strong>Estimate only · Hold fabrication and orders</strong></header>
+<header><a href="index.html">← PowerFinger / {{revision}}</a><strong>Estimate only · Hold fabrication and orders</strong></header>
 <h1>What can the parts cost?</h1>
 <p>Compare the parts installed in one device with the money needed to buy a whole batch.
 Prices stay in this tab. No data is sent or saved by the page.</p>
-<noscript>For the full static comparison open <a href="cost-screen.csv">the cost sheet</a>.</noscript>
+<noscript>For the full static comparison open <a href="{{screen}}">the cost sheet</a>.</noscript>
 <main>
 <section aria-label="Cost assumptions" id="controls">
 <div class="grid two">
 <label>Design<select id="form">
 <option value="ring">Ring</option><option value="puck">Puck</option><option value="pen">Pen</option>
-<option value="fixture">Fixture A–G</option></select></label>
+{{fixture}}</select></label>
 <label>Quantity<select id="units"><option value="1">One</option><option value="10">Ten</option></select></label>
 </div>
-<label>Switch socket<select id="socket"><option value="panel">Fixed in a case</option>
+<label style="{{socket}}">Switch socket<select id="socket"><option value="panel">Fixed in a case</option>
 <option value="inline">Inline on the lead</option></select></label>
 <p class="hint">Use USD per set at this quantity, with a decimal point. Minimum and order multiple
 are numbers of sets. A blank field uses the displayed assumption.</p>
 <fieldset id="kitGroup">
-<legend>Complete optical kit</legend>
+<legend>{{optic}}</legend>
 <div class="grid">
-<label>USD per kit<input id="kit" type="text" inputmode="decimal" autocomplete="off"></label>
+<label>USD per set<input id="kit" type="text" inputmode="decimal" autocomplete="off"></label>
 <label>Minimum<input id="kitMin" type="text" inputmode="numeric" placeholder="1" autocomplete="off"></label>
 <label>Multiple<input id="kitStep" type="text" inputmode="numeric" placeholder="1" autocomplete="off"></label>
 </div>
-<p class="hint">PAW3204DB-TJ3L, matching lens, emitter, clip and stops. A sensor price alone is incomplete.</p>
+<p class="hint">{{parts}}</p>
 </fieldset>
 <fieldset id="packGroup">
 <legend>Future protected battery</legend>
@@ -110,8 +110,8 @@ limit before fees.</p>
 Include splices and strain relief in a full quote. Delivery, tax, assembly, waste and tools are extra.</p>
 </aside>
 </main>
-<footer><a href="cost-screen.csv">All estimates</a><a href="cost-detail.csv">Parts and assumptions</a>
-<a href="connector-detail.csv">Lead quantities</a><a id="sheet" href="ring-unpriced.csv">Blank quote for this build</a></footer>
+<footer><a href="{{screen}}">All estimates</a><a href="{{detail}}">Parts and assumptions</a>
+<a href="{{extra}}">{{extraLabel}}</a><a id="sheet" href="{{first}}">Blank quote for this build</a></footer>
 <script>
 "use strict";
 const cases = /* price cases */;
@@ -153,15 +153,15 @@ function select() {
         el(id+"Group").hidden = usd(allowance) === 0n;
         el(id).placeholder = allowance;
     }
-    el("sheet").href = current.form + (current.units === "10" ? "-10" : "") + "-unpriced.csv";
+    el("sheet").href = current.sheet;
     refresh();
 }
 function calculate() {
-    const choice = el("socket").value;
+    const choice = current.mixed_per_unit_usd ? "mixed" : el("socket").value;
     const units = BigInt(current.units);
     const limit = usd(current.fitted_limit_usd);
-    let fitted = usd(current[choice+"_and_wire_per_unit_usd"]);
-    let cash = usd(current[choice+"_and_wire_batch_usd"]);
+    let fitted = usd(current[choice+"_per_unit_usd"]);
+    let cash = usd(current[choice+"_batch_usd"]);
     const names = [], orders = [];
     let allowance = 0n;
     for (const id of ["kit", "pack"]) {
@@ -171,7 +171,7 @@ function calculate() {
         const min = read(id+"Min", false);
         const step = read(id+"Step", false);
         const pieces = ((units > min ? units : min) + step - 1n) / step * step;
-        const name = id === "kit" ? "optical kit" : "protected pack";
+        const name = id === "kit" ? "{{kitName}}" : "protected pack";
         names.push(name);
         orders.push(pieces+" × "+name+" at "+money(price)+(el(id).value.trim() ? " entered" : " assumed"));
         allowance += price;
@@ -227,6 +227,7 @@ el("reset").addEventListener("click", () => {
     fields.forEach(field => field.value = "");
     refresh();
 });
+if (cases.some(c => c.form === location.hash.slice(1))) el("form").value = location.hash.slice(1);
 select();
 </script>
 </html>

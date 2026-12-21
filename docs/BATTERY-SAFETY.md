@@ -1,11 +1,15 @@
 # Battery Safety and Charging Specification
 
-> **Current boundary.** No cell is approved for P1. Use an off-body
-> current-limited simulator. A future verified removable protected pack
-> would be disconnected for supervised charging in a matching external
-> charger. P1 has no charger, NTC or VBUS path. The older R30 charger
-> remains disconnected from cells. [P1 acceptance record](../hardware/shared/P1/BRINGUP.md)
-> takes precedence over the earlier onboard charging analysis below.
+> **Hold all cells.** C2 is the compact family. Its [electrical limits](../hardware/compact/ELECTRICAL.md)
+> and [release record](../hardware/compact/BRINGUP.md) govern this revision.
+> P1 is the [comparison fixture](../hardware/shared/P1/BRINGUP.md).
+> Neither has an onboard charger or a USB power path. After independent review
+> the first source would be an off-body, current-limited simulator. Require a
+> qualified removable protected pack and supervised, disconnected charging in
+> matching external equipment before any later cell work. Keep the R30 charger
+> disconnected from cells.
+
+## Earlier onboard charging study
 
 Comprehensive safety analysis for LiPo cells in the PowerFinger ring form
 factor. This document specifies required protections, thermal constraints, charge

@@ -2,27 +2,31 @@
 
 ## What to Build
 
-**Hold orders.** Start with a working pointer and the
-[offline comparison](BENCH-INPUT-COMPARISON.md). Use the
-[shared P1 design](../hardware/shared/P1/README.md) for new electronics.
-The first product question remains whether one ring supports everyday input.
-Verify that before duplicating a radio or building the USB hub.
+**Hold orders.** [C2](../hardware/compact/README.md) is the compact family.
+The [P1 instrument](../hardware/shared/P1/README.md) isolates support and
+switch effects. Keep [comparison](BENCH-INPUT-COMPARISON.md) data separate
+from device results.
 
-| Form | Bench population | What can be compared | Parts allowances |
-|---|---|---|---:|
-| Ring | One core, one LIGHT, one CONTACT or remote | 30° floating finger support and optional offset low support | $9.52 |
-| Puck | Reuse the same optics and primary switch | Flat, unretained concave top with remote click | $9.92 |
-| Pen | Reuse the optical base for grip trials. Test X and Y magnetic boards separately | Adjustable grip and enlarged radio tray. Roller coupling remains open | $15.84 |
-| Comparison fixture | One core and LIGHT with two independently selectable contacts | Three forms, fixed and floating low supports and passive paddle. External simulator priced as a tool | $18.17 |
+| Form | What slides | Switch | Fitted USD at one |
+| --- | --- | --- | ---: |
+| Ring | 9 mm tip board under the finger, electronics on the open band | Recessed primary | 14.32 |
+| Pen | 9 mm board at the point of a 50° pen, wide radio tail | Independent grip key | 15.71 |
+| Puck | One 28 mm disc with its own underside imager | Independent top key | 13.86 |
+| P1 test fixture | One CORE plus LIGHT under interchangeable supports | CONTACT or passive remote | 18.17 planning allowance |
 
-The complete base ring has a $15 fitted-parts limit. Other variants have a
-$25 limit. The table adds up planning allowances. The fixed-socket ring
-estimate is $11.34 at one and $10.83 each at ten. Pricing and supplier
-drawings remain incomplete. Direct optical tracking remains surface-dependent,
-especially on clear glass.
-Magnetic sensing measures shaft rotation, so slip can still defeat tracking.
-Record actual performance on wood, glass, fabric, paper, glossy magazine
-and matte plastic. Keep any matte-tile repeats separate.
+Read [C2 cost assumptions](../hardware/compact/SOURCING.md). Each compact
+device needs a separate test on every surface. Glass is a negative control.
+A matte overlay is another surface. Tally slips, unintended clicks and
+repositioning failures alongside usable strokes.
+
+| C2 surface | Ring | Pen | Puck |
+| --- | --- | --- | --- |
+| Wood desk | Untested | Untested | Untested |
+| Clear glass | No claim | No claim | No claim |
+| Fabric | Untested | Untested | Untested |
+| Paper | Untested | Untested | Untested |
+| Glossy magazine | Untested | Untested | Untested |
+| Matte plastic | Untested | Untested | Untested |
 
 The variant catalogue below preserves earlier estimates and alternative
 sensing concepts for defensive publication. Its priorities predate the
@@ -42,8 +46,8 @@ orthogonal axes. This serves two purposes:
    The enumeration makes it harder for anyone to patent these combinations after
    this publication date. See [IP-STRATEGY.md](IP-STRATEGY.md).
 
-The opinionated defaults above are what we recommend building now. The matrix
-below remains the broader design space and defensive publication record.
+Only the compact C2 proposals at the top of this page are candidates for
+product review. Keep fabrication on hold.
 
 ---
 
@@ -589,10 +593,10 @@ Build the ones at the top of this document.
 
 ---
 
-## Recommended Build Order
+## Historical experiment order
 
-See "What to Build" at the top of this document for the summary. Full phased
-build order below.
+Earlier priorities and parts estimates follow. Use the [C2 decisions](../hardware/compact/BRINGUP.md)
+for current work.
 
 ### Phase 2 — Alternative Sensing + Wand + Puck (P1–P2)
 

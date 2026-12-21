@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "PowerFinger_C2")(type "KiCad")(uri "${KIPRJMOD}/../Compact.pretty")(options "")(descr "PowerFinger C2 | CERN-OHL-S-2.0"))
+)

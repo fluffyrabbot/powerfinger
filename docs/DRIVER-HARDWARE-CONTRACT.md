@@ -1,19 +1,16 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Active-Lane Driver/Hardware Contract
 
-This document records the minimum contract between the current firmware drivers
-and the active hardware packets. Its purpose is narrow: keep software bring-up
-honest even while CAD, board placement, and first-board routing are still moving.
+For all three compact forms use the [C2 electrical contract](../hardware/compact/ELECTRICAL.md)
+and [Zephyr bench firmware](../firmware/compact/README.md). Pin numbers
+refer to the Minew module drawing. C2 has no VBUS, charger, USB hub dependency,
+serial monitor or cell ADC. A normally open primary is distinct from the
+contact that permits optical motion. Check the compiled devicetree against
+the native boards. Hold every power source pending review.
 
-The firmware architecture is mostly stable across mechanical changes. The ring
-runtime reads a small sensor interface, applies calibration and click
-suppression in sensor counts, then scales motion and emits HID reports. The
-hub runtime accepts ring reports, applies roles, and emits one USB HID mouse. CAD can change around that shape.
-Electrical semantics, focal geometry, battery safety, and RF behavior cannot.
+## Earlier instruments
 
-## Scope
-
-For new input boards use the [P1 electrical contract](../hardware/shared/P1/ELECTRICAL.md)
+For the comparison fixture use the [P1 electrical contract](../hardware/shared/P1/ELECTRICAL.md)
 and [measurement profiles](../hardware/shared/P1/BRINGUP.md). The ring and
 puck share the PAW3204 serial head, GPIO5 primary wake and GPIO10 head enable.
 The pen reuses 4/7 as SCL/SDA and adds GPIO1 as a second switch and wake source.

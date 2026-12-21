@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: MIT */
+/dts-v1/;
+#include <nordic/nrf52810_qfaa.dtsi>
+#include "pf_c2.dtsi"

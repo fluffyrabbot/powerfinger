@@ -107,10 +107,10 @@ def targets(parts):
     return totals
 
 
-def netlist(root, group):
+def netlist(root, group, library="PowerFinger_P1"):
     comps = root.findall("./components/comp")
     actual = {p.attrib["ref"]: (p.findtext("value"), p.findtext("footprint")) for p in comps}
-    expected = {r: (p["value"], "PowerFinger_P1:" + p["footprint"]) for r, p in group.items()}
+    expected = {r: (p["value"], library + ":" + p["footprint"]) for r, p in group.items()}
     require(len(actual) == len(comps) and actual == expected,
             f"unexpected population {set(actual.items()) ^ set(expected.items())}")
     pins = {}
@@ -291,7 +291,7 @@ def board_pads(doc, layer, pins=None):
             if key is None:
                 continue  # Vias are checked from drill features.
             ref, number = key.attrib["componentRef"], key.attrib["pin"]
-            if pins is not None and layer == "F.Cu":
+            if pins is not None and layer in ("F.Cu", "B.Cu"):
                 expected = pins.get((ref, number))
                 net = group.get("net", "")
                 require(net.startswith("unconnected-") if expected == "-" else net == "/" + str(expected),

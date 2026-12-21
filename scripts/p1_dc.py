@@ -29,12 +29,12 @@ STRESS = 2 * (1 + .00393 * (60 - 20))  # half all thicknesses, hot
 RADIUS = .15  # mm, disk at each contacted pad centre
 
 
-def barrel_r(d_mm):
-    """Thin-walled cylindrical shell. Nominal 1 mm board and 20 µm wall."""
-    return RHO * .001 / (math.pi * d_mm * .001 * 20e-6)
+def barrel_r(d_mm, thickness_mm=1, wall_um=20):
+    """Thin-walled cylindrical shell with a nominal 20 µm wall by default."""
+    return RHO * thickness_mm * .001 / (math.pi * d_mm * .001 * wall_um * 1e-6)
 
 
-def mesh(layers, holes, net, step, size):
+def mesh(layers, holes, net, step, size, thickness_mm=1, wall_um=20):
     """Create sparse node numbers for all occupied cells. Short each via rim."""
     x = np.arange(step/2, size[0], step)
     y = -np.arange(step/2, size[1], step)
@@ -58,19 +58,19 @@ def mesh(layers, holes, net, step, size):
             touched.update(ids)
             nodes[ids] = ids[0]
             ends.append(ids[0])
-        edges.append((*ends, 1/barrel_r(d)))
+        edges.append((*ends, 1/barrel_r(d, thickness_mm, wall_um)))
     _, inverse = np.unique(nodes, return_inverse=True)
     grid[occupied] = inverse
     links = [(inverse[a], inverse[b], g) for a, b, g in edges]
     return grid, links, x, y
 
 
-def laplace(grid, links):
+def laplace(grid, links, sheet=SHEET):
     """Conductance matrix in siemens. Ignore empty space and shorted edges."""
     pairs = []
     for a, b in ((grid[:, 1:], grid[:, :-1]), (grid[:, :, 1:], grid[:, :, :-1])):
         keep = (a >= 0) & (b >= 0) & (a != b)
-        pairs.append((a[keep], b[keep], np.full(keep.sum(), 1/SHEET)))
+        pairs.append((a[keep], b[keep], np.full(keep.sum(), 1/sheet)))
     if links:
         pairs.append(tuple(map(np.array, zip(*links))))
     row, col, g = (np.concatenate(blocks) for blocks in zip(*pairs))
