@@ -1,5 +1,8 @@
 # Consumer Product Tiers — RFC
 
+> **Held.** This page plans tiers for the fingertip ring. The [access box and forearm cuff](ACTIVE-LANE-CHECKLIST.md)
+> lead. The cost limits below apply only to held designs.
+
 PowerFinger prototypes validate sensing, firmware, and form factor. This document
 asks: if this becomes a consumer product, where should the SKU lines be drawn?
 

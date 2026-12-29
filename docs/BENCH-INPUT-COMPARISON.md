@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Which support and switch work for this person?
 
+> **Held with the P1 fixture.** Start with the [first round](FIRST-ROUND.md), which
+> uses free and borrowed options as setups 1 to 9. A–G below apply only to P1.
+
 [Open the offline tasks](../companion/web/comparison/index.html) · [Fixture drawings and assembly](../hardware/shared/P1/fixture/README.md) · [Wiring](../hardware/shared/P1/ELECTRICAL.md)
 
 Start with the pointer you already have and choose **Practice only**. Open the HTML file locally in a current desktop browser with the accompanying CSS and scripts. A keyboard operator can cue attempts independently of a participant's mouse button. No hub, installation, account, Web Serial permission or network connection is required. A facilitator's run checks the setup. A person who uses assistive input supplies the usability evidence.
@@ -68,6 +71,6 @@ One row per setup and surface. Link raw exports, settings, fixture images and an
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
 
-Use [Gate 1](GO-NO-GO-RUBRIC.md#gate-1--single-ring-human-control-loop) on both rigid surfaces for the actual integrated ring. Require latency <20 ms, dropout <2%, cumulative jitter <5 px, mean click displacement <2 px and zero click failures in 50 attempts. A donor run, an assisted alternative, a browser result without calibration or a different support cannot qualify that ring.
+Use [Ring Gate 1](GO-NO-GO-RUBRIC.md#ring-gate-1--single-ring-human-control-loop) on both rigid surfaces for the actual integrated ring. Require latency <20 ms, dropout <2%, cumulative jitter <5 px, mean click displacement <2 px and zero click failures in 50 attempts. A donor run, an assisted alternative, a browser result without calibration or a different support cannot qualify that ring.
 
 If B improves control over A or G improves control over F, prioritize an independently placed switch. If C enables rest or independent acquisition, prioritize the puck for that user. If D improves sustained use, retain the measured grip before changing tracking technology. Compare E's height against its steering error. If A is preferred and meets the same criteria, retain the local switch. If every support fails on the same surface, investigate the shared optics and surface first. Preserve individual preferences instead of choosing one universal winner.

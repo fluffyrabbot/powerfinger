@@ -9,13 +9,14 @@ This directory is reserved for ring-specific hardware deliverables.
   - `R30-OLED-NONE-NONE/`
   - `R30-BALL-NONE-NONE/`
 - `R30-OLED-NONE-NONE/` now includes first-pass `kicad/` and `cad/` skeletons
-  plus first-board checklists for the active optical validation lane.
+  plus first-board checklists for the held optical ring.
 - `R30-BALL-NONE-NONE/` remains BOM + service-baseline only and is deferred
-  until the active ring + hub lane clears its gates.
+  with the rest of the ring work.
 - Those packets are grounded in the BOM intent files in `hardware/bom/` and define
   the minimum serviceability baseline for the first real hardware drop.
-- The first hardware lane to prove itself remains the optical ring pair + hub
-  validation path described in the top-level README.
+- **Held.** The [access box and forearm cuff](../../docs/ACTIVE-LANE-CHECKLIST.md)
+  lead. These packets stay as published designs with
+  [terms for reopening](../../docs/GO-NO-GO-RUBRIC.md#held-ring-gates).
 
 ## Expected Contents Per Variant
 

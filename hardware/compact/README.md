@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # C2 · Compact surface pointers
 
+> **Held.** The [access box and forearm cuff](../../docs/ACTIVE-LANE-CHECKLIST.md) lead.
+> [What the review found](../../docs/DESIGN-RED-TEAM.md#what-happened-to-the-standing-designs).
+
 **Hold fabrication, ordering, power, cells and wear.** The four routed
 projects and mechanical assemblies are design proposals. No tested surface,
 force, RF range, travel precision, operating life or final price is claimed.

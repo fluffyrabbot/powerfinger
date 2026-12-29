@@ -1,5 +1,47 @@
 {
   "license": "CERN-OHL-S-2.0",
+  "policy_version": 2,
+  "hard_cost_ceiling": null,
+  "currency": "USD",
+  "figure_status": "single-unit fitted estimates with allowances; no quotes; box excluded from cuff and head figures",
+  "review_if_fitted_exceeds_reference_by_percent": 25,
+  "forms": {
+    "box": {
+      "fitted_reference": 18.2,
+      "cheapest_useful": 10.5,
+      "cost_to_person": null
+    },
+    "cuff_own_mouse": {
+      "fitted_reference": 5.91,
+      "cheapest_useful": 2.0,
+      "cost_to_person": null
+    },
+    "cuff_tablet": {
+      "fitted_reference": 43.89,
+      "cheapest_useful": 25.3,
+      "cost_to_person": null
+    },
+    "micro_stick": {
+      "fitted_reference": 16.77,
+      "cheapest_useful": 10.48,
+      "cost_to_person": null
+    },
+    "dot_tracker": {
+      "fitted_reference": 106.98,
+      "cheapest_useful": 0,
+      "cost_to_person": null
+    },
+    "puck_held": {
+      "fitted_reference": 39.24,
+      "cheapest_useful": null,
+      "cost_to_person": null
+    }
+  },
+  "held_limits_apply_to": [
+    "P1",
+    "R30-OLED-NONE-NONE",
+    "C2"
+  ],
   "base_ring_max_usd": 15,
   "per_variant_max_usd": 25
 }

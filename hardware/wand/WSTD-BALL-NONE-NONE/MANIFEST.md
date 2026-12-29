@@ -2,14 +2,14 @@
 # WSTD-BALL-NONE-NONE Manifest
 
 **Historical concept.** The analog sensor plan below is preserved as design
-history. Use the [P1 controller and shaft test](../../shared/P1/README.md)
-with the current pen firmware. No order, assembly or charging from this packet.
+history. The [P1 controller and shaft test](../../shared/P1/README.md)
+is held too, so start no new work from either. No order, assembly or charging from this packet.
 
 ## Status
 
 - Variant ID: `WSTD-BALL-NONE-NONE`
 - Form factor: wand
-- Lane: hedge lane
+- Lane: held
 - Publication state: BOM-backed hardware packet, pre-CAD, pre-PCB
 - BOM source: [hardware/bom/WSTD-BALL-NONE-NONE.csv](../../bom/WSTD-BALL-NONE-NONE.csv)
 - BOM target: `~$14` at prototype scale

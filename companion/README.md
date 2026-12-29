@@ -1,7 +1,8 @@
 # Companion App
 
-For support and switch comparisons, use the separate [offline task page](web/comparison/index.html)
-and [operator guide](../docs/BENCH-INPUT-COMPARISON.md). Open the file directly
+For trials with free and borrowed equipment, use the separate [offline task page](web/comparison/index.html)
+and the [first round](../docs/FIRST-ROUND.md). The held P1 fixture has its own
+[operator guide](../docs/BENCH-INPUT-COMPARISON.md). Open the file directly
 with its neighbouring files in place. No hub or device permission is needed.
 Use [Review two runs](web/comparison/index.html#compare) to open saved JSON files,
 recalculate click results and check the conditions side by side on the same device.
@@ -33,8 +34,8 @@ The companion app is optional configuration software, not a runtime dependency.
 - No host-side input interception
 - No cloud dependency
 - No workflow automation dependency
-- No blocking role in P0 validation
-- Richer app work stays deferred until the active ring + hub lane clears Gate 4
+- No role in the [access box or cuff](../docs/ACTIVE-LANE-CHECKLIST.md) beyond the offline tasks
+- Hub configuration and richer app work are held with the ring and hub
 
 ## Run It Locally
 
@@ -80,8 +81,7 @@ account, cloud service, or connected device.
 - No OTA UX
 - No packaged installable app
 
-Those gaps are intentional for the current program order, not missing blockers
-for the active validation lane.
+Those gaps stay open while the ring and hub are held.
 
 ## What To Read First
 

@@ -8,7 +8,7 @@ footprint Standard/Pro hybrid.
 
 ## Why
 
-- `R30-OLED-NONE-NONE` is the active validation gate for the whole project.
+- `R30-OLED-NONE-NONE` was the validation gate when this was written. It is now held.
 - The Standard optical lane already has enough real risk in battery safety,
   sensor placement, antenna keep-out, and serviceable packaging.
 - The PMW3360 path brings extra rails, different footprints, and higher-power

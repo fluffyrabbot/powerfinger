@@ -6,12 +6,15 @@ publication record.
 
 ## Active designs
 
-Start with [C2](compact/README.md) for the compact ring, pen and puck.
-Each device moves across the desk and carries all of its electronics.
-The [P1 comparison fixture](shared/P1/README.md) is a separate bench
-instrument. Its interchangeable tops, heads and contact boards remain useful
-when holding the electronics constant helps isolate a preference.
-Keep both revisions on hold. Use a working pointer for practice.
+Start with the [access box](box/README.md) and the [forearm cuff](cuff/README.md).
+Both use stock parts, cardboard and equipment the person already owns. Neither has
+a board or a case yet.
+
+## Held designs
+
+[C2](compact/README.md) holds the compact ring, pen and puck. The
+[P1 comparison fixture](shared/P1/README.md) is a separate bench instrument. Do not
+order either.
 
 The earlier [R30 optical ring](ring/R30-OLED-NONE-NONE/MANIFEST.md) and
 [USB hub](shared/USB-HUB/MANIFEST.md) include routed KiCad boards and editable
@@ -26,7 +29,9 @@ still require independent verification. Keep the R30 fixture off the body.
 
 ## Required Structure
 
-- `compact/` — C2 product boards, shared tip, enclosures and service instructions
+- `box/` — access box packet, behaviour and release test
+- `cuff/` — forearm cuff, cardboard version and limits
+- `compact/` — held C2 boards, shared tip, enclosures and service instructions
 - `ring/` — ring-specific CAD, PCB, assembly, and disassembly files
 - `wand/` — wand-specific CAD, PCB, assembly, and disassembly files
 - `shared/` — reusable modules, accessories, footprints, batteries, connectors,
@@ -37,7 +42,7 @@ still require independent verification. Keep the R30 fixture off the body.
 
 - `ring/R30-OLED-NONE-NONE/` — earlier optical validation packet
 - `ring/R30-BALL-NONE-NONE/` — deferred research packet for ball+Hall sensing
-- `wand/WSTD-BALL-NONE-NONE/` — wand hedge-lane packet
+- `wand/WSTD-BALL-NONE-NONE/` — held wand packet
 - `shared/USB-HUB/` — hub packet used by multi-device composition
 - `shared/SOURCE-ALTERNATIVES.md` — cross-variant second-source baseline
 
@@ -48,7 +53,7 @@ These earlier packets include:
 - `ASSEMBLY.md` — non-destructive assembly expectations for the first hardware drop
 - `DISASSEMBLY.md` — battery-safe teardown order and replacement expectations
 
-Active-lane packets may also include:
+Some held packets also include:
 
 - `kicad/` — schematic-capture and placement inputs for KiCad work
 - `cad/` — editable OpenSCAD source for first-pass mechanical envelopes

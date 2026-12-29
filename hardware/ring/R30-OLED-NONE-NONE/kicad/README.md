@@ -3,10 +3,10 @@
 
 **Earlier off-body packet.** Keep cells and charging disconnected.
 The regulator land pattern lives in [the shared library](../../../shared/P1/PowerFinger.pretty).
-Open the complete repository to retain relative library references. Use
-[P1](../../../shared/P1/README.md) for new input boards.
+Open the complete repository to retain relative library references.
+[P1](../../../shared/P1/README.md) is held too, so start no new electronics from either.
 
-This directory is the PCB/schematic starting point for the active optical ring
+This directory is the PCB/schematic starting point for the held optical ring
 lane. It is intentionally honest about its state: the first routed PCB pass now
 exists, and the power/USB plus MCU/radio plus sensor/click sheets now include
 first-pass symbols. The current KiCad wrapper snapshot is ERC/DRC/parity clean,

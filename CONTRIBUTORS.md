@@ -4,14 +4,15 @@ Want to collaborate or contribute? Add **fluffyrabbit** on Discord.
 
 We're looking for:
 
-- **EE** — ESP32-C3/S3, BLE HID, flex PCB layout, low-power design
-- **ME / Industrial Design** — Parametric ring shell CAD, 3D printing for body-worn devices
-- **Firmware** — ESP-IDF, FreeRTOS, NimBLE, HID report descriptors
-- **Accessibility testers** — People who use alternative input devices daily
+- **Disabled people who point, click or drag differently,** and therapists
+- **Firmware** — RP2040, USB host and device, HID, watchdogs
+- **Making** — Cardboard, foam and simple 3D printing for the cuff
+- **Testing** — People with Windows, macOS, ChromeOS, Android or iPadOS devices for the release test
 
-See [docs/OUTREACH.md](docs/OUTREACH.md) for the full list of communities and
-organizations we're connecting with, and [docs/PROTOTYPE-SPEC.md](docs/PROTOTYPE-SPEC.md)
-for the current build spec.
+See the [active checklist](docs/ACTIVE-LANE-CHECKLIST.md), the
+[access box](hardware/box/README.md) and the [forearm cuff](hardware/cuff/README.md).
+No trial with people starts before the [guiding group](docs/GUIDING-GROUP.md), consent
+and independent review are in place.
 
 ## License
 

@@ -1,9 +1,10 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Design red team: what survived, and what to build instead
 
-**This is a proposal.** It is desk research completed on 2026-12-29. Nothing
-was built, bought, powered or tried by a person. It does not change the
-[active checklist](ACTIVE-LANE-CHECKLIST.md) until the owner decides.
+**The owner accepted these recommendations on 2026-12-29.** The access box and
+forearm cuff now lead, and the [active checklist](ACTIVE-LANE-CHECKLIST.md) and
+[gates](GO-NO-GO-RUBRIC.md) follow them. This is desk research. Nothing was built,
+bought, powered or tried by a person.
 
 ## Recommendation
 
@@ -13,11 +14,11 @@ cursor still during a click, holds a drag with a light and a tone, scrolls, and
 takes switches placed anywhere on the body. If something is unplugged or
 fails, it must let go of every button.
 
-**Test a forearm cuff in the same first round.** An open tray carries the
+**Test a forearm cuff in the same first round.** An open holder carries the
 forearm and the person's own small mouse. It is for people who can move the arm
 but cannot hold anything. This group must not wait for the box to be finished.
 
-**Stop the C2 ring, pen, puck and two-ring boards.** Each fails for reasons
+**Hold the C2 ring, pen, puck and two-ring boards.** Each fails for reasons
 that extra budget does not fix.
 
 | What the person can do | Option | Parts, USD | Next step | Best product found today |
@@ -33,20 +34,24 @@ Parts figures are single-unit estimates with allowances. They are **not
 prices**. Assembly, delivery, tax, set-up and support come on top. The box is
 extra for the cuff, stick and dot tracker.
 
-## Decisions for the owner
+## Owner decisions
 
-1. **Lead.** Replace the ring as the first product goal with the box and cuff?
-   Recommended. No evidence favours the ring for any named group.
-2. **Cost rule.** Adopt the [replacement wording](#proposed-cost-rule)?
-   Recommended. It follows the decision to lift the ceilings.
-3. **Existing devices.** Does a finished commodity mouse or tablet count as the
-   person's own replaceable device, and not as a proprietary dependency?
-   Recommended: yes, if at least two makers work. The cuff depends on this.
-4. **Board work.** Pause C2, P1, R30 and USB hub board work? Recommended. Keep
-   the files as published prior art.
-5. **People first.** Form a small paid group of disabled users and a therapist
-   before any case or board is drawn? Recommended. The repository holds no
-   evidence of demand from any disabled person, therapist or clinic.
+All five were made on 2026-12-29. The [checklist](ACTIVE-LANE-CHECKLIST.md#owner-decisions)
+and [AGENTS.md](../AGENTS.md) carry them.
+
+1. **Lead.** The box and cuff replace the ring as the first product goal. No evidence
+   favours the ring for any named group.
+2. **Cost rule.** The [new wording](#cost-rule) replaces the USD 15 and USD 25
+   ceilings for active work.
+3. **Existing devices.** An ordinary mouse, trackball, tablet or switch counts as the
+   person's own replaceable device if unmodified products from at least two makers
+   work with no vendor software or account. Tablets stay conditional until that is
+   shown.
+4. **Board work.** The C2, P1, R30 and USB hub boards are frozen, apart from factual
+   corrections, safety notes and keeping the checks passing. Nothing is moved or
+   deleted.
+5. **People first.** A small paid [guiding group](GUIDING-GROUP.md) of disabled users
+   and a therapist or loan-service person is formed before any case or board is drawn.
 
 ## What happened to the standing designs
 
@@ -77,9 +82,9 @@ needs a two-axis joint nobody has drawn. It must also be put on and charged
 every day. With the switches in the box, it loses its one-piece advantage.
 
 This is not proof that a finger-worn pointer can never work. Reopen it if
-**either** a named person cannot use the cuff, a strapped touchpad or a cuffed
-pen for a reason a finger-worn part would solve, **or** the cuff trial shows a
-fingertip resting on the desk beating the forearm for anyone.
+**either** a named person cannot use the cuff, a fixed touchpad or a cuffed pen for
+a reason a finger-worn part would solve, **or** the first round shows a fingertip
+resting on the tablet beating the forearm for anyone on both days.
 
 **Pen: retire.** The C2 nose loses its nominal switch margin at about 1 degree
 of extra lean. A battery-free tablet pen in a printed cuff keeps the grip and
@@ -104,12 +109,12 @@ override it**. The summaries below already include those corrections.
 - **Base.** Contribute to [HID Remapper](https://github.com/jfedor2/hid-remapper),
   whose software is MIT licensed. It already has switch jacks, drag lock,
   scroll by moving, axis rotation and printed cases. Draw no new board yet.
-- **Click hold.** Starts at first contact and ends when the pointer has
+- **Steady click.** Starts at first contact and ends when the pointer has
   travelled a set distance, so an ordinary drag still works. A lever offers
   0, 1, 2, 4 and 8 mm. Zero is plain pass-through and also releases everything.
-- **Drag latch.** Shown by lamp and tone. Not offered to anyone who can neither
+- **Held drag.** Shown by lamp and tone. Not offered to anyone who can neither
   see nor hear the cue.
-- **Jacks.** Click, right click or scroll, hold, pause, scroll up, scroll down.
+- **Sockets.** Click, right click or scroll, drag, pause, scroll up, scroll down.
   Every head uses these meanings and adds none of its own.
 - **Release rules.** Unplug, fault, computer sleep and the plain setting all
   let go of every button. A release that failed to send is never dropped.
@@ -121,7 +126,7 @@ read, not run. This is the first thing to prove or disprove.
 **What is not new.** The AMAneo USB adapter's
 [manual](https://brussels.autonomia.org/pdf/docs/1005/AMAneo-USB_DE-EN-EU-_V2-0.pdf)
 already lists "a movement stop while clicking". A lapsed patent, US8704766B1,
-describes an inline click hold with a distance limit. The box has to earn its
+describes an inline cursor hold with a distance limit. The box has to earn its
 place through safe release, drags that still work, a cue people notice, open
 repair and cost.
 
@@ -131,7 +136,7 @@ significantly fewer attempts, and nine preferred it. It also filtered
 overlapping and high-speed clicks, so it supports a trial of this box and does
 not predict the result.
 
-**Limits.** It needs a USB port, and it gives no click hold on a built-in
+**Limits.** It needs a USB port, and it cannot steady clicks on a built-in
 touchpad. It must identify itself as a mouse only, or an iPad may hide the
 on-screen keyboard. Bluetooth pointers need a different build.
 
@@ -139,17 +144,16 @@ on-screen keyboard. Bluetooth pointers need a different build.
 
 [Full record](red-team/cuff.md)
 
-- **Form.** An open tray about 85 mm wide and flat to the desk, with a trough
-  for the forearm. The arm lowers in from above and nothing closes round it.
-  The front section is 90 mm for a closed fist. For an open hand it is hand
-  length plus 10 mm.
+- **Form.** An open holder, flat to the desk and sized from a trace of the arm, with
+  low walls beside the forearm. The arm lowers in from above and nothing closes
+  round it.
 - **Mouse insert, the default.** The person's own small mouse stands on its own
   feet in a floating pocket beside the hand, so arm weight never reaches it.
   Two light springs take up the slack in both directions.
 - **Tablet insert.** A battery-free pen stands upright in the trough over a
   covered pen tablet. The tablet senses the pen and not the resting hand. Build
-  it only if a named person needs it: a field near 20 mm, a steep tray, or a
-  mouse that is too tall or heavy.
+  it only if a named person needs it: a field near 20 mm, or a mouse that is
+  too tall or heavy.
 - **Click.** A switch elsewhere through the box, or a paddle that presses the
   mouse's own button.
 
@@ -163,8 +167,8 @@ adverse effects. That was supervised exercise, not computer access. The nearest
 product for C5 to C7 spinal cord injury is
 [no longer made](https://inclusiveinc.org/products/nogrip-mouse-package).
 
-**Risk.** Numb skin under load. Check the skin before and after every session.
-A mark that has not faded after 30 minutes stops use.
+**Risk.** Numb skin under load. The [cuff packet](../hardware/cuff/README.md#fit)
+sets out who should not try it, the skin checks and the stop signs.
 
 ### Micro stick
 
@@ -236,13 +240,14 @@ a slim Bluetooth mouse with a printed top? If not, publish the tops and stop.
 
 ## Order of work
 
-Each step can end the programme. Steps 2 and 3 can run side by side.
+Each step can end the programme. Steps 2 and 3 can run side by side. The
+[gates](GO-NO-GO-RUBRIC.md) now carry these rules and win if they differ.
 
 | Step | Continue if | Stop if |
 | --- | --- | --- |
-| 1. Form the paid user and therapist group. They choose the tasks and can veto | People from each access profile agree to take part | Nobody with real need is interested. Publish a settings guide |
+| 1. Form the [guiding group](GUIDING-GROUP.md). They advise on the tasks and can veto what is tried on them | People from each access profile agree to take part | Nobody with real need is interested. Publish a settings guide |
 | 2. Free and borrowed trial: best system settings, a second mouse as the button, a borrowed AMAneo, own mouse in a cardboard cuff, tablet pen in the same cuff, desk-supported fingertip, strapped touchpad | Someone still slips on 10% of clicks or fails drags with every option, or the cuff lets someone do a task they could not | Free or borrowed options serve everyone |
-| 3. Release test on stock boards with no person: unplug, hang, sleep, dead battery and out of range, 20 times each | No button is left down on that type of computer | Any button sticks. Offer no latch there |
+| 3. [Release test](../hardware/box/README.md#release-test) on stock parts with no person | No button is left down on that type of computer | An ordinary press sticks, apart from a lost wireless mouse that the lever clears: nobody uses the box. Only the held drag sticks: offer the box there without it |
 | 4. Patched box with people, against a borrowed AMAneo | The same person gains in two separate sessions, or chooses to keep it, **and** someone with no usable pointer completes tasks through it | It ties with free settings and nobody prefers it |
 | 5. Let users choose: box plus cuff, or a one-piece tray with the box inside | One form is clearly preferred | Both are unacceptable |
 | 6. Reference kit, then home loans through existing equipment loan services | Borrowers still use it for a task they chose | Most kits come back unused |
@@ -268,20 +273,21 @@ One reviewer was assigned to attack it. The strongest points:
 
 ## Errors to correct in existing documents
 
-These hold whatever the owner decides. They are not yet changed.
+These hold whatever the owner decides. The last two rows are done. The first
+three are not yet changed.
 
 | File | Correction |
 | --- | --- |
 | [ACCESSIBILITY-RESEARCH.md](ACCESSIBILITY-RESEARCH.md) | The paper cited as Wangdell & Friden 2012 is Harvey and others, *Spinal Cord* 2001. At least four more entries point to the wrong study. The 15 to 20 N "ring use" threshold is unsupported (HUM-7). The fixed smoothing profiles leave most tremor in and break the latency goal (HUM-6) |
 | [IP-STRATEGY.md](IP-STRATEGY.md) | US8648805B2, the main concern, now shows as lapsed for unpaid fees. US8125448B2 is a Microsoft gyroscope patent, not an individual's optical one. US12439511B2 and US12493364B2, granted to Quanta Computer in 2025, are missing (RIV-7). Facts only, for counsel |
 | [WAND-COMPETITIVE.md](WAND-COMPETITIVE.md) | Still claims glass, fabric and any-angle use, which the optical pen does not have (RIV-3) |
-| [GO-NO-GO-RUBRIC.md](GO-NO-GO-RUBRIC.md) | Uses the old ball-and-Hall wand as the automatic fallback |
-| [COMBINATORICS.md](COMBINATORICS.md) | Surface table should read "outside maker rating" for the PAT9125EL. A second device does not always need a hub |
+| [GO-NO-GO-RUBRIC.md](GO-NO-GO-RUBRIC.md) | **Done.** The old ball-and-Hall wand is no longer the automatic fallback |
+| [COMBINATORICS.md](COMBINATORICS.md) | **Done.** The surface table reads "outside maker rating" for the PAT9125EL, and the hub claim is corrected |
 
-## Proposed cost rule
+## Cost rule
 
-Replaces the "Prototype BOM" bullet in [AGENTS.md](../AGENTS.md). **It needs
-approval and has not been applied.**
+Adopted by the owner. It replaces the "Prototype BOM" bullet in
+[AGENTS.md](../AGENTS.md).
 
 > **Cost serves access.** There is no fixed ceiling on parts cost. Spend more
 > only when it gives a named access profile a clearly better form: an ability,
@@ -294,10 +300,9 @@ approval and has not been applied.**
 > money. A quote more than 25% above its reference means the value case is
 > written again. It does not stop the work.
 
-A matching [prototype-bom.json](../hardware/contracts/prototype-bom.json) was
-tested in a scratch copy and passed the contract, compact, P1 and cost checks.
-It keeps the USD 15 and 25 keys for the archived designs, because their checks
-read them.
+[prototype-bom.json](../hardware/contracts/prototype-bom.json) holds the reference
+estimates. It keeps the USD 15 and 25 keys for the held designs only, because
+their checks read them.
 
 ## Method and limits
 

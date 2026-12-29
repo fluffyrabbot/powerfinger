@@ -5,13 +5,13 @@ This page applies only to the earlier R30 off-body reference. New P1
 controllers use a [different supply and head enable](../hardware/shared/P1/ELECTRICAL.md).
 Keep cells and charger disconnected. Never interchange the two images.
 
-This is the board-specific firmware binding for the active
+This is the board-specific firmware binding for the held
 `R30-OLED-NONE-NONE` optical ring. It bridges the packet-level KiCad interface
 contract and the ring firmware Kconfig settings.
 
 The generic `firmware/ring/sdkconfig.defaults` remains the dev-board baseline.
 Do not put first-board-only hardware assumptions there. Use the R30 fragment
-through the local verifier when building firmware for the active optical board:
+through the local verifier when building firmware for the held optical board:
 
 ```bash
 scripts/verify-firmware-local.sh --ring-profile r30-oled-none-none

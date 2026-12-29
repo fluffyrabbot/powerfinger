@@ -253,7 +253,7 @@ Contact proactively if threatened.
 PowerFinger's strongest defense is not legal — it's narrative.
 
 This project exists to make computer input accessible to people with limited
-mobility. The base ring targets up to $15 in fitted prototype parts. The
+mobility. Cost follows what a design gives the person using it. The
 designs are open so others can build, adapt and repair them.
 
 No patent holder has ever survived public scrutiny for suing an open-source

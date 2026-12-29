@@ -1,5 +1,7 @@
 # Firmware Roadmap — Software Build Order
 
+> **Held.** Work on the [access box firmware](../firmware/box/README.md) comes first.
+
 For compact products start at the [C2 build and measurement guide](../firmware/compact/README.md).
 The nRF52832 target uses a locked image, isolated capture and a separate
 calibrated pointer experiment. No claim below qualifies this board.

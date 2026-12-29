@@ -23,8 +23,8 @@ Serial UI under `companion/web/` can inspect and relay per-ring tuning, live
 RSSI, battery / diagnostics inspection, the current shipped gesture subset, and
 the current shipped hub-settings subset for connected rings. The remaining
 deferred work is the rest of the hub command set: OTA and the broader app
-stack. Those items stay deferred until the active ring + hub lane clears its
-Gate 0–4 proof sequence. The local Web Serial path now also re-reads the
+stack. Those items stay deferred while the ring and hub are held. See the
+[Ring Gates](GO-NO-GO-RUBRIC.md#held-ring-gates). The local Web Serial path now also re-reads the
 affected shipped surface after successful writes and modeled manual-console
 commands so bring-up readback does not silently drift from hub state.
 

@@ -1,5 +1,7 @@
 # PowerPuck Specification — Desktop Fingertip Mouse
 
+> **Held.** See the [verdict](DESIGN-RED-TEAM.md#verdicts) and the [later revision](red-team/puck.md).
+
 ## Current engineering revision
 
 The [C2 puck](../hardware/compact/README.md) slides on its own. A concave

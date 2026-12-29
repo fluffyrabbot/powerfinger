@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE Manifest
 
-**P0 reference.** Keep cells and charging disconnected. For new electronics,
-use the [P1 design](../../shared/P1/README.md) and the matching firmware.
+**Held reference.** Keep cells and charging disconnected. [P1](../../shared/P1/README.md)
+is held too, so start no new electronics from either.
 The later service-footprint and numbering changes preserve this packet's
 pin connectivity. Regenerate plots and assembly worksheets together.
 
@@ -15,7 +15,7 @@ pin connectivity. Regenerate plots and assembly worksheets together.
 
 - Variant ID: `R30-OLED-NONE-NONE`
 - Form factor: ring
-- Lane: active validation lane
+- Lane: held. The [access box and forearm cuff](../../../docs/ACTIVE-LANE-CHECKLIST.md) lead
 - Publication state: BOM-backed hardware packet plus first routed rigid P0 PCB pass
 - BOM source: [hardware/bom/R30-OLED-NONE-NONE.csv](../../bom/R30-OLED-NONE-NONE.csv)
 - BOM target: `$15` maximum in fitted parts per complete base ring at prototype scale

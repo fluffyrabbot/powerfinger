@@ -1,8 +1,8 @@
-# Prototype Spec — Active Validation Lane
+# Prototype Spec — Held Designs
 
-PowerFinger proposes three compact Bluetooth pointers for people who find a
-conventional mouse hard to use. The current revision is ready for design
-review. Fabrication and purchases remain on hold.
+> The [access box](../hardware/box/README.md) and [forearm cuff](../hardware/cuff/README.md)
+> lead the project. Their packets are the build information for current work.
+> Everything on this page is held and kept as design history.
 
 - Design matrix: [COMBINATORICS.md](COMBINATORICS.md)
 - Click mechanisms: [CLICK-MECHANISMS.md](CLICK-MECHANISMS.md)
@@ -10,7 +10,7 @@ review. Fabrication and purchases remain on hold.
 - IP landscape: [IP-STRATEGY.md](IP-STRATEGY.md)
 - First-test parts and purchasing status: [FIRST-TEST-SHOPPING-LIST.md](FIRST-TEST-SHOPPING-LIST.md)
 
-## Current engineering revision
+## C2, the last held revision
 
 [C2](../hardware/compact/README.md) puts the sensor beneath the fingertip,
 at the pen's point or under the sliding disc. Each device has a radio, a
@@ -19,8 +19,7 @@ tablet or shared moving platform is unnecessary. Inspect the
 [mechanics](../hardware/compact/MECHANICAL.md), [firmware](../firmware/compact/README.md)
 and [sourcing screen](../hardware/compact/SOURCING.md).
 Hold fabrication, orders, cells and wear under the
-[release checks](../hardware/compact/BRINGUP.md). Reserve P1 for the
-[comparison](BENCH-INPUT-COMPARISON.md). Validate one ring before a pair.
+[release checks](../hardware/compact/BRINGUP.md).
 
 ## Earlier build concepts
 
@@ -47,7 +46,7 @@ Two identical units. The hub assigns the default roles (cursor + left click on
 one, scroll + right click on the other); a companion app may reassign later.
 This pair is the first concept-validation lane, not a proven product claim yet.
 
-This is the P0 build. Everything else depends on this working.
+This was the P0 build.
 
 ---
 
@@ -68,7 +67,7 @@ This is the P0 build. Everything else depends on this working.
 Surface-agnostic target: glass, fabric, skin, mirror, and other hard cases.
 This prototype exists to validate whether the Hall sensor array can actually
 resolve usable cursor deltas from a 5mm ball at finger-pressure force levels.
-It is not active implementation scope while the optical ring + hub lane is red.
+It is not active implementation scope.
 
 ---
 
@@ -91,7 +90,7 @@ Two identical units. Same two-device composition model as the ring pair — the
 hub assigns roles (cursor + left click on one, scroll + right click on the
 other). The puck validates the keyboard-coexistent form factor: can users
 productively alternate between typing and fingertip pointing on desktop pucks?
-This is deferred until the active ring + hub lane clears Gate 4.
+This is held with the ring and hub.
 
 Key design differences from the ring:
 - **Rigid PCB** (not flex/rigid-flex) — cheaper, more reliable, simpler layout
@@ -124,18 +123,18 @@ those claims remain hypotheses until bench testing is complete. See
 
 ---
 
-## Active Accessory — USB Hub Dongle (x1)
+## Held Accessory — USB Hub Dongle (x1)
 
 | Component | Spec |
 |-----------|------|
 | MCU | ESP32-S3 (BLE 5.0 + native USB OTG) |
-| Role | BLE central for the active ring pair first, with future-safe room for other PowerFinger devices later |
+| Role | BLE central for the ring pair first, with future-safe room for other PowerFinger devices later |
 | Output | USB HID mouse — single unified mouse to the host OS |
 | Connector | USB-A or USB-C |
 | Enclosure | 3D-printed, small USB-stick form factor |
 | BOM target | ~$5-6 |
 
-The hub is the intended P0 composition path: it pairs with the active optical
+The hub was the intended P0 composition path. It was planned to pair with the optical
 ring pair first, assigns roles (first ring = cursor + left click, second =
 scroll + right click), composes their events into a single USB HID mouse
 report, and presents to the OS as one mouse. No host-side remapping software is
@@ -173,17 +172,13 @@ standard BLE HID mouse for basic cursor + click.
 - **Hub enclosure CAD** — reopenable small USB-stick form factor with connector
   reinforcement and service access
 - **Wand body CAD** — tube with internal component mounting
-- **Assembled prototypes** — build the optical ring pair + hub first; touch the
-  wand only as hedge work once that priority is explicit
 - **Firmware is handled separately.** Hardware work should preserve bring-up,
   flashing, battery-safety, and native-USB access for the repo firmware rather
   than assuming a stock example is the final validation path
 
 ### Scope
 
-Immediate scope is the optical ring pair + hub. The wand remains available as a
-hedge path, but it is not a second primary program. Puck, secondary ring, Pro,
-and OCR-adjacent work remain deferred until the active lane clears Gate 4.
+None of this is active. The [checklist](ACTIVE-LANE-CHECKLIST.md) sets current scope.
 
 ---
 
@@ -198,7 +193,7 @@ These are non-negotiable — see CLAUDE.md and the design docs for full rational
   — see [BATTERY-SAFETY.md](BATTERY-SAFETY.md) §5 thermal analysis.
 - **Hall sensor: DRV5053** (not SS49E). ~3mA vs 6mA per sensor. Must be
   power-gated via MOSFET in sleep.
-- **Prototype BOM.** Allow up to $15 in fitted parts for the lowest-cost
+- **Prototype BOM, held designs only.** Allow up to $15 in fitted parts for the lowest-cost
   complete ring and up to $25 for each other variant.
 - **BLE HID latency < 20ms.** Default 15ms connection interval with adaptive
   switch to 7.5ms during active tracking.
@@ -284,6 +279,8 @@ fill this gap using the NTC thermistor and a logic-safe VBUS MOSFET gate path.
 ---
 
 ## Build Order
+
+**Superseded.** This was the order before the box and cuff took the lead.
 
 | Priority | What | Quantity | Why |
 |----------|------|----------|-----|

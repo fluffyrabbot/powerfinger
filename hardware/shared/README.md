@@ -16,7 +16,7 @@ Use this directory for components and notes reused across ring and wand builds.
 ## Current Repo Status
 
 - `USB-HUB/` now includes first-pass `kicad/` and `cad/` skeletons for the
-  active multi-device composition lane.
+  held multi-device lane.
 - Other shared files in this directory are still documentation and sourcing
   baselines rather than finished hardware sources.
 

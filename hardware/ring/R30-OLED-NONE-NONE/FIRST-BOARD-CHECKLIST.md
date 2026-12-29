@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE First Board Checklist
 
-**Disposition.** Engineering review only. Start with a current-limited bench supply and a dummy cell or battery simulator. Keep charging and actual cells disconnected. Use [P1](../../shared/P1/README.md) for new input electronics. Use a separate donor fixture for participant work.
+**Disposition.** Engineering review only. Start with a current-limited bench supply and a dummy cell or battery simulator. Keep charging and actual cells disconnected. [P1](../../shared/P1/README.md) is held too, so start no new electronics from either. Use a separate donor fixture for participant work.
 
 - [ ] With power removed, verify SW1.1 to U1.19 and U2.3 to U1.20. Reject the GPIO8 dome wiring for this firmware.
 - [ ] Compare simulated battery voltage, TP4 and reported battery millivolts at boot and during operation. A 3.70 V input should give about 1.85 V on the pad and 3700 mV in diagnostics. Record measured error.
@@ -13,7 +13,7 @@
 - [ ] Fit the RCG05200N sample and retainer, measure actuator force and travel, check vent clearance and access to release the click. Request separate quotes for populated board, off-board cell/harness and fixture. Record a quantity-specific BOM below the project ceiling before release.
 
 
-This checklist is the execution contract for the active ring hardware lane.
+This checklist applies only if the held ring is reopened.
 
 ## PCB Capture And Layout
 

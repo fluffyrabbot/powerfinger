@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Component Modularity Architecture
 
+> **Held.** R30 is frozen. "Active" here means the R30 records the checks read, not
+> current work. Do not start the last section.
+
 PowerFinger is still greenfield. The repo should treat hardware substitutions
 the way software treats interface-compatible implementations: a part is
 swappable only when its electrical, mechanical, firmware, sourcing, safety, and

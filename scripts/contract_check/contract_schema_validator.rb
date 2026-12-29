@@ -6,7 +6,7 @@ class ContractSchemaValidator < BaseValidator
   def validate_variant(variant)
     fail!("variant_id must be #{ContractCheck::EXPECTED_VARIANT_ID}") unless variant["variant_id"] == ContractCheck::EXPECTED_VARIANT_ID
     fail!("variant id must be variant.r30-oled-none-none") unless variant["id"] == "variant.r30-oled-none-none"
-    fail!("variant status must stay active_validation_lane") unless variant["status"] == "active_validation_lane"
+    fail!("variant status must stay held_reference") unless variant["status"] == "held_reference"
     fail!("variant form_factor must be ring") unless variant["form_factor"] == "ring"
 
     contract_paths = call(:fetch, variant, %w[contracts], ContractCheck::VARIANT_REL)

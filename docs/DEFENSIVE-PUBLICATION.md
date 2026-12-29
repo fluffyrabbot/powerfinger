@@ -22,8 +22,8 @@ References:
 
 ## 1. Hackaday.io Project Page Content
 
-*Ready to post. Copy the text below directly into the Hackaday.io project
-creation form.*
+**On hold. Do not post.** This text presents the held ring and pen as the project.
+Rewrite it for the access box and forearm cuff first.
 
 ---
 
@@ -234,7 +234,7 @@ pocket debris. +$2 BOM over standard tip.
 
 #### Earlier BOM estimates
 
-The figures below describe early design assumptions. The [current prototype budget](../hardware/contracts/prototype-bom.json) allows up to $15 in fitted parts for a complete base ring. Supplier pricing remains open.
+The figures below describe early design assumptions. The [held ring limit](../hardware/contracts/prototype-bom.json) was $15 in fitted parts for a complete base ring. New work has no fixed ceiling. Supplier pricing remains open.
 
 | Variant | BOM | Description |
 |---------|-----|-------------|
@@ -725,8 +725,7 @@ documentation-license blocker (it was missing entirely). The corrected list:
 
 1. **Routed PCB layout for the variant being certified.** Schematic-only is
    technically allowed but unusual. The first cert (`R30-OLED-NONE-NONE`)
-   should wait for the routed PCB and the active-lane first-board work to
-   complete (see `docs/ACTIVE-LANE-CHECKLIST.md`).
+   is on hold with the ring.
 2. **Editable CAD source for the parametric ring shell.** OpenSCAD or
    FreeCAD source, not exported STL. Specified in `docs/PROTOTYPE-SPEC.md`
    but not yet committed as source files.
@@ -749,8 +748,7 @@ documentation-license blocker (it was missing entirely). The corrected list:
 
 OSHWA certification is pursued per variant. Recommended submission order:
 
-1. **`R30-OLED-NONE-NONE`** (P0 optical ring) — first, when active-lane
-   first-board work clears.
+1. **`R30-OLED-NONE-NONE`** (P0 optical ring) — first, if the held ring is reopened.
 2. **`USB-HUB`** — second, citing the ring's UID via the "builds upon"
    dropdown.
 3. **`WSTD-BALL-NONE-NONE`** (PowerPen) — third, citing the ring + hub.
@@ -845,8 +843,8 @@ the design concepts.
 
 ### Action: "Publish Hackaday.io project page"
 
-**Status: Content ready.** Section 1 of this document provides complete,
-publishable Hackaday.io project page content. To execute:
+**Status: on hold.** Section 1 was written for the ring and must be rewritten first.
+The steps then are:
 
 1. Create account at hackaday.io
 2. Create new project
@@ -874,9 +872,7 @@ potentially reduce billable hours.
 
 **Status: Blocked on routed PCB + BOM audit + firmware version tag for the
 first variant (`R30-OLED-NONE-NONE`).** Section 3 of this document
-identifies the corrected gaps. The certification form can be submitted as
-soon as the active-lane first-board work clears (see
-`docs/ACTIVE-LANE-CHECKLIST.md`). The licenses (CERN-OHL-S 2.0 + MIT +
+identifies the corrected gaps. It is on hold with the ring. The licenses (CERN-OHL-S 2.0 + MIT +
 CC-BY-SA 4.0) and the naming-and-compatibility posture
 (`docs/NAMING-AND-COMPATIBILITY.md`) are already sufficient.
 
@@ -896,11 +892,14 @@ project has community traction or if a patent threat materializes.
 
 ## 5. Publication Priority Order
 
+**On hold.** This order was written for the ring. No certification is planned until the
+[gates](GO-NO-GO-RUBRIC.md) choose a first product.
+
 Publication should proceed in this order, based on prior art value per unit of
 effort:
 
 1. **Hackaday.io project page** — highest indexing speed (Google indexes within
-   days), highest hardware community visibility, zero cost, content is ready now.
+   days), highest hardware community visibility, zero cost, the text needs rewriting first.
    This creates the most immediately discoverable prior art.
 
 2. **arXiv preprint** — indexed by Google Scholar and patent databases. Requires

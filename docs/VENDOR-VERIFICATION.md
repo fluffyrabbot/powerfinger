@@ -1,5 +1,8 @@
 # Multi-Source Vendor Verification
 
+> **Held.** The hub and R30 are frozen. Send no quote request. "Send-now" below is the
+> earlier plan. The [access box and forearm cuff](ACTIVE-LANE-CHECKLIST.md) lead.
+
 Historical sourcing survey from 2026-03-26. Reconfirm stock before relying on any listing.
 
 For compact C2 devices use [C2 sourcing](../hardware/compact/SOURCING.md)

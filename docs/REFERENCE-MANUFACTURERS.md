@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Reference Manufacturers
 
+> **Held.** The hub and R30 are frozen. Send no quote request. "Send-now" below is the
+> earlier plan. The [access box and forearm cuff](ACTIVE-LANE-CHECKLIST.md) lead.
+
 **Public knowledge. Not endorsement. No referral fees exist.**
 
 This is a living doc of factories and services that have actually run

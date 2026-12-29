@@ -1,49 +1,52 @@
 # PowerFinger integration status
 
-The [active checklist](docs/ACTIVE-LANE-CHECKLIST.md) defines the validation
-order. Use [P1](hardware/shared/P1/README.md) for new input experiments.
-Hold fabrication, orders, cells and wear. The older R30 is an off-body
-reference. No physical gate is closed by a firmware build or PCB check.
+The [active checklist](docs/ACTIVE-LANE-CHECKLIST.md) defines the order. The
+access box and the forearm cuff lead. The ring, pen, puck, pair, hub, R30 and P1
+are held. No physical gate is closed by a firmware build, a board check or a
+document.
 
-## P1 first
+## Next, side by side
 
-- Open the [offline comparison](companion/web/comparison/index.html) with a
-  working pointer. Compare click placement and support using the
-  [same tracking system](docs/BENCH-INPUT-COMPARISON.md).
-- Check the [controller and three plug-in modules](hardware/shared/P1/ELECTRICAL.md).
-  Use external supervised charging only after a separate pack decision.
-  No charger, USB power or cell belongs on the P1 bench.
-- Run `scripts/verify-firmware-local.sh --all` then `python3 scripts/p1_review.py`
-  with KiCad and OpenSCAD. Follow the [board-specific gates](hardware/shared/P1/BRINGUP.md).
-  Confirm matched optics, actual clearances, repair access, wiring and full
-  quotes. Start with one controller and a dry switch if fabrication is cleared.
+**Release test, no person.** Assemble the [bench unit](hardware/box/README.md#assemble-the-bench-unit)
+from one Pico, a cut USB lead, two sockets and two switches. Load
+[release-test.json](firmware/box/release-test.json). Record stock firmware in
+every case it can run. Check the button is down before each fault. The source suggests a button stays down when the
+pointer is unplugged. That has not been run.
 
-## R30 wiring and power
+**First round, with people.** Not open yet. The owner starts with
+[one conversation](docs/GUIDING-GROUP.md#first-step) with a therapist or loan service,
+then invites the [guiding group](docs/GUIDING-GROUP.md). Agree the independent review
+and consent.
+Borrow an adapter that steadies clicks and a battery-free pen tablet. Make the
+[cardboard cuff](hardware/cuff/README.md#cardboard-version). Then follow the
+[first round](docs/FIRST-ROUND.md). Include people who can use no ordinary pointer.
 
-Use the [current module pads](hardware/ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
-and [matching profile](docs/R30-OLED-FIRMWARE-CONFIG.md). Before applying
-power, confirm SW1.1 reaches U1.19 and U2.3 reaches U1.20. Recreate review
-outputs from the same revision. Older plots and firmware use different wiring.
+## Do not
 
-The battery divider reports half the input voltage at TP4. The firmware
-converts the calibrated reading back to battery millivolts. The onboard NTC
-measures the pod. Leave cells and charging disconnected. This board cannot
-disconnect the charger in software.
+- Let anyone use the box before the release test passes on their type of computer
+- Draw a board, case or lever before people have chosen a form
+- Order or change C2, P1, R30 or hub boards, beyond corrections and safety notes
+- Present a parts estimate as a price
 
-## Input behavior to verify
+## Held hardware
 
-- Start with the [first-board checklist](hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md).
-  Capture voltages, sensor identity, wake cause, reconnection and sleep current.
-  Verify that a wake press and release cannot leave a host button down.
-- Follow the [BLE and USB qualification procedure](docs/ESP-IDF-6.1-QUALIFICATION.md).
-  Check slow movement, click-only operation during recalibration and drag
-  release after a disconnect or role change. Compare input at the ring and
-  host to distinguish sensor, BLE and USB failures.
-- Use the [local companion](companion/README.md) for diagnostics. After a
+Keep each design's own wiring, firmware and records together.
+
+- **R30.** Use the [current module pads](hardware/ring/R30-OLED-NONE-NONE/kicad/INTERFACE-CONTRACT.md)
+  and [matching profile](docs/R30-OLED-FIRMWARE-CONFIG.md). Before applying power,
+  confirm SW1.1 reaches U1.19 and U2.3 reaches U1.20. Older plots and firmware use
+  different wiring. The battery divider reports half the input voltage at TP4. Leave
+  cells and charging disconnected, because this board cannot disconnect the charger
+  in software. Start with the [first-board checklist](hardware/ring/R30-OLED-NONE-NONE/FIRST-BOARD-CHECKLIST.md)
+  and the [BLE and USB procedure](docs/ESP-IDF-6.1-QUALIFICATION.md).
+- **P1.** [Board-specific gates](hardware/shared/P1/BRINGUP.md). No charger, USB
+  power or cell belongs on its bench.
+- **C2.** [Release checks](hardware/compact/BRINGUP.md). Its firmware leaves the
+  sensor at about 100 counts per inch, which [must be fixed](docs/DESIGN-RED-TEAM.md#faults-all-three-share)
+  before anyone judges it.
+- **Hub.** Use the [local companion](companion/README.md) for diagnostics. After a
   timeout, reconnect and read the hub state before repeating a change.
 
-Run `scripts/verify-firmware-local.sh --all` for the complete local build and
-`scripts/generate-r30-assembly-review.py` for electrical endpoints and BOM
-placement. Keep measured results in the linked hardware ledgers. The
-[validation rubric](docs/GO-NO-GO-RUBRIC.md) governs progression to other
-form factors.
+Run `scripts/verify-firmware-local.sh --all` for the complete local build. The
+[validation rubric](docs/GO-NO-GO-RUBRIC.md#held-ring-gates) holds the terms for
+reopening the ring.

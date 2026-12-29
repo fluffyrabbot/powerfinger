@@ -6,21 +6,22 @@ validation sequence.
 
 References:
 - Active lane checklist: [ACTIVE-LANE-CHECKLIST.md](ACTIVE-LANE-CHECKLIST.md)
-- Prototype spec: [PROTOTYPE-SPEC.md](PROTOTYPE-SPEC.md)
-- Firmware roadmap: [FIRMWARE-ROADMAP.md](FIRMWARE-ROADMAP.md)
+- First round of trials: [FIRST-ROUND.md](FIRST-ROUND.md)
+- Access box: [hardware/box](../hardware/box/README.md)
+- Forearm cuff: [hardware/cuff](../hardware/cuff/README.md)
+- Why these two: [DESIGN-RED-TEAM.md](DESIGN-RED-TEAM.md)
 - Surface test protocol: [SURFACE-TEST-PROTOCOL.md](SURFACE-TEST-PROTOCOL.md)
 - Battery safety: [BATTERY-SAFETY.md](BATTERY-SAFETY.md)
 - Regulatory pre-scan: [REGULATORY-PRESCAN.md](REGULATORY-PRESCAN.md)
 - Vendor verification: [VENDOR-VERIFICATION.md](VENDOR-VERIFICATION.md)
-- Multi-ring protocol: [MULTI-RING-PROTOCOL.md](MULTI-RING-PROTOCOL.md)
-- Wand competitive analysis: [WAND-COMPETITIVE.md](WAND-COMPETITIVE.md)
+- Multi-ring protocol, held: [MULTI-RING-PROTOCOL.md](MULTI-RING-PROTOCOL.md)
 
 ---
 
 ## How to Use This Rubric
 
-- Work gates strictly in order. Do not spend meaningful time on downstream
-  scope while the current gate is red.
+- Work gates in order. Gates 1 and 2 may run side by side. Do not spend
+  meaningful time on downstream scope while the current gate is red.
 - A gate is **GO** only when every "Must prove" item is satisfied.
 - A single **red flag** is enough to pause and re-scope, even if other items
   look good.
@@ -31,22 +32,25 @@ References:
 
 ## Scope Freeze
 
-Validate a compact ring before the pair and USB hub. Each
-[C2 device](../hardware/compact/README.md) moves on its own.
-Require [independent release evidence](../hardware/compact/BRINGUP.md)
-before human tests. The [P1 fixture](../hardware/shared/P1/README.md)
-and [comparison](BENCH-INPUT-COMPARISON.md) investigate supports and switch
-placement. Keep those outcomes separate from product validation. R30 remains
-an off-body reference. Magnetic shaft measurements are exploratory.
+The [access box](../hardware/box/README.md) and the
+[forearm cuff](../hardware/cuff/README.md) lead together and are tested side by side. The owner chose this
+after the [design red team](DESIGN-RED-TEAM.md).
+
+The C2 ring, pen and puck, the two-ring pair, the USB hub, R30 and P1 are held.
+The ring and pair gates are kept [below](#held-ring-gates) as the terms for
+reopening them. The pen, puck and hub have a
+[recorded verdict](DESIGN-RED-TEAM.md#verdicts). P1 stays a test fixture.
 
 Deferred until Gate 6:
 
-- Pro optical-on-ball ring
-- Piezo + haptic click
-- IMU hybrids
-- OCR / camera features
-- Nail mount, wrist bracelet and a finished tethered product
-- Rich companion-app work beyond basic configuration
+- Micro stick and dot tracker, apart from trying borrowed equipment
+- Refined puck, apart from inert blocks and a borrowed mouse
+- Any lithium cell, charger, radio, camera or light source
+- OCR, haptics, motion sensors and rich companion-app work
+
+Not before Gate 4 shows which form people choose: a new circuit board, a printed
+lever or a case for the box. A stock rotary switch stands in for the lever on the
+bench.
 
 ---
 
@@ -54,38 +58,302 @@ Deferred until Gate 6:
 
 **Question:** What exact claim is being validated first?
 
-**Must prove**
-
-- One sentence can describe the primary claim without mentioning future
-  variants.
-- The repo consistently treats the optical ring pair plus hub as the primary
-  concept-validation lane.
-- The wand is explicitly framed as a hedge path, not a second primary program.
-
 **Pass criteria**
 
-- The primary claim is: "A user with limited wrist mobility can browse, click,
-  drag, and scroll on everyday surfaces without host-side remapping software."
-- The active lanes are frozen in writing: optical ring pair + hub for novelty,
-  wand for productization hedge.
-- No premium sensor or OCR feature is required for the first proof.
+- The claim is: "A person who can move any USB pointer, or slide a supported
+  forearm, can point, click, drag and scroll, and every button lets go when
+  something fails."
+- The README, this rubric, the checklist and the hardware index say the same.
+- The box and the cuff are the only active products.
+- Existing products that already freeze a click or support a mouse are named.
 
 **Red flags**
 
-- The story keeps shifting between ring pair, wand, OCR stylus, air mouse, and
-  broader controller family.
-- Success cannot be stated in one sentence.
-- The first product depends on features that are still unproven or optional.
+- The story drifts between a box, a ring, a pen and an air mouse.
+- The box is described as new because it steadies clicks. It is not.
+- Parts cost is presented as a price.
 
 **If this gate fails**
 
-- Stop feature expansion.
-- Rewrite scope docs and README language before doing more hardware or firmware
-  work.
+- Rewrite the scope documents before more hardware or firmware work.
 
 ---
 
-## Gate 1 — Single-Ring Human Control Loop
+## Gate 1 — Is Anything New Needed
+
+**Question:** After the best free and borrowed options, does anyone still need
+this?
+
+Gates 1 and 2 may run side by side. Any Gate 3 trial that uses the box needs both.
+The cuff with a plain mouse needs only Gate 1.
+
+**Must prove**
+
+- The [first round](FIRST-ROUND.md) ran with people from both groups: some who
+  slip on clicks, and some who can use no ordinary pointer.
+- The trial plan was independently reviewed, and the [guiding group](GUIDING-GROUP.md)
+  did not veto it. Their veto over what is tried on them and published about them
+  applies at every gate.
+- They chose the tasks and what counts as better, and consented to someone who does
+  not treat them or lend to them.
+
+**Pass criteria**
+
+- For the box: at least one person who can already move a pointer to a target still,
+  in their best free or borrowed setup, slips on 10% or more of clicks or completes 7
+  or fewer of 10 drags.
+- For the cuff: at least one person completes three of three rounds with it. With
+  the same way of clicking it does better than both what they use now and a
+  touchpad or trackball fixed to the table, tires them less, is clearly preferred,
+  or lets them do a task they could not.
+- The result holds on a second day.
+- Everyone tested is counted, including those who gained nothing. Results are
+  published only with that person's agreement, and the number who withheld or
+  withdrew is stated.
+
+**Red flags**
+
+- Only people who already cope were recruited.
+- The borrowed adapter was left out for people who slip, or the touchpad or
+  trackball for people who tried the cuff.
+- A helper's press was counted as the person's click.
+- People are averaged together instead of judged one by one.
+
+**If this gate fails**
+
+- Publish the settings and products that worked. Help people get them.
+- If only the box fails, keep its safe release work and offer it upstream.
+- If only the cuff fails, stop the cuff.
+
+---
+
+## Gate 2 — Every Button Lets Go
+
+**Question:** Can any fault leave a button down?
+
+**Must prove**
+
+- The [release test](../hardware/box/README.md#release-test) ran on stock and then
+  changed firmware, with no person using it.
+
+**Pass criteria**
+
+- No button is left down in any try of cases 1 to 6, 9 and 10 on every type of
+  computer the box is offered for, or of cases 11 to 13 on Linux: 20 tries each, and
+  50 for the cases that depend on timing.
+- Cases 7 and 8, a lost wireless mouse, let go by themselves, or the lever at 0
+  releases the button every time and the limit is published.
+- On Linux, release comes within 100 ms of an unplug and 500 ms of a firmware stop.
+- Every switch still works after a save is cut off.
+- Any case the box cannot detect is published, and the lever clears it every
+  time.
+
+**Red flags**
+
+- A failed query is counted as a pass, or nobody checked the button was down before
+  the fault.
+- A case was skipped because it seemed unlikely.
+- A person used the box before this gate passed.
+
+**If this gate fails**
+
+- If case 1, 3, 6 or 13 fails, nobody uses the box on any computer.
+- If another case fails, apart from 7 and 8, repeat it with the click switch held down in place of the
+  drag. If that fails too, nobody uses the box on that type of computer.
+- If only the held drag fails there, the box may be offered there without it.
+
+---
+
+## Gate 3 — Human Control
+
+**Question:** Does the box or cuff help a real person, more than once?
+
+Requires independent review and consent. Judge the box and the cuff separately. One
+can pass while the other is held, but the box also needs one person with no usable
+pointer, who may use the cuff.
+
+**Pass criteria for the box**
+
+- For someone who slips on at least 10% of clicks: with steady click off, on, then
+  off, slips at least halve in **each** of two sessions of 50 clicks per block. Use
+  100 where the slip rate is near 10%. Or completed drags rise by 3 of 10 in each
+  session. Or, **after using it at home**, the person chooses to keep it and gives
+  their reason to someone who did not build or lend it.
+- At least one person with no usable pointer completes tasks through the box.
+- The same people try a borrowed adapter on the same tasks, and its result is
+  recorded beside the box's.
+- No button is ever left down.
+- The delay the box adds is measured and stated. The whole path, from moving the
+  pointer to the computer receiving it, stays under 20 ms.
+
+**Pass criteria for the cuff**
+
+- The person can leave the cuff alone in 5 of 5 tries. They can enter it alone, or
+  the help needed is stated and compared with other devices that also need help.
+- No skin change lasts 30 minutes, and none appears over the next three days.
+- At least one person chooses to keep it after using it at home.
+
+**Red flags**
+
+- The held drag is missed by the person using it.
+- Ordinary drags feel stuck, so people turn steady click off.
+- Nobody with greater need benefits.
+
+**If this gate fails**
+
+- If the box only ties with free settings, keep the switch sockets and the safe
+  release, and drop the steady click claim.
+- If the borrowed adapter does as well as the box, go on only for named people who
+  cannot get that adapter or need something it does not do. Otherwise help people
+  get the adapter.
+- If someone cannot get out of the cuff alone, or a skin change lasts, stop the cuff
+  until its shape is changed and checked again.
+- If it helps people who slip and nobody else, limit the claim to them and move
+  effort to the cuff.
+
+---
+
+## Gate 4 — Form And Independent Use
+
+**Question:** Which form would people choose, and can they run it alone?
+
+**Pass criteria**
+
+- People compared a box with a separate cuff against a one-piece tray with the
+  box inside, using card and dummy leads. One is clearly preferred.
+- A person with weak grip can set the lever and notices the held drag every time.
+- Set up, use, rest, clean and recover all work without help, or the help needed
+  is stated.
+- A volunteer builds one from the instructions alone.
+- Kits lent through an equipment loan service are still in use for a task the
+  person chose.
+
+**If this gate fails**
+
+- Fix the named cause or withdraw it. Any stuck button recalls every kit.
+
+---
+
+## Gate 5 — Buildability and Supply-Chain Resilience
+
+**Question:** Can this be built twice without surprise respins or unbuyable
+parts?
+
+**Must prove**
+
+- Every line item is either multi-source or has an explicit accepted-risk
+  note plus an evaluated fallback path.
+- Known BOM caveats are corrected before schematic freeze.
+- The assembly path matches the realities of low-volume builds.
+
+**Pass criteria**
+
+- The parts list for the form being built is reviewed against
+  [VENDOR-VERIFICATION.md](VENDOR-VERIFICATION.md) before any board is fixed.
+- The tested firmware source and a ready image are kept, so a box can be repaired
+  if the upstream project stops.
+- At least 18 of 20 borrowed pointers work, and the list is published.
+- Every risky part has an explicit answer and a documented second path.
+- Boards, switches, sockets and mice are available in prototype quantity from
+  named vendors with a second path where needed.
+- PCB footprints reflect reality rather than optimistic assumptions about
+  pin-compatible substitutes.
+
+**Red flags**
+
+- A blocking part is only buyable through one sketchy channel with no fallback.
+- The BOM still claims non-pin-compatible parts are drop-ins.
+- A board respin would be required the moment a listed alternate is used.
+- The build depends on hand-tuned sourcing luck rather than a repeatable BOM.
+
+**Nice to prove**
+
+- A small pilot assembly quote or mock build confirms manufacturability.
+
+**Deferred**
+
+- Volume cost-down work
+- Second-generation board consolidation
+
+**If this gate fails**
+
+- Revise BOMs and footprints before fabrication.
+- Do not call the design repairable or multi-source until it actually is.
+
+---
+
+## Gate 6 — First Product Decision and Claim Honesty
+
+**Question:** Which thing is the first product, and what claims are true enough
+to publish?
+
+**Must prove**
+
+- Exactly one first product path is chosen.
+- User-facing claims match tested surfaces, battery life, and workflow reality.
+- Assembly and disassembly are documented, not implied.
+
+**Pass criteria**
+
+- The repo and public-facing copy pick one first product story, taken from Gates
+  1 to 4: the box, the cuff, the two used together, both as one tray, or neither.
+- The full cost to a person is published: parts, assembly, delivery, set-up and
+  support.
+- Surface compatibility claims are limited to tested results from
+  [SURFACE-TEST-PROTOCOL.md](SURFACE-TEST-PROTOCOL.md).
+- Replacement path exists for every wear part.
+- README, build spec, and outreach language speak with one voice about what is
+  real now versus later.
+
+**Red flags**
+
+- The marketing story still depends on a stick, camera, puck or other deferred work.
+- The docs imply glass, skin, or tremor success before those claims are tested.
+- Repairability is asserted without actual disassembly instructions.
+- The project presents a family vision as if it were a finished first product.
+
+**Nice to prove**
+
+- A person can change every setting on the box without a computer.
+
+**Deferred**
+
+- Everything in the [scope freeze](#scope-freeze) list
+
+**If this gate fails**
+
+- Freeze outward-facing claims and narrow them to what the bench truth supports.
+
+---
+
+## Pivot Rules
+
+- If Gate 1 fails: publish what worked and build nothing for those people.
+- If Gate 2 fails: follow the [box page](../hardware/box/README.md#pass-and-fail).
+  It says when nobody uses the box and when only the held drag is dropped.
+- If Gate 3 fails: drop the claim that failed before changing the hardware.
+- If Gate 4 fails: fix the named cause or withdraw the kits.
+- If Gate 5 fails: do not freeze a board or claim more than one source.
+- If Gate 6 fails: reduce the story until it matches tested reality.
+
+A failed gate does not make the ring, pen, puck or hub the fallback. Each needs
+its own case.
+
+The intended outcome is not "prove everything at once." It is to prevent
+downstream work from laundering upstream uncertainty into false confidence.
+
+---
+
+## Held Ring Gates
+
+**Not active.** These are the terms the earlier ring and pair must meet if they
+are reopened. Numbers here are separate from the gates above. A finger-worn
+design is looked at again if a named person cannot use the cuff, a fixed touchpad
+or a cuffed pen for a reason it would solve, or if
+[setup 7](FIRST-ROUND.md#setups) beats the cuffed pen for anyone on both days. The measured
+limits in Ring Gate 1 also apply to any P1 or C2 bench result.
+
+### Ring Gate 1 — Single-Ring Human Control Loop
 
 **Question:** Is one ring actually usable by a real person before composition?
 
@@ -133,9 +401,7 @@ Deferred until Gate 6:
 - Rework shell geometry, click mechanics, retention, or sensor mounting before
   doing more hub or app work.
 
----
-
-## Gate 2 — Ring Package Closure
+### Ring Gate 2 — Ring Package Closure
 
 **Question:** Can the ring package close without violating geometry, repair, or
 RF constraints?
@@ -179,12 +445,9 @@ RF constraints?
 **If this gate fails**
 
 - Do not push ring complexity further.
-- Make the wand the primary productization path until the ring package is
-  credible.
+- Stop. The access box and cuff remain the products.
 
----
-
-## Gate 3 — Safety, Power, and RF Reality
+### Ring Gate 3 — Safety, Power, and RF Reality
 
 **Question:** Does the actual body-worn electrical system survive contact with
 physics, skin, and radio constraints?
@@ -230,9 +493,7 @@ physics, skin, and radio constraints?
 - Change the electrical architecture before more compliance, app, or enclosure
   polish.
 
----
-
-## Gate 4 — Two-Ring Composition
+### Ring Gate 4 — Two-Ring Composition
 
 **Question:** Does the novel part of the concept work as a dependable product,
 not just a protocol demo?
@@ -278,113 +539,4 @@ not just a protocol demo?
 **If this gate fails**
 
 - Do not force multi-ring into v1.
-- Ship a single-device product first or pivot the first product to the wand.
-
----
-
-## Gate 5 — Buildability and Supply-Chain Resilience
-
-**Question:** Can this be built twice without surprise respins or unbuyable
-parts?
-
-**Must prove**
-
-- Every P0 line item is either multi-source or has an explicit accepted-risk
-  note plus an evaluated fallback path.
-- Known BOM caveats are corrected before schematic freeze.
-- The assembly path matches the realities of low-volume builds.
-
-**Pass criteria**
-
-- The optical ring and hub BOMs are reviewed against
-  [VENDOR-VERIFICATION.md](VENDOR-VERIFICATION.md) before PCB lock.
-- Core risky parts have an explicit answer:
-  `ESP32-C3-MINI-1-N4X` or equivalent successor is planned,
-  optical sensor fallback path is documented,
-  false "drop-in alt" claims are removed from BOM notes.
-- Cells, sensors, domes, charge ICs, LDOs, and connectors are sourceable in
-  prototype quantity from named vendors with a second path where needed.
-- PCB footprints reflect reality rather than optimistic assumptions about
-  pin-compatible substitutes.
-
-**Red flags**
-
-- A blocking part is only buyable through one sketchy channel with no fallback.
-- The BOM still claims non-pin-compatible parts are drop-ins.
-- A board respin would be required the moment a listed alternate is used.
-- The build depends on hand-tuned sourcing luck rather than a repeatable BOM.
-
-**Nice to prove**
-
-- A small pilot assembly quote or mock build confirms manufacturability.
-
-**Deferred**
-
-- Volume cost-down work
-- Second-generation board consolidation
-
-**If this gate fails**
-
-- Revise BOMs and footprints before fabrication.
-- Do not call the design repairable or multi-source until it actually is.
-
----
-
-## Gate 6 — First Product Decision and Claim Honesty
-
-**Question:** Which thing is the first product, and what claims are true enough
-to publish?
-
-**Must prove**
-
-- Exactly one first product path is chosen.
-- User-facing claims match tested surfaces, battery life, and workflow reality.
-- Assembly and disassembly are documented, not implied.
-
-**Pass criteria**
-
-- The repo and public-facing copy pick one first product story:
-  ring pair + hub **only if** Gates 1-4 are clean, otherwise wand first.
-- Surface compatibility claims are limited to tested results from
-  [SURFACE-TEST-PROTOCOL.md](SURFACE-TEST-PROTOCOL.md).
-- Replacement path exists for battery, shell, and wear parts.
-- README, build spec, and outreach language speak with one voice about what is
-  real now versus later.
-
-**Red flags**
-
-- The marketing story still depends on Pro, IMU, OCR, or other deferred work.
-- The docs imply glass, skin, or tremor success before those claims are tested.
-- Repairability is asserted without actual disassembly instructions.
-- The project presents a family vision as if it were a finished first product.
-
-**Nice to prove**
-
-- Minimal companion app for DPI, role assignment, and firmware update only.
-
-**Deferred**
-
-- OCR camera
-- Piezo + haptic click
-- IMU hybrid tracking
-- Nail mount, bracelet, tethered sensor
-- Optical-on-ball Pro ring
-
-**If this gate fails**
-
-- Freeze outward-facing claims and narrow them to what the bench truth supports.
-
----
-
-## Pivot Rules
-
-- If Gate 1 fails: stop hub and app expansion. Fix human control first.
-- If Gate 2 fails: make the wand the first productization path.
-- If Gate 3 fails: change the electrical architecture before more polish.
-- If Gate 4 fails: do not ship multi-ring as v1 just because it is the novel
-  idea.
-- If Gate 5 fails: do not freeze schematics or claim multi-source resilience.
-- If Gate 6 fails: reduce the story until it matches tested reality.
-
-The intended outcome is not "prove everything at once." It is to prevent
-downstream work from laundering upstream uncertainty into false confidence.
+- Keep single devices only.

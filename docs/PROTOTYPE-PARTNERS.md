@@ -1,10 +1,14 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Choosing a prototype partner for PowerFinger
 
-Partner discussions should start with the [three standalone C2 devices](../hardware/compact/README.md).
+> **Held.** The [access box and forearm cuff](ACTIVE-LANE-CHECKLIST.md) use stock
+> parts and cardboard, so they need no manufacturing partner yet. The questions
+> below apply only if a C2 device is reopened.
+
+Start with the [three standalone C2 devices](../hardware/compact/README.md).
 Ask about the sensor, pack, assembly and landed cost of one ring before paying
 for duplication. Treat the P1 comparison fixture as optional test equipment.
-The fitted limits are $15 for the ring and $25 each for pen and puck.
+The held fitted limits are $15 for the ring and $25 each for pen and puck.
 Separate engineering, assembly, tooling, freight, channel support and
 participant work from these limits. The fixture investigations below
 remain useful for accessibility research. They do not define the products.

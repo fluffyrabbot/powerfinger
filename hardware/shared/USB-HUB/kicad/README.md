@@ -5,7 +5,7 @@ Keep [the shared P1 footprint library](../../P1/PowerFinger.pretty) at its
 repository-relative path. This hub uses the revised RT9080 J5 and USBLC6-2SC6
 lands. It remains a separate USB receiver. No hub power connects to P1.
 
-This directory is the schematic/layout starting point for the active hub
+This directory is the schematic/layout starting point for the held hub
 accessory lane.
 
 The packet now includes a first routed board-source pass. It is still a first
@@ -14,7 +14,7 @@ enclosure fit must be validated before the lane moves to secondary variants.
 
 ## Current Source Files
 
-- `usb_hub.kicad_sch` — root sheet for the active hub lane
+- `usb_hub.kicad_sch` — root sheet for the held hub
 - `sheets/usb_and_power.kicad_sch`
 - `sheets/mcu_radio.kicad_sch`
 - `sheets/controls_and_indicators.kicad_sch`

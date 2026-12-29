@@ -2,31 +2,32 @@
 
 ## What to Build
 
-**Hold orders.** [C2](../hardware/compact/README.md) is the compact family.
-The [P1 instrument](../hardware/shared/P1/README.md) isolates support and
-switch effects. Keep [comparison](BENCH-INPUT-COMPARISON.md) data separate
-from device results.
+**Build the [access box](../hardware/box/README.md) and the
+[forearm cuff](../hardware/cuff/README.md) first.** Neither needs a new sensor.
+The person's own pointer supplies the movement, so its surface limits apply. See
+[why](DESIGN-RED-TEAM.md) and the [checklist](ACTIVE-LANE-CHECKLIST.md).
 
-| Form | What slides | Switch | Fitted USD at one |
-| --- | --- | --- | ---: |
-| Ring | 9 mm tip board under the finger, electronics on the open band | Recessed primary | 14.32 |
-| Pen | 9 mm board at the point of a 50° pen, wide radio tail | Independent grip key | 15.71 |
-| Puck | One 28 mm disc with its own underside imager | Independent top key | 13.86 |
-| P1 test fixture | One CORE plus LIGHT under interchangeable supports | CONTACT or passive remote | 18.17 planning allowance |
+| Form | What moves | Click | Parts, USD at one | Status |
+| --- | --- | --- | ---: | --- |
+| Access box | The person's own pointer | Its button, or a switch anywhere | 18.20 | Active |
+| Forearm cuff | An open forearm holder with the person's own mouse | A switch, or the mouse's button | 5.91 | Active |
+| Ring | 9 mm tip board under the finger, electronics on the open band | Recessed primary | 14.32 | Held |
+| Pen | 9 mm board at the point of a 50° pen, wide radio tail | Independent grip key | 15.71 | Held |
+| Puck | One 28 mm disc with its own underside imager | Independent top key | 13.86 | Held |
 
-Read [C2 cost assumptions](../hardware/compact/SOURCING.md). Each compact
-device needs a separate test on every surface. Glass is a negative control.
-A matte overlay is another surface. Tally slips, unintended clicks and
-repositioning failures alongside usable strokes.
+**Hold orders** for the [C2 family](../hardware/compact/README.md) and the
+[P1 instrument](../hardware/shared/P1/README.md). The C2 sensor's maker lists
+it for a [glossy surface](https://www.pixart.com/products-detail/72/PAT9125EL-TKIT___TKMT)
+only.
 
 | C2 surface | Ring | Pen | Puck |
 | --- | --- | --- | --- |
-| Wood desk | Untested | Untested | Untested |
+| Wood desk | Outside maker rating | Outside maker rating | Outside maker rating |
 | Clear glass | No claim | No claim | No claim |
-| Fabric | Untested | Untested | Untested |
-| Paper | Untested | Untested | Untested |
+| Fabric | Outside maker rating | Outside maker rating | Outside maker rating |
+| Paper | Outside maker rating | Outside maker rating | Outside maker rating |
 | Glossy magazine | Untested | Untested | Untested |
-| Matte plastic | Untested | Untested | Untested |
+| Matte plastic | Outside maker rating | Outside maker rating | Outside maker rating |
 
 The variant catalogue below preserves earlier estimates and alternative
 sensing concepts for defensive publication. Its priorities predate the
@@ -46,8 +47,8 @@ orthogonal axes. This serves two purposes:
    The enumeration makes it harder for anyone to patent these combinations after
    this publication date. See [IP-STRATEGY.md](IP-STRATEGY.md).
 
-Only the compact C2 proposals at the top of this page are candidates for
-product review. Keep fabrication on hold.
+Only the access box and the forearm cuff at the top of this page are active.
+Everything below is held or historical. Keep fabrication on hold.
 
 ---
 
@@ -589,14 +590,15 @@ add ~$0.50–2 to base BOM.
 | **Retired total** | **240** |
 
 400 active variants + 240 retired = 640 total prior art combinations.
-Build the ones at the top of this document.
+Only the access box and
+forearm cuff at the top of this document are active.
 
 ---
 
 ## Historical experiment order
 
-Earlier priorities and parts estimates follow. Use the [C2 decisions](../hardware/compact/BRINGUP.md)
-for current work.
+Earlier priorities and parts estimates follow. The [checklist](ACTIVE-LANE-CHECKLIST.md)
+sets current work.
 
 ### Phase 2 — Alternative Sensing + Wand + Puck (P1–P2)
 
@@ -751,6 +753,9 @@ Ring N ──BLE──┘
 
 **Why a hub instead of a companion app:**
 
+Some computers already combine two pointers, so a second mouse or switch does not
+always need a hub. Two rings still would, because one of them scrolls.
+
 Without the hub, each ring pairs directly with the host as a separate BLE HID
 mouse. The host OS sees multiple cursors. A companion app must intercept Ring 2's
 cursor events and remap them to scroll — but the interception mechanism is
@@ -798,7 +803,7 @@ fingers** as the intended first full workflow, with roles assigned in software:
 
 The early two-ring estimate of about $24 used two $9 estimates and a $6 hub.
 With two base rings at the $15 limit and the same hub allowance, fitted parts
-would total $36. Quote the rings and hub separately. If Gates 1-4 pass, the
+would total $36. Quote the rings and hub separately. If [Ring Gates](GO-NO-GO-RUBRIC.md#held-ring-gates) 1-4 pass, the
 hub pairs with both rings over BLE, assigns
 roles, and presents to the host OS as one standard USB HID mouse with no
 host-side remapping software.

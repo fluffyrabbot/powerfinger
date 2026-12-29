@@ -4,6 +4,11 @@ This document tracks organizations, communities, and adjacent projects relevant
 to finding EE/ME collaborators, accessibility testers, and visibility for the
 PowerFinger project.
 
+> **Held, except the first entry.** Nobody has been contacted. The other entries were
+> written for the ring. Do not use them until they are rewritten for the
+> [access box and forearm cuff](ACTIVE-LANE-CHECKLIST.md). The first contact is
+> [one conversation](GUIDING-GROUP.md#first-step) with a therapist or loan service.
+
 ---
 
 ## Tier 1: Direct Fit — Submit Project / Find Collaborators
@@ -17,10 +22,11 @@ PowerFinger project.
   soldering, and CAD. PowerFinger fits their model exactly: open-source,
   assistive, cheap BOM, 3D-printable. Their community includes people who have
   built BLE assistive devices before.
-- **Action:** Create account, submit PowerFinger as a design challenge targeting
-  R30-OLED-NONE-NONE. Get matched with an EE who has done ESP32 + 3D-printed
-  enclosure work. They'll bring an end user into the process early.
-- **Priority:** Start here.
+- **Action:** Not started, and needs the owner's go-ahead. Describe the
+  [forearm cuff](../hardware/cuff/README.md) and the
+  [access box](../hardware/box/README.md), and ask who might need them. Nobody tries
+  either yet. Do not submit the held ring.
+- **Priority:** After the [first conversation](GUIDING-GROUP.md#first-step).
 
 ### ATMakers
 - **URL:** https://atmakers.org/
@@ -214,7 +220,8 @@ the project has a demo video.
 
 ## Outreach Priority Order
 
-1. **Makers Making Change** — submit design challenge, get matched with EE/ME
+1. **Makers Making Change** — after the first conversation, ask who might need the
+   cuff or the box, once the owner agrees
 2. **Hackaday.io** — publish project page for visibility + defensive publication
 3. **FlipMouse/AsTeRICS team** — direct outreach for BLE HID firmware guidance
 4. **Open Assistive + GOAT** — list for discovery

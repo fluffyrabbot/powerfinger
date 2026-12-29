@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # Shenzhen / Seeed Quote Packet
 
+> **Held.** The hub and R30 are frozen. Send no quote request. "Send-now" below is the
+> earlier plan. The [access box and forearm cuff](../ACTIVE-LANE-CHECKLIST.md) lead.
+
 This is the smallest current offline packet to hand to a Shenzhen prototype
 house or Seeed Fusion / Propagate contact for first conversation and DFM
 scoping. It is not a purchase order, not a vendor endorsement, and not a claim

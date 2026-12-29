@@ -5,7 +5,8 @@
 
 - Variant ID: `USB-HUB`
 - Form factor: shared accessory / hub dongle
-- Lane: active validation-lane accessory
+- Lane: held with the two-ring pair. It cannot host a USB pointer and is not the
+  [access box](../../box/README.md)
 - Publication state: BOM-backed hardware packet plus footprint-backed KiCad
   first-board pass and first mechanical enclosure packet for the direct-plug
   native-USB hub, now with quick-print host-fit and serviceability validation
@@ -20,7 +21,7 @@
   - `COUPON-RESULTS.md` — source-controlled ledger for ingested real
     USB-HUB physical coupon observations
   - `kicad/FABRICATION-OUTPUTS.md` — local Gerber/drill/POS/BOM review
-    commands, output hashes, and review caveats for the send-now quote path
+    commands, output hashes, and review caveats for the earlier quote path, now held
   - `kicad/BOARD-HOUSE-OUTPUT-CONSTRAINTS.md` — prototype-house intake
     questions for the generated Gerber/drill/POS/BOM review state
 
@@ -29,7 +30,7 @@ dongle that composes multiple PowerFinger devices into one USB HID mouse.
 
 ## Intended Use
 
-- BLE central for the active optical ring pair, with future-safe room for other
+- BLE central for the held optical ring pair, with future-safe room for other
   PowerFinger device classes later
 - USB HID mouse bridge to the host OS
 - Optional local companion control port over the same USB connection

@@ -1,25 +1,52 @@
 <!-- SPDX-License-Identifier: MIT -->
 # First-test shopping list
 
-> **Reuse first. Hold orders.** Use an existing pointer for the
-> [offline comparison](BENCH-INPUT-COMPARISON.md) and
-> [C2 paper fit](../hardware/compact/README.md#paper-fit). Inspect
-> [the compact affordability screen](../hardware/compact/SOURCING.md) and
-> [pre-fabrication checks](../hardware/compact/BRINGUP.md). P1 stays a
-> comparison fixture. Neither the fixture nor a hub is in a C2 device.
+> **Borrow first.** Prices and stock change, so check them when you order. Hold
+> all C2, P1, R30 and hub orders.
+
+## For the box release test
+
+No person is involved. [Assembly and test](../hardware/box/README.md#start-with-stock-parts).
+
+| Item | Quantity | Source |
+| --- | ---: | --- |
+| Raspberry Pi Pico with headers | 1 | Buy. [USD 4.00](https://www.adafruit.com/product/4864) without headers when checked |
+| USB extension lead to cut | 1 | Reuse |
+| Wired mice | 3 | Reuse |
+| USB hub | 1 | Reuse or borrow |
+| 3.5 mm mono sockets | 2 | Buy |
+| Mouse with a USB receiver and removable battery | 1 | Reuse or borrow |
+| Normally open switches with 3.5 mm plugs | 2 | Reuse spare ones. Never a switch someone relies on |
+| USB data lead for the Pico | 1 | Reuse |
+| Multimeter, soldering iron, thin insulated wire | | Borrow |
+| Spare Linux computer, or a throwaway account | 1 | Borrow |
+
+## For the first round
+
+[Setups and rules](FIRST-ROUND.md).
+
+| Item | Source |
+| --- | --- |
+| An adapter that steadies clicks, such as an AMAneo | Borrow from an equipment loan service |
+| Battery-free pen tablet | Borrow |
+| Touchpad or large trackball, second mouse and a spare switch | Reuse or borrow |
+| Switch interface that sends a left mouse click | Borrow, to use a switch without the box |
+| Card, soft foam, felt, fabric tape, cord with a break-away link | Buy for the [cardboard cuff](../hardware/cuff/README.md#cardboard-version). About USD 2 of material each |
 
 ## Historical ESP development list
+
+**Everything from here down is the held ring and hub list, kept as a record. Order
+nothing from it.**
 
 Refreshed 2026-09-07. USD, US suppliers, before shipping and tax. Listed prices
 were checked on that date; stock must be reconfirmed at checkout. Consumable
 allowances below are planning estimates, not vendor quotes.
 
-Scope: two optical ring nodes plus one USB hub, following the
-[active lane](ACTIVE-LANE-CHECKLIST.md). Start with one node, then add the second.
+It covered two optical ring nodes plus one USB hub.
 Development boards support USB-powered BLE/USB bench tests; optical control and
 wearable qualification also require the sensor kit and physical ring fixture.
 
-## Buy or reuse for the first bench
+### Buy or reuse for the first bench
 
 | Qty | Item | Price / allowance | Purpose and purchasing status |
 | --- | --- | --- | --- |
@@ -45,7 +72,7 @@ includes before ordering. The old sensor prices in the
 verified purchasing route. Other PAW3204 suffixes, generic mouse controller ICs,
 ADNS-2080 and PMW3360 require hardware/driver evaluation before substitution.
 
-## Buy or borrow for measurement
+### Buy or borrow for measurement
 
 | Qty | Item | Checked price | When needed |
 | --- | --- | --- | --- |
@@ -65,7 +92,7 @@ contribute current; product power claims require an isolated DUT measurement.
 GPIO captures and phone video alone do not establish sensor-to-host latency
 below 20 ms; that requires a defined, synchronized measurement procedure.
 
-## Gather for optical and accessibility tests
+### Gather for optical and accessibility tests
 
 - Wood, glass, fabric, paper, glossy magazine and matte plastic samples.
 - A 300 mm ruler, 150 mm digital calipers, tape and marker.
@@ -84,7 +111,7 @@ including surfaces on which optical tracking fails. Generate coupons through
 `scripts/generate-usb-hub-validation-coupons.sh`; record physical observations in
 the existing ring and hub coupon ledgers.
 
-## Resolve before flashing or ordering custom boards
+### Resolve before flashing or ordering custom boards
 
 1. **Create a reviewed bench pin profile and wiring sheet.** The C3 DevKitM-1
    [uses GPIO8 for its RGB LED](https://documentation.espressif.com/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/index.html),
@@ -116,7 +143,7 @@ freight and assembly separately.
 For a partner-run bench, use the [prototype partner brief](PROTOTYPE-PARTNERS.md)
 and [comparison worksheet](BENCH-INPUT-COMPARISON.md).
 
-## Recommended follow-up
+### Earlier follow-up, held
 
 Prepare the dedicated C3/S3 bench profiles, connector-labelled wiring sheet,
 and local bring-up record; prepare an exact sensor-kit RFQ for review. Acceptance:

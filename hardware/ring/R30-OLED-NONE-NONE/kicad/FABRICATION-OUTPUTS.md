@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # R30-OLED-NONE-NONE Fabrication Output Review
 
-> **P0 archive.** For new input boards use [P1](../../../shared/P1/README.md). Keep the earlier R30 off the body with charging and cells disconnected.
+> **P0 archive.** [P1](../../../shared/P1/README.md) is held too, so start no new electronics from either. Keep the earlier R30 off the body with charging and cells disconnected.
 
 This note records the local fabrication-output proof for the DRC-clean routed
 R30 first-board KiCad source. The generated files are intentionally under

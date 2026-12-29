@@ -1,5 +1,8 @@
 # Multi-Ring Composition Protocol Specification
 
+> **Held.** The hub and ring pair are frozen. The decisions in section 9 matter only if
+> they are reopened.
+
 Formal specification of the protocol by which the PowerFinger USB hub dongle
 manages role assignment, conflict resolution, event composition, and companion
 app interaction for up to 4 simultaneously connected rings.

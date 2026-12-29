@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # PowerFinger P1 · Interchangeable comparison fixture
 
+> **Held.** The [access box and forearm cuff](../../../docs/ACTIVE-LANE-CHECKLIST.md) lead.
+> Everything below applies only if P1 is reopened.
+
 **Engineering review only. Hold fabrication, assembly orders, battery connection and wear.**
 P1 is a test fixture only. The compact C2 ring, pen and puck carry their own electronics. P1 shares the expensive electronics across comparison conditions. Swap a support, a passive switch or one sensor head without replacing the radio. The default comparison keeps the radio, power and cable anchor on the table. A person can choose the switch location independently of how they move the pointer.
 
@@ -75,7 +78,7 @@ The default verifier checks R30, P1 optical and hub builds plus all six boards. 
 
 ## Can we afford it?
 
-**The [base ring target](../../contracts/prototype-bom.json) is $15 USD or less** in fitted prototype parts. Other variants may cost up to $25. Keep the controller, protected pack, removable leads, replaceable switch and support in each complete device estimate. Apply the limit to the unrounded total. Report stock minimums and non-material costs separately.
+**P1 is held under its original [limits](../../contracts/prototype-bom.json): $15 USD or less** in fitted parts for the base ring and up to $25 for other variants. New work follows the [cost rule](../../../AGENTS.md) instead. Keep the controller, protected pack, removable leads, replaceable switch and support in each complete device estimate. Apply the limit to the unrounded total. Report stock minimums and non-material costs separately.
 
 The allowances column sums the original component budgets. The estimates replace those amounts with published prices where available, including both ends of the leads and example wire. Both switch options fit the ring budget on paper. Start with the fixed socket on a stationary support. Actual quotes and fit checks remain open.
 

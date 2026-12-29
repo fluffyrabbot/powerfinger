@@ -2,8 +2,10 @@
 
 ## Project Overview
 
-PowerFinger is an open-source assistive input device family: fingertip rings and
-pen-shaped wands that function as surface-agnostic BLE HID mice/controllers.
+PowerFinger is an open-source assistive input project. The first products are an
+access box, which steadies clicks and takes switches for any USB pointer, and a
+forearm cuff for people who cannot grip. The fingertip ring, pen, puck and USB
+hub designs are held. `docs/ACTIVE-LANE-CHECKLIST.md` sets current scope.
 Hardware designs under CERN-OHL-S 2.0, firmware/software under MIT.
 
 Repository: https://github.com/fluffyrabbot/powerfinger
@@ -19,17 +21,37 @@ with a concrete recommended follow-up and its acceptance criteria.
 - **Accessibility-first.** Every design decision must work for users with limited
   mobility, not just able-bodied desk users. If a feature helps gamers but hurts
   accessibility, cut it.
-- **Prototype BOM.** The lowest-cost complete ring has a target ceiling of
-  **$15 USD**. Every other variant has a **$25 USD** ceiling. Both include
-  equality and apply to fitted materials per unit. Track minimum purchases,
-  assembly, tools, taxes and delivery separately. Keep the canonical limits in
+- **Cost serves access.** There is no fixed ceiling on parts cost. Spend more
+  only when it gives a named access profile a clearly better form: an ability,
+  comfort or independence the cheaper form did not give. Better finish, extra
+  features and nicer materials do not count. Every form states what the money
+  buys and for whom, the cheapest version that keeps the main benefit, the best
+  product that does the same job today at any price, and what a person would pay
+  to have it assembled, delivered, set up and supported. Never present parts
+  cost as a price. Never remove a safety part, a cue or skin protection to save
+  money. Reference estimates are in
   [hardware/contracts/prototype-bom.json](hardware/contracts/prototype-bom.json).
+  A quote more than 25% above its reference means the value case is written
+  again. It does not stop the work. The old $15 and $25 limits in that file
+  apply only to the held P1, R30 and C2 designs.
 - **License compliance.** All hardware files: CERN-OHL-S 2.0. All firmware/software:
   MIT. Never introduce proprietary dependencies. Never use a permissive hardware
   license — the reciprocal requirement and patent retaliation clause are load-
   bearing for the project's IP defense strategy.
 - **No cloud dependency.** Every device must function fully offline. Cloud/API
   features (LLM for OCR, etc.) are optional enhancements, never requirements.
+- **Ordinary devices are allowed, with a test.** A finished mouse, trackball,
+  tablet or switch counts as the person's own replaceable device, and not as a
+  proprietary dependency, if unmodified products from at least two makers work
+  with no vendor software or account. A pen tablet stays conditional until two
+  makers' models are shown to work.
+- **Held boards are frozen.** Change the C2, P1, R30 and USB hub boards only to
+  correct facts, add safety notes or keep the checks passing. Do not move or
+  delete them. They are published prior art. Only the ring and pair have
+  [terms for reopening](docs/GO-NO-GO-RUBRIC.md#held-ring-gates).
+- **Disabled people guide this.** The [guiding group](docs/GUIDING-GROUP.md) can
+  veto anything tried on them or published about them. On design they advise and
+  the BDFL decides, writing down the reason when overruling them.
 - **No planned obsolescence.** Every component must be replaceable. Design files
   must include assembly/disassembly instructions. Use commodity parts with
   multiple source vendors.
@@ -56,10 +78,14 @@ powerfinger/
     COMBINATORICS.md     — Full form factor x sensing x options matrix
     IP-STRATEGY.md       — Patent landscape, defense strategy, prior art
   hardware/
-    ring/                — Fingertip ring designs (by angle, by sensor)
-    wand/                — Pen/wand designs
+    box/                 — Access box packet and release test (active)
+    cuff/                — Forearm cuff (active)
+    compact/             — C2 ring, pen and puck (held)
+    ring/                — Fingertip ring designs (held)
+    wand/                — Pen/wand designs (held)
     shared/              — Common components (BLE module, battery, etc.)
   firmware/
+    box/                 — Access box changes and bench configuration
     ring/                — ESP-IDF ring target and shared components
     pen/                 — ESP-IDF PowerPen target
     puck/                — ESP-IDF PowerPuck target
@@ -73,9 +99,9 @@ powerfinger/
 Preferred local verification path:
 - `scripts/verify-firmware-local.sh`
   Default: verifier regression tests, host tests, contracts, companion tests,
-  sanitizers, active R30 ring profile, hub, and strict KiCad ERC/DRC.
+  sanitizers, held R30 ring profile, hub, and strict KiCad ERC/DRC.
 - `scripts/verify-firmware-local.sh --all`
-  Adds `ring-generic`, `pen`, and `puck` to the active product builds.
+  Adds `ring-generic`, `pen`, and `puck` to the held builds.
 - `scripts/verify-firmware-local.sh --fast`
   Host/contracts/operator/companion checks only; it never uses the SDK or CAD.
 - `scripts/verify-firmware-local.sh --doctor`
@@ -158,7 +184,7 @@ Codex delegation rules. Do not recursively spawn agents. The prompt must:
 
 - Scope precisely: name exact files to read/modify, tests to run, boundaries
   not to cross, and the working directory
-- Include hard rules inline: repeat BOM ceiling, license constraints, no cloud
+- Include hard rules inline: repeat the cost rule, license constraints, no cloud
   dependency
 - End with: "Run `scripts/verify-firmware-local.sh` to verify. Stop when complete."
 
@@ -185,12 +211,18 @@ This creates timestamped, enabling disclosure searchable by patent examiners.
 
 ## Pointers
 
+- Current scope and order of work: `docs/ACTIVE-LANE-CHECKLIST.md`
+- Pass and stop rules: `docs/GO-NO-GO-RUBRIC.md`
+- Why the box and cuff lead: `docs/DESIGN-RED-TEAM.md`
+- First trials with people: `docs/FIRST-ROUND.md`
+- Who guides the work: `docs/GUIDING-GROUP.md`
 - Patent landscape: `docs/IP-STRATEGY.md`
 - Design matrix: `docs/COMBINATORICS.md`
 - Click mechanism analysis: `docs/CLICK-MECHANISMS.md`
 - Glide system (raised rim + UHMWPE pads): `docs/GLIDE-SYSTEM.md`
-- Prototype build spec (EE/ME pitch): `docs/PROTOTYPE-SPEC.md`
-- Firmware build order: `docs/FIRMWARE-ROADMAP.md`
+- Held ring and wand build spec: `docs/PROTOTYPE-SPEC.md`
+- Access box firmware changes, in order: `firmware/box/README.md`
+- Held ring firmware build order: `docs/FIRMWARE-ROADMAP.md`
 - Consumer tiers (Standard/Pro): `docs/CONSUMER-TIERS.md`
 - Power budget (pre-hardware estimates): `docs/POWER-BUDGET.md`
 - Wand competitive landscape + patent analysis: `docs/WAND-COMPETITIVE.md`

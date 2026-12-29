@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # Can the compact devices meet the price targets?
 
-**Plausible on paper, unquoted and on hold.** The
-[policy](../contracts/prototype-bom.json) applies to materials fitted to
+**Plausible on paper, unquoted and on hold.** The $15 and $25
+[limits](../contracts/prototype-bom.json) now apply only to held designs like this
+one. New work follows the [cost rule](../../AGENTS.md). They cover materials fitted to
 one complete working device. It includes its enclosure, wear components,
 contacts, leads, retention, protection and removable power pack. The
 electronics in the puck, pen and ring are independent. No value is assigned

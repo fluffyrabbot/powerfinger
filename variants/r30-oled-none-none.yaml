@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 id: variant.r30-oled-none-none
 variant_id: R30-OLED-NONE-NONE
-status: active_validation_lane
+status: held_reference
 form_factor: ring
 intended_use:
   primary: two-ring cursor and scroll workflow through the USB hub

@@ -5,42 +5,59 @@ This is the canonical checklist for the current PowerFinger program.
 
 ## Scope
 
-- Test whether someone with limited wrist mobility can point, click, hold,
-  release and reposition a single compact device. Keep evidence for each form.
-  A usable ring remains the first product goal. Add scrolling, pairing and hub
-  composition only after there is evidence for one working control.
-- C2 contains the sliding ring, self-contained pen and free puck. P1 is a
-  separate test fixture for changes of support or switch site. R30 stays off
-  body. Keep any roller or magnetic measurements separate.
-- Continue to defer camera, OCR, IMU hybrids, piezo haptics, advanced gesture
-  sets, production tooling and remote updates.
+- **Lead with the access box and the forearm cuff.** The owner chose them over the
+  ring after the [design red team](DESIGN-RED-TEAM.md). The box steadies clicks,
+  holds a drag and takes switches for a pointer the person already owns. The cuff
+  lets someone point with the forearm when they cannot grip.
+- **Test both in the same round.** People who can use no ordinary pointer must not
+  wait for the box to be finished.
+- **Use stock parts, cardboard and borrowed equipment.** Draw no new board, case or
+  printed lever before Gate 4. A stock rotary switch stands in on the bench.
+- **No person uses the box before Gate 2 passes.** No person joins a trial without
+  consent and independent review.
+- Hold the C2 ring, pen and puck, the two-ring pair, the USB hub, R30 and P1. Keep
+  their files. The ring has [terms for reopening](GO-NO-GO-RUBRIC.md#held-ring-gates).
+  The others have a [recorded verdict](DESIGN-RED-TEAM.md#verdicts).
+- Defer the micro stick and dot tracker apart from trying borrowed equipment.
+  Continue to defer OCR, motion sensors, haptics, production tooling and remote
+  updates.
 
 ## Source Of Truth
 
-- [Compact product design](../hardware/compact/README.md), [wiring](../hardware/compact/ELECTRICAL.md),
-  [guarded firmware](../firmware/compact/README.md) and [release checks](../hardware/compact/BRINGUP.md)
-- [P1 fixture](../hardware/shared/P1/README.md) and [fixture-specific checks](../hardware/shared/P1/BRINGUP.md)
-- [Interchangeable comparison fixture](../hardware/shared/P1/fixture/README.md) and [operator protocol](BENCH-INPUT-COMPARISON.md)
-
-- First-test purchasing: [FIRST-TEST-SHOPPING-LIST.md](FIRST-TEST-SHOPPING-LIST.md)
-- Ring packet: [hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md](../hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md)
-- Ring physical coupon ledger: [hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md](../hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md)
-- Hub packet: [hardware/shared/USB-HUB/MANIFEST.md](../hardware/shared/USB-HUB/MANIFEST.md)
-- Hub physical coupon ledger: [hardware/shared/USB-HUB/COUPON-RESULTS.md](../hardware/shared/USB-HUB/COUPON-RESULTS.md)
-- Driver/hardware contract: [DRIVER-HARDWARE-CONTRACT.md](DRIVER-HARDWARE-CONTRACT.md)
-- R30 board firmware config: [R30-OLED-FIRMWARE-CONFIG.md](R30-OLED-FIRMWARE-CONFIG.md)
-- Local verification flow: [FIRMWARE-VERIFY-LOCAL.md](FIRMWARE-VERIFY-LOCAL.md)
+- Access box: [packet, behaviour and release test](../hardware/box/README.md),
+  [firmware changes](../firmware/box/README.md)
+- Forearm cuff: [cardboard version and limits](../hardware/cuff/README.md)
+- Trials: [first round](FIRST-ROUND.md) and the
+  [offline tasks](../companion/web/comparison/index.html)
 - Gate order and pass/fail rules: [GO-NO-GO-RUBRIC.md](GO-NO-GO-RUBRIC.md)
+- Why, and what was rejected: [DESIGN-RED-TEAM.md](DESIGN-RED-TEAM.md)
+- Local verification flow: [FIRMWARE-VERIFY-LOCAL.md](FIRMWARE-VERIFY-LOCAL.md)
+
+Held designs keep their own records:
+
+- [C2](../hardware/compact/README.md) and its [release checks](../hardware/compact/BRINGUP.md)
+- [P1 fixture](../hardware/shared/P1/README.md) and [its comparison protocol](BENCH-INPUT-COMPARISON.md)
+- [R30 packet](../hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md),
+  [coupon ledger](../hardware/ring/R30-OLED-NONE-NONE/COUPON-RESULTS.md) and
+  [firmware config](R30-OLED-FIRMWARE-CONFIG.md)
+- [USB hub packet](../hardware/shared/USB-HUB/MANIFEST.md),
+  [coupon ledger](../hardware/shared/USB-HUB/COUPON-RESULTS.md) and
+  [driver contract](DRIVER-HARDWARE-CONTRACT.md)
 
 If a repo change conflicts with this checklist, the change should be rewritten
 or deferred unless the checklist itself is being updated deliberately.
 
 ## Verification Contract
 
-Run the [C2 checks](../hardware/compact/README.md#verification) on compact work.
-The ESP and hub procedures below cover the existing bench equipment.
+The box and cuff have no board or firmware in this repository yet. For work on
+them run `scripts/verify-firmware-local.sh --fast`, which covers the offline
+tasks, host tests and contracts. Host tests for the
+[box changes](../firmware/box/README.md#changes-to-make-in-order) join that run
+when they are written.
 
-Run `scripts/verify-firmware-local.sh` for the active-lane verification contract:
+Run the [C2 checks](../hardware/compact/README.md#verification) on compact work.
+Run `scripts/verify-firmware-local.sh` for the held designs and existing bench
+equipment:
 
 1. Verifier regression tests, host unit tests, contract checks, operator
    self-tests, and companion protocol tests pass.
@@ -59,61 +76,66 @@ and accessibility evidence required by the gates below. See
 
 ## Gate Execution Order
 
+The [rubric](GO-NO-GO-RUBRIC.md) defines each pass and stop rule. This is the
+work in order. Gates 1 and 2 may run side by side.
+
 ### Gate 0 — Claim Freeze
 
-- Prove the optical ring control loop before duplicating a controller or adding the hub
-- Use the puck and adjustable grip to compare access. Keep the roller test separate
-- Keep deferred features documented as backlog or defensive publication, not as
-  active implementation promises
+- [x] Owner chose the box and cuff as the first product goal
+- [ ] Every public page says so in the same words
 
-### Gate 1 — Single-Ring Human Control Loop
+### Gate 1 — Is Anything New Needed
 
-- Prove browse, click, double-click, drag, and text-selection tasks with one ring
-- Review the [optical geometry, contact travel and power records](../hardware/compact/BRINGUP.md)
-  before attributing a tracking failure to firmware. Independent safety and
-  access review must precede any body contact or human control loop.
-- Run the surfaces and metrics defined in [SURFACE-TEST-PROTOCOL.md](SURFACE-TEST-PROTOCOL.md)
-- Use the [ring, remote, puck and pen comparison](BENCH-INPUT-COMPARISON.md)
-  to distinguish click-placement effects from wearing the ring.
-- Publish measured outcomes back into the relevant test/rubric docs rather than
-  separate ad hoc notes
+- [ ] Have [one conversation](GUIDING-GROUP.md#first-step) with a therapist or loan
+      service, then set the pay and invite the [guiding group](GUIDING-GROUP.md)
+- [ ] Agree who reviews the trial plan, how people consent, and how those taking part
+      outside the group are paid
+- [ ] Recruit from both groups, including people with no usable pointer
+- [ ] Borrow an adapter that steadies clicks and a battery-free pen tablet
+- [ ] Make one [cardboard cuff](../hardware/cuff/README.md#cardboard-version) and
+      [check it empty](../hardware/cuff/README.md#check-it-empty)
+- [ ] Run the [first round](FIRST-ROUND.md) and publish what people agree to share
 
-### Gate 2 — Ring Package Closure
+### Gate 2 — Every Button Lets Go
 
-- Check the [assembled stack](../hardware/compact/MECHANICAL.md) including
-  the entire case over the finger, peel release, loom strain, primary force
-  and resting height. Verify both lift and click across positions.
-- Require measured parts and dimensions for every C2 board. An R30 or P1
-  coupon cannot close these checks. Retain those records with their own packets.
+- [ ] Assemble the [bench unit](../hardware/box/README.md#assemble-the-bench-unit)
+- [ ] Record stock firmware in every case it can run, 1 to 9 and 12
+- [ ] Offer upstream the result, then the release changes
+- [ ] Repeat on the changed firmware, then on each type of computer
 
-### Gate 3 — Safety, Power, And RF Reality
+### Gate 3 — Human Control
 
-- Replace the [conditional limits](../hardware/compact/ELECTRICAL.md) with
-  measurements of the reviewed build, including emitter safety, brownout,
-  fault temperatures, active and idle current, and radio use near a hand.
-- No C2 charging circuit is fitted. Qualify a removable protected pack and its
-  matched, supervised external charging arrangement independently. A failed
-  earlier gate precludes wear, regardless of this checklist's section order.
+- [ ] Box and cuff with people, in two sessions, with a borrowed adapter kept in
+      the comparison
 
-### Gate 4 — Two-Ring Composition
+### Gate 4 — Form And Independent Use
 
-- Prove cursor, left-click, right-click, scroll, and click-drag through the hub
-- Verify reconnect, bond-loss recovery, and no stuck-button failures
-- Check the hub contract rows in
-  [DRIVER-HARDWARE-CONTRACT.md](DRIVER-HARDWARE-CONTRACT.md) before treating USB,
-  BLE, or role-state failures as purely software defects
-- Close the hub packet using
-  [hardware/shared/USB-HUB/FIRST-BOARD-CHECKLIST.md](../hardware/shared/USB-HUB/FIRST-BOARD-CHECKLIST.md)
-  and
-  [hardware/shared/USB-HUB/CONNECTOR-RETENTION-VERIFY.md](../hardware/shared/USB-HUB/CONNECTOR-RETENTION-VERIFY.md);
-  ingest printed-coupon observations into
-  [hardware/shared/USB-HUB/COUPON-RESULTS.md](../hardware/shared/USB-HUB/COUPON-RESULTS.md)
-  before turning generated worksheet rows into closure state
+- [ ] People compare box plus cuff against a one-piece tray
+- [ ] Draw the board, lever and case only after they choose
+- [ ] Lend finished kits through an equipment loan service
+
+## Owner Decisions
+
+All made on 2026-12-29.
+
+- [x] The access box and forearm cuff lead
+- [x] Cost rule adopted. [No fixed ceiling](DESIGN-RED-TEAM.md#cost-rule), and every
+      form states what the money buys
+- [x] An ordinary mouse, trackball, tablet or switch counts as the person's own
+      replaceable device if products from two makers work unmodified, with no vendor
+      software or account. Tablets stay conditional until two makers' models are shown to work
+- [x] The C2, P1, R30 and hub boards are frozen, apart from corrections, safety notes
+      and keeping the checks passing
+- [x] A small paid [guiding group](GUIDING-GROUP.md) of disabled users and a therapist or
+      loan-service person
+
+Still to set: the guiding group's pay, and who reviews the trial plan.
 
 ## Evidence Publishing Rules
 
-- Update existing governing docs with measured values and pass/fail outcomes
-- Keep the ring and hub manifests synchronized with the current first-board
-  status and linked evidence templates
+- Update the governing docs with measured values and pass or fail outcomes
+- Keep failed, unfinished and skipped trials. Never publish only the best person.
+  Publish a person's results only with their agreement, and say how many withheld
+- Keep names and identifying details out of the repository
 - Do not turn deferred work into active scope until the current gate order is
   explicitly cleared

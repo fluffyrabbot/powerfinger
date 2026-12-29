@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # USB-HUB First Board Checklist
 
-This checklist is the execution contract for the active hub hardware lane.
+This checklist applies only if the held hub is reopened.
 
 ## PCB Capture And Layout
 

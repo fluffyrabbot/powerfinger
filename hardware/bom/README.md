@@ -1,7 +1,11 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # Bills of Materials
 
-For new hardware use [P1 numbered connections and component targets](../shared/P1/parts.csv),
+> These tables cover held designs. The [access box](../box/README.md#cost) and
+> [forearm cuff](../cuff/README.md#cost) carry their own. The $15 and $25 limits
+> below apply only to held designs. [The cost rule](../../AGENTS.md) governs new work.
+
+For P1 use its [numbered connections and component targets](../shared/P1/parts.csv),
 [complete-device populations](../shared/P1/systems.csv) and the
 [quote check](../shared/P1/README.md#can-we-afford-it). All three forms use
 the shared P1 controller. The [prototype budget](../contracts/prototype-bom.json)

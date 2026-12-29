@@ -1,5 +1,7 @@
 # PowerPen · compact pointing pen
 
+> **Held.** See the [verdict](DESIGN-RED-TEAM.md#verdicts).
+
 ## Current engineering revision
 
 The [C2 pen](../hardware/compact/README.md) tracks at its own point.

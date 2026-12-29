@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # C2 decision record · HOLD
 
+> **Held.** The [access box and forearm cuff](../../docs/ACTIVE-LANE-CHECKLIST.md) lead.
+> Everything below applies only if a C2 form is reopened.
+
 No board has been fabricated or energized. No qualification, purchase,
 body use or external submission is approved. These are proposals for
 independent review. Advancing a form requires a named reviewer, actual
@@ -8,7 +11,7 @@ configuration, outcome and evidence. Keep every failed and skipped result.
 Separately record changes to the electrode finish, adhesive, spring,
 contact, pack, firmware, mounting, calibration or surface.
 
-## What can be decided now
+## What could be decided if C2 is reopened
 
 1. Compare the [paper outlines](README.md#paper-fit) beside a familiar
    pointer without fastening anything to a person. Ask which position,
