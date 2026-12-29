@@ -1,29 +1,31 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:45 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Add an access box build with stricter rules for letting go
 
 A sticky mapping to a mouse button lets a person drag without pressing
 anything. For somebody who can't easily clear a stuck button that is also
 the risky one. With -DACCESS_BOX=ON:
 
-- A sticky button only starts if no other button was down at the same time.
+- A sticky button only starts if no other button or switch was down at the
+  same time.
 - Any press that would click lets go of it, and doesn't click as well. That
   includes clicks from taps, holds, macros, expressions and layers.
-- Unplugging a pointer lets go of everything.
+- Unplugging a pointer or a gamepad lets go of everything.
 - Whatever is down when we let go of everything, or in the first report from
   a device, doesn't count until it has gone up. So the press that wakes the
   computer doesn't click, and neither does a switch that is stuck.
-- Registers are cleared whenever everything is let go of.
-- A switch on a GPIO pin has to read the same five times in a row, so a
-  press or release counts after about 5 ms.
+- Registers are cleared and macros stop whenever everything is let go of.
+- Readings of a GPIO pin are weighed against each other, so a press or
+  release counts after about 5 ms, and interference doesn't.
+- MIDI devices are ignored.
 - The watchdog is on, at 250 ms.
 ---
  firmware/CMakeLists.txt  |  10 +
- firmware/src/our_gpio.cc |  17 ++
+ firmware/src/our_gpio.cc |  25 ++
  firmware/src/our_gpio.h  |   1 +
- firmware/src/remapper.cc | 394 ++++++++++++++++++++++++++++++++-------
- 4 files changed, 354 insertions(+), 68 deletions(-)
+ firmware/src/remapper.cc | 519 +++++++++++++++++++++++++++++++++------
+ 4 files changed, 485 insertions(+), 70 deletions(-)
 
 diff --git a/firmware/CMakeLists.txt b/firmware/CMakeLists.txt
 index 15826df..f485e9e 100644
@@ -47,30 +49,38 @@ index 15826df..f485e9e 100644
  
  pico_set_binary_type(remapper copy_to_ram)
 diff --git a/firmware/src/our_gpio.cc b/firmware/src/our_gpio.cc
-index 1ca7255..307db09 100644
+index 1ca7255..2de835a 100644
 --- a/firmware/src/our_gpio.cc
 +++ b/firmware/src/our_gpio.cc
-@@ -40,6 +40,19 @@ void set_gpio_dir() {
+@@ -40,6 +40,27 @@ void set_gpio_dir() {
  
  bool read_gpio(uint64_t now) {
      uint32_t gpio_state = gpio_get_all() & gpio_in_mask;
 +#ifdef ACCESS_BOX
 +    // A switch can have a long lead that picks up interference, and a bad reading must
-+    // not start or drop a drag. So a change only counts after five equal readings.
-+    static uint32_t last_readings[4] = { 0 };
-+    static uint8_t oldest = 0;
-+    uint32_t unsettled = 0;
-+    for (uint32_t reading : last_readings) {
-+        unsettled |= reading ^ gpio_state;
++    // not start or drop a drag. So good ones have to outnumber bad ones by five.
++    static uint8_t closed_readings[30] = { 0 };
++    for (uint8_t i = 0; i < 30; i++) {
++        uint32_t bit = 1 << i;
++        uint8_t& count = closed_readings[i];
++        if (gpio_state & bit) {
++            count -= (count > 0);
++        } else {
++            count += (count < 5);
++        }
++        if ((count > 0) && (count < 5)) {
++            gpio_state = (gpio_state & ~bit) | (prev_gpio_state & bit);
++        } else if (count == 5) {
++            gpio_state &= ~bit;
++        } else {
++            gpio_state |= gpio_in_mask & bit;
++        }
 +    }
-+    last_readings[oldest] = gpio_state;
-+    oldest = (oldest + 1) % 4;
-+    gpio_state = (gpio_state & ~unsettled) | (prev_gpio_state & unsettled);
 +#endif
      uint32_t changed = prev_gpio_state ^ gpio_state;
      if (changed != 0) {
          for (uint8_t i = 0; i <= 29; i++) {
-@@ -65,6 +78,10 @@ bool read_gpio(uint64_t now) {
+@@ -65,6 +86,10 @@ bool read_gpio(uint64_t now) {
      return changed != 0;
  }
  
@@ -94,7 +104,7 @@ index d19389a..64407a3 100644
  
  #endif
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index f8aa4d4..b316e42 100644
+index 6c7baa9..1b96c43 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
 @@ -14,6 +14,9 @@
@@ -120,7 +130,7 @@ index f8aa4d4..b316e42 100644
  const uint32_t LAYERS_USAGE_PAGE = 0xFFF10000;
  const uint32_t MACRO_USAGE_PAGE = 0xFFF20000;
  const uint32_t EXPR_USAGE_PAGE = 0xFFF30000;
-@@ -93,6 +98,20 @@ uint8_t layer_state_mask = 1;
+@@ -94,6 +99,21 @@ uint8_t layer_state_mask = 1;
  
  std::vector<int32_t*> relative_usages;  // input_state pointers
  
@@ -132,6 +142,7 @@ index f8aa4d4..b316e42 100644
 +};
 +std::vector<held_input_t> held_inputs;
 +std::vector<uint32_t> held_results;  // the same for expressions and registers
++uint8_t results_settling = 0;
 +
 +std::unordered_set<uint32_t> known_reports;  // dev_addr+interface << 8 | report_id, the ones we've had
 +
@@ -141,7 +152,7 @@ index f8aa4d4..b316e42 100644
  struct macro_entry_t {
      uint8_t duration_left;
      std::vector<uint32_t> items;
-@@ -407,6 +426,74 @@ inline uint8_t* get_sticky_state_ptr(uint32_t usage, uint8_t hub_port, bool assi
+@@ -408,6 +428,75 @@ inline uint8_t* get_sticky_state_ptr(uint32_t usage, uint8_t hub_port, bool assi
      return NULL;
  }
  
@@ -197,8 +208,9 @@ index f8aa4d4..b316e42 100644
 +        if (state_ptr != NULL) {
 +            was_down |= (*state_ptr & mask) != 0;
 +            *state_ptr &= ~mask;
-+            // This too, so that it isn't mistaken for a tap.
++            // These too, so that it isn't mistaken for a tap.
 +            *(state_ptr + PREV_STATE_OFFSET) &= ~mask;
++            tap_hold_state[state_ptr - input_state] = {};
 +        }
 +    };
 +
@@ -216,7 +228,7 @@ index f8aa4d4..b316e42 100644
  static bool is_sent_to_computer(uint32_t target) {
      for (auto const& array_usage : our_array_range_usages) {
          if ((target >= array_usage.usage) && (target <= array_usage.usage_def.usage_maximum)) {
-@@ -437,9 +524,211 @@ static void make_neutral(uint8_t* report, uint8_t report_id) {
+@@ -438,12 +527,327 @@ static void make_neutral(uint8_t* report, uint8_t report_id) {
      }
  }
  
@@ -225,22 +237,37 @@ index f8aa4d4..b316e42 100644
 +    return (usage & 0xFFFF0000) == BUTTON_USAGE_PAGE;
 +}
 +
-+// Calls f(source, is_down, pressed) for each input that presses a mouse button.
++// An input that presses a mouse button, directly or with a macro.
++struct button_source_t {
++    const map_source_t& source;
++    bool sticky;
++    bool down;
++    bool pressed;   // since the last time we looked
++    bool by_layer;  // pressed, but only because the layer changed
++};
++
 +template <typename F>
 +static void for_each_button_source(F f) {
-+    auto visit = [&](const reverse_mapping_t& rev_map) {
-+        for (auto const& map_source : rev_map.sources) {
-+            int32_t now = *map_source.input_state;
-+            int32_t before = *(map_source.input_state + PREV_STATE_OFFSET);
-+            bool is_down = (now != 0) && (layer_state_mask & map_source.layer_mask);
-+            bool was_down = (before != 0) && (prev_layer_state_mask & map_source.layer_mask);
++    auto visit = [&](const reverse_mapping_t& rev_map, bool is_macro) {
++        for (auto const& source : rev_map.sources) {
++            int32_t now = *source.input_state;
++            int32_t before = *(source.input_state + PREV_STATE_OFFSET);
++            bool down = (now != 0) && (layer_state_mask & source.layer_mask);
++            bool was_down = (before != 0) && (prev_layer_state_mask & source.layer_mask);
 +            // The same button on two mice is two bits.
-+            f(map_source, is_down, is_down && (!was_down || (map_source.is_binary && (now & ~before))));
++            bool new_press = (before == 0) || (source.is_binary && (now & ~before));
++            f((button_source_t){
++                .source = source,
++                .sticky = source.sticky && !is_macro,
++                .down = down,
++                .pressed = down && (!was_down || new_press),
++                .by_layer = down && !was_down && !new_press,
++            });
 +        }
 +    };
 +    for (auto const& rev_map : reverse_mapping) {
 +        if (is_button(rev_map.target)) {
-+            visit(rev_map);
++            visit(rev_map, false);
 +        }
 +    }
 +    for (auto const& rev_map : reverse_mapping_macros) {
@@ -254,16 +281,33 @@ index f8aa4d4..b316e42 100644
 +            my_mutex_exit(MutexId::MACROS);
 +        }
 +        if (clicks) {
-+            visit(rev_map);
++            visit(rev_map, true);
 +        }
 +    }
 +}
 +
 +static bool is_button_source(uint32_t usage) {
 +    bool found = false;
-+    for_each_button_source([&](const map_source_t& map_source, bool is_down, bool pressed) {
-+        found |= map_source.usage == usage;
++    for_each_button_source([&](const button_source_t& button) {
++        found |= button.source.usage == usage;
 +    });
++    return found;
++}
++
++static bool is_result(uint32_t usage) {
++    return ((usage & 0xFFFF0000) == EXPR_USAGE_PAGE) || ((usage & 0xFFFF0000) == REGISTER_USAGE_PAGE);
++}
++
++static bool expression_reads(uint32_t expr_usage, uint32_t usage) {
++    uint32_t expr = expr_usage - EXPR_USAGE_PAGE - 1;
++    if (((expr_usage & 0xFFFF0000) != EXPR_USAGE_PAGE) || (expr >= NEXPRESSIONS)) {
++        return false;
++    }
++    my_mutex_enter(MutexId::EXPRESSIONS);
++    bool found = std::any_of(expressions[expr].begin(), expressions[expr].end(), [&](const expr_elem_t& elem) {
++        return (elem.op == Op::PUSH_USAGE) && (elem.val == usage);
++    });
++    my_mutex_exit(MutexId::EXPRESSIONS);
 +    return found;
 +}
 +
@@ -287,54 +331,105 @@ index f8aa4d4..b316e42 100644
 +
 +    for (auto const& [key, state_ptr] : usage_state_ptr) {
 +        uint32_t usage = (uint32_t) key;
-+        uint32_t page = usage & 0xFFFF0000;
 +        if ((*state_ptr == 0) || !which(usage)) {
 +            continue;
 +        }
-+        if ((page == GPIO_USAGE_PAGE) || (page == MIDI_USAGE_PAGE) ||
++        if (((usage & 0xFFFF0000) == GPIO_USAGE_PAGE) ||
 +            (std::find(relative_usages.begin(), relative_usages.end(), state_ptr) != relative_usages.end())) {
 +            // We only hear about these when they change, so they can't count again by themselves.
 +            *state_ptr = 0;
 +            *(state_ptr + PREV_STATE_OFFSET) = 0;
-+        } else if (((page == EXPR_USAGE_PAGE) || (page == REGISTER_USAGE_PAGE)) && is_button_source(usage)) {
++            tap_hold_state[state_ptr - input_state] = {};
++        } else if (is_result(usage) && is_button_source(usage)) {
 +            *state_ptr = 0;
 +            held_results.push_back(usage);
 +        }
 +    }
 +}
 +
-+static bool is_held_off(uint32_t usage) {
-+    if (((usage & 0xFFFF0000) == GPIO_USAGE_PAGE) && gpio_is_down(usage & 0xFFFF)) {
-+        return true;
++// Lets go of everything, even if it's really held down.
++static void hold_off_everything() {
++    hold_off_inputs([](uint32_t usage) { return true; });
++    results_settling = 5;
++}
++
++// Is somebody pressing this, even if it doesn't count now? For an expression or a
++// register, that's about the inputs behind it.
++static bool is_really_down(uint32_t usage, int depth = 0) {
++    uint32_t page = usage & 0xFFFF0000;
++    if (page == GPIO_USAGE_PAGE) {
++        return gpio_is_down(usage & 0xFFFF);
 +    }
-+    return std::any_of(held_inputs.begin(), held_inputs.end(), [&](const held_input_t& held) { return held.usage == usage; }) ||
-+           (std::find(held_results.begin(), held_results.end(), usage) != held_results.end());
++    if (depth > 3) {
++        return false;  // they can go round in circles
++    }
++    if (page == REGISTER_USAGE_PAGE) {
++        return std::any_of(reverse_mapping.begin(), reverse_mapping.end(), [&](const reverse_mapping_t& rev_map) {
++            return (rev_map.target == usage) && std::any_of(rev_map.sources.begin(), rev_map.sources.end(), [&](const map_source_t& source) {
++                return is_really_down(source.usage, depth + 1);
++            });
++        });
++    }
++    if (page == EXPR_USAGE_PAGE) {
++        uint32_t expr = usage - EXPR_USAGE_PAGE - 1;
++        return (expr < NEXPRESSIONS) && std::any_of(expressions[expr].begin(), expressions[expr].end(), [&](const expr_elem_t& elem) {
++            return (elem.op == Op::PUSH_USAGE) && is_really_down(elem.val, depth + 1);
++        });
++    }
++    return std::any_of(held_inputs.begin(), held_inputs.end(), [&](const held_input_t& held) { return held.usage == usage; });
 +}
 +
 +static bool sticky_button_is_on() {
 +    bool on = false;
-+    for_each_button_source([&](const map_source_t& map_source, bool is_down, bool pressed) {
-+        on |= map_source.sticky && (*map_source.sticky_state & map_source.layer_mask);
++    for_each_button_source([&](const button_source_t& button) {
++        on |= button.sticky && (*button.source.sticky_state & button.source.layer_mask);
 +    });
 +    return on;
 +}
 +
 +static void release_sticky_buttons() {
-+    for_each_button_source([&](const map_source_t& map_source, bool is_down, bool pressed) {
-+        if (map_source.sticky) {
-+            *map_source.sticky_state &= ~map_source.layer_mask;
++    for_each_button_source([&](const button_source_t& button) {
++        if (button.sticky) {
++            *button.source.sticky_state &= ~button.source.layer_mask;
 +        }
 +    });
 +}
 +
++// Are these one press by one hand? An expression counts as the inputs that it reads.
++static bool is_same_input(const map_source_t& a, const map_source_t& b) {
++    bool same_port = (a.orig_source_port == 0) || (b.orig_source_port == 0) || (a.orig_source_port == b.orig_source_port);
++    return ((a.usage == b.usage) && same_port) || expression_reads(a.usage, b.usage) || expression_reads(b.usage, a.usage);
++}
++
++static void look_at(const map_source_t*& first, const map_source_t& source, bool& there_are_two) {
++    if (first == NULL) {
++        first = &source;
++    } else if (!is_same_input(*first, source)) {
++        there_are_two = true;
++    }
++}
++
 +// A sticky button stays down with nobody pressing anything, so nobody should get
-+// one by accident. It doesn't start if two buttons were down together at any time
++// one by accident. It doesn't start if two inputs were down together at any time
 +// since everything was up. Any press lets go of it, and does nothing else. This runs
 +// when everything else has been worked out, because layers, taps, holds and
 +// expressions can press a button too.
 +static void check_sticky_buttons(bool was_on) {
 +    static bool overlap = false;
++    static uint32_t started_by = 0;
 +
++    // Expressions and registers are worked out anew each time. Letting go of everything
++    // can also change what they say, so what they say just after that doesn't count.
++    if (results_settling > 0) {
++        results_settling--;
++        for_each_button_source([&](const button_source_t& button) {
++            uint32_t usage = button.source.usage;
++            if (is_result(usage) && (*button.source.input_state != 0) &&
++                (std::find(held_results.begin(), held_results.end(), usage) == held_results.end())) {
++                held_results.push_back(usage);
++            }
++        });
++    }
 +    for (auto it = held_results.begin(); it != held_results.end();) {
 +        int32_t* state_ptr = get_state_ptr(*it, 0);
 +        if ((state_ptr != NULL) && (*state_ptr != 0)) {
@@ -345,34 +440,58 @@ index f8aa4d4..b316e42 100644
 +        }
 +    }
 +
++    const map_source_t* down = NULL;     // an input that is down
++    const map_source_t* started = NULL;  // an input whose sticky button is on
++    bool two_started = false;
 +    std::vector<uint32_t> pressed;
-+    uint32_t down = 0;        // the usage of an input that is down
-+    uint32_t started_by = 0;  // the usage of an input whose sticky button is on
-+    for_each_button_source([&](const map_source_t& map_source, bool is_down, bool is_pressed) {
-+        uint32_t usage = map_source.usage;
-+        if (is_pressed) {
-+            pressed.push_back(usage);
++    std::vector<uint32_t> left_over;
++    for_each_button_source([&](const button_source_t& button) {
++        const map_source_t& source = button.source;
++        if (button.pressed) {
++            // If the layer changes during the press that started it, that isn't another press.
++            (was_on && button.by_layer && (source.usage == started_by) ? left_over : pressed).push_back(source.usage);
 +        }
-+        if (is_down || is_held_off(usage)) {
-+            overlap |= (down != 0) && (down != usage);
-+            down = usage;
++        if (button.down || is_really_down(source.usage)) {
++            look_at(down, source, overlap);
++            // The same button on two devices
++            overlap |= source.is_binary && ((*source.input_state & (*source.input_state - 1)) != 0);
 +        }
-+        if (map_source.sticky && (*map_source.sticky_state & map_source.layer_mask)) {
-+            overlap |= !was_on && (started_by != 0) && (started_by != usage);
-+            started_by = usage;
++        if (button.sticky && (*source.sticky_state & source.layer_mask)) {
++            look_at(started, source, two_started);
 +        }
 +    });
++    // Two switches hit together shouldn't start one either, whatever the other one does.
++    for (auto const* rev_maps : { &reverse_mapping, &reverse_mapping_macros }) {
++        for (auto const& rev_map : *rev_maps) {
++            if ((rev_maps == &reverse_mapping_macros) || is_sent_to_computer(rev_map.target)) {
++                for (auto const& source : rev_map.sources) {
++                    if (((source.usage & 0xFFFF0000) == GPIO_USAGE_PAGE) && gpio_is_down(source.usage & 0xFFFF)) {
++                        look_at(down, source, overlap);
++                    }
++                }
++            }
++        }
++    }
 +
 +    if (was_on) {
 +        if (!pressed.empty()) {
 +            release_sticky_buttons();
-+            hold_off_inputs([&](uint32_t usage) { return std::find(pressed.begin(), pressed.end(), usage) != pressed.end(); });
 +        }
-+    } else if ((started_by != 0) && (overlap || ((down != 0) && (down != started_by)))) {
-+        release_sticky_buttons();
++        pressed.insert(pressed.end(), left_over.begin(), left_over.end());
++        if (!pressed.empty()) {
++            hold_off_inputs([&](uint32_t usage) {
++                return std::any_of(pressed.begin(), pressed.end(), [&](uint32_t p) { return (p == usage) || expression_reads(p, usage); });
++            });
++        }
++    } else if (started != NULL) {
++        if (overlap || two_started || ((down != NULL) && !is_same_input(*down, *started))) {
++            release_sticky_buttons();
++        } else {
++            started_by = started->usage;
++        }
 +    }
 +
-+    if (down == 0) {
++    if (down == NULL) {
 +        overlap = false;
 +    }
 +    prev_layer_state_mask = layer_state_mask;
@@ -417,30 +536,40 @@ index f8aa4d4..b316e42 100644
 +#endif
 +
  // Lets go of everything that nobody is really holding down: buttons and keys that
- // are down because of a sticky mapping, macros, and reports that haven't been sent.
+ // are down because of a sticky mapping, and reports that haven't been sent.
  static void release_all(Release release) {
 +#ifdef ACCESS_BOX
 +    // Here also what is really held down, until it has gone up.
-+    hold_off_inputs([](uint32_t usage) { return true; });
++    hold_off_everything();
 +    memset(registers, 0, sizeof(registers));
++    my_mutex_enter(MutexId::MACROS);
++    macro_queue = {};
++    my_mutex_exit(MutexId::MACROS);
++    const bool registers_too = true;  // they can hold a button down
++#else
++    const bool registers_too = false;
 +#endif
 +
      for (auto const& rev_map : reverse_mapping) {
          // The computer's sleep is no reason to switch off anything that isn't the computer's.
-         if (is_sent_to_computer(rev_map.target)) {
-@@ -478,6 +767,11 @@ static void release_all(Release release) {
+-        if (is_sent_to_computer(rev_map.target)) {
++        if (is_sent_to_computer(rev_map.target) || (registers_too && ((rev_map.target & 0xFFFF0000) == REGISTER_USAGE_PAGE))) {
+             for (auto const& map_source : rev_map.sources) {
+                 if (map_source.sticky) {
+                     *map_source.sticky_state &= ~map_source.layer_mask;
+@@ -480,6 +884,11 @@ static void release_all(Release release) {
  }
  
  void set_mapping_from_config() {
 +#ifdef ACCESS_BOX
 +    // Otherwise what's down now would count as pressed again after this.
-+    hold_off_inputs([](uint32_t usage) { return true; });
++    hold_off_everything();
 +#endif
 +
      // (hub_port+target, source) pairs, grouped by target further down. This used to be
      // a map of vectors, but that takes two allocations per target and this function
      // runs into the heap limit on platforms with less RAM to spare.
-@@ -1264,6 +1558,10 @@ void process_mapping(bool auto_repeat) {
+@@ -1266,6 +1675,10 @@ void process_mapping(bool auto_repeat) {
      uint64_t now = get_time();
      frame_counter++;
  
@@ -451,7 +580,7 @@ index f8aa4d4..b316e42 100644
      for (auto& tap_hold : tap_hold_usages) {
          if ((*tap_hold.input_state != 0) && (*(tap_hold.input_state + PREV_STATE_OFFSET) == 0)) {
              tap_hold.pressed_at = now;
-@@ -1350,6 +1648,10 @@ void process_mapping(bool auto_repeat) {
+@@ -1352,6 +1765,10 @@ void process_mapping(bool auto_repeat) {
          *reg_ptr.state_ptr = *reg_ptr.register_ptr;
      }
  
@@ -462,7 +591,7 @@ index f8aa4d4..b316e42 100644
      // queue triggered macros
      for (auto const& rev_map : reverse_mapping_macros) {
          uint16_t macro = (rev_map.target & 0xFFFF) - 1;
-@@ -1870,6 +2172,10 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
+@@ -1873,6 +2290,10 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
                  read_input_range(report, len, their.usage, their.usage_def, interface_idx, hub_port);
              }
          }
@@ -473,7 +602,19 @@ index f8aa4d4..b316e42 100644
      }
  
      if (monitor_enabled) {
-@@ -2235,6 +2541,11 @@ void update_their_descriptor_derivates() {
+@@ -1920,6 +2341,11 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
+ }
+ 
+ void handle_received_midi(uint8_t hub_port, uint8_t* midi_msg) {
++#ifdef ACCESS_BOX
++    // We can't tell when a MIDI device has stopped answering, so something could stay down.
++    return;
++#endif
++
+     if (hub_port == 0) {
+         hub_port = HUB_PORT_NONE;
+     }
+@@ -2238,6 +2664,11 @@ void update_their_descriptor_derivates() {
  }
  
  void parse_our_descriptor() {
@@ -485,7 +626,7 @@ index f8aa4d4..b316e42 100644
      std::unordered_map<uint8_t, std::unordered_map<uint32_t, usage_def_t>> our_feature_usages;
  
      our_usages.clear();
-@@ -2344,78 +2655,19 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
+@@ -2348,79 +2779,19 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
      }
  }
  
@@ -541,8 +682,9 @@ index f8aa4d4..b316e42 100644
 -        if (state_ptr != NULL) {
 -            was_down |= (*state_ptr & mask) != 0;
 -            *state_ptr &= ~mask;
--            // This too, so that it isn't mistaken for a tap.
+-            // These too, so that it isn't mistaken for a tap.
 -            *(state_ptr + PREV_STATE_OFFSET) &= ~mask;
+-            tap_hold_state[state_ptr - input_state] = {};
 -        }
 -    };
 -
@@ -573,13 +715,15 @@ index f8aa4d4..b316e42 100644
      for (auto const& [interface_, report_id_usages_map] : their_used_usages) {
          uint16_t interface = interface_;
          if (interface >> 8 != dev_addr) {
-@@ -2426,6 +2678,12 @@ static void release_device_inputs(uint8_t dev_addr) {
+@@ -2431,6 +2802,14 @@ static void release_device_inputs(uint8_t dev_addr) {
          });
          for (auto const& [report_id, usages] : report_id_usages_map) {
              for (auto const& their : usages) {
 +#ifdef ACCESS_BOX
-+                if ((their.usage == POINTER_X_USAGE) || is_button(their.usage)) {
-+                    // Losing the pointer lets go of everything. Losing a keyboard doesn't end a drag.
++                bool keeps_its_value = !their.usage_def.is_relative && !their.usage_def.is_array && (their.usage_def.size > 1);
++                if ((their.usage == POINTER_X_USAGE) || is_button(their.usage) || keeps_its_value) {
++                    // Losing the pointer lets go of everything, and so does losing a trigger, because
++                    // that could press something in an expression. Losing a keyboard doesn't end a drag.
 +                    release_pending = Release::AND_TELL;
 +                }
 +#endif

@@ -144,7 +144,7 @@ The cuff with a plain mouse needs only Gate 1.
   case 14.
 - Cases 7 and 8, a lost wireless mouse, let go by themselves, or the lever at 0
   releases the button every time and the limit is published.
-- On Linux, release comes within 100 ms of an unplug or a silent mouse, and within
+- On Linux, release comes within 100 ms of an unplug, 200 ms of an open data wire and
   500 ms of a firmware stop.
 - Every switch still works after a save is cut off.
 - Any case the box cannot detect is published, and the lever clears it every

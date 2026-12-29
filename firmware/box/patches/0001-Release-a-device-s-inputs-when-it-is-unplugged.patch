@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:44 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Release a device's inputs when it is unplugged
 
 A button that was down when its device was unplugged stayed down. If the
@@ -9,24 +9,26 @@ clear the old press either. Movement and scrolling from the last report
 could also repeat for as long as nothing else of that kind was plugged in,
 because the input was no longer in relative_usages.
 
-Now we let go of the device's buttons and keys, of triggers and other wide
-inputs that are mapped to a button or a key, and of MIDI notes and
-controls. Presses of the same button on other devices stay, except on MIDI
-devices, where we can't tell them apart.
+Now we let go of the device's buttons and keys, and of triggers and other
+wide inputs that are mapped to a button or a key. The same goes for MIDI
+notes and controls, but only on the single-Pico firmware. Presses of the
+same button on other devices stay, except on MIDI devices, where we can't
+tell them apart.
 
 Other absolute axes keep their last value as before, because there is no
-neutral value that suits all of them.
+neutral value that suits all of them. That includes a trigger or a MIDI
+control that presses a button through an expression or a register.
 ---
- firmware/src/remapper.cc        | 118 ++++++++++++++++++++++++++++++++
+ firmware/src/remapper.cc        | 121 ++++++++++++++++++++++++++++++++
  firmware/src/remapper.h         |   1 +
  firmware/src/remapper_single.cc |   5 ++
- 3 files changed, 124 insertions(+)
+ 3 files changed, 127 insertions(+)
 
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index 55334e0..19cd51f 100644
+index 55334e0..8e50eec 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
-@@ -2255,10 +2255,128 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
+@@ -2255,10 +2255,131 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
      }
  }
  
@@ -82,8 +84,9 @@ index 55334e0..19cd51f 100644
 +        if (state_ptr != NULL) {
 +            was_down |= (*state_ptr & mask) != 0;
 +            *state_ptr &= ~mask;
-+            // This too, so that it isn't mistaken for a tap.
++            // These too, so that it isn't mistaken for a tap.
 +            *(state_ptr + PREV_STATE_OFFSET) &= ~mask;
++            tap_hold_state[state_ptr - input_state] = {};
 +        }
 +    };
 +
@@ -129,7 +132,9 @@ index 55334e0..19cd51f 100644
 +// We don't keep track of which note came from which device, so this lets go of all of them.
 +void midi_disconnected_callback() {
 +    for (auto const& [key, state_ptr] : usage_state_ptr) {
-+        if (((uint32_t) key & 0xFFFF0000) == MIDI_USAGE_PAGE) {
++        uint32_t usage = (uint32_t) key;
++        bool is_note = (usage & 0xFFFFF000) == (MIDI_USAGE_PAGE | 0x9000);
++        if (is_note || (((usage & 0xFFFF0000) == MIDI_USAGE_PAGE) && presses_something(state_ptr))) {
 +            *state_ptr = 0;
 +            *(state_ptr + PREV_STATE_OFFSET) = 0;
 +        }

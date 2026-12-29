@@ -42,14 +42,26 @@ DEFINES = dict(PICO_COPY_TO_RAM=1, PICO_RP2350=0, PICO_FLASH_SIZE_BYTES=2 * 1024
                GPIO_VALID_PINS_BASE="0b00011100011111111111111111111111",
                CFG_TUSB_MCU="OPT_MCU_NONE", CFG_TUSB_OS="OPT_OS_NONE")
 BUILDS = {"stock": [], "general": ["GENERAL"], "box": ["ACCESS_BOX", "WATCHDOG_MS=250"]}
-# Stock firmware passes only these. If it passes another one, that check no longer shows the fault it was written for.
+# Stock firmware passes only these. Most are there so that the changes don't break what already works. If it passes
+# another one, that check no longer shows the fault it was written for.
 STOCK_PASSES = """
 case 3: pull a switch's plug while it is pressed
 case 9: box pulled out during a held drag
+unplugged: a MIDI knob leaves the stick where it is
+short dropouts are not a lost mouse, asked every 1 ms
+short dropouts are not a lost mouse, asked every 2 ms
+short dropouts are not a lost mouse, asked every 4 ms
+short dropouts are not a lost mouse, asked every 8 ms
+short dropouts are not a lost mouse, asked every 16 ms
+short dropouts are not a lost mouse, asked every 32 ms
 an empty answer is not a lost mouse
 a computer that stops listening still gets the release
 a button held as the computer falls asleep does not wake it
 an absolute pointer stays where it is over sleep
+an absolute pointer that was never used stays where it is too
+a gamepad says where its sticks are, before and after sleep
+a gamepad at rest says so when it is plugged in
+a macro that wakes the computer goes on
 an unplug is not a tap
 a switch held while the box starts does nothing until let go
 the computer's Caps Lock light is not a button

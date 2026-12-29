@@ -180,7 +180,8 @@ Notes on reading the result:
   [known limit](../../firmware/box/README.md#known-limits). Write it down. It is not a
   fail, because nothing stays down.
 - **Case 15.** This stands in for a worn cable. The mouse may look unplugged or just go
-  quiet. Either way the button must come up.
+  quiet. Either way the button must come up. It can take 200 ms, because some mice are
+  asked for news only every 32 ms and are given six chances.
 - **Case 14.** The changed firmware restarts itself if it stops for a quarter of a
   second. If it does that in ordinary use, the log ends. Write down what was plugged in.
 - **Timing, cases 1 and 2.** In the log, measure from the last movement to the line
@@ -222,9 +223,9 @@ third mouse can both be plugged in.
 
 ### Pass and fail
 
-**Pass:** no button left down in any try, release within 100 ms of an unplug or an
-open data wire and within 500 ms of a firmware stop, all timed on Linux, working
-switches after cases 12 and 13, and no restart in case 14.
+**Pass:** no button left down in any try. On Linux, release within 100 ms of an unplug,
+200 ms of an open data wire and 500 ms of a firmware stop. Working switches after
+cases 12 and 13. No restart in case 14.
 
 Cases 7 and 8 may be impossible for a box to detect, because a lost wireless
 mouse and a held button can look the same. The lever must then clear it every
@@ -259,7 +260,8 @@ drops, without the lever, the lamp or the tones. The rest is still to do.
 | 4 Pause | Stops movement. Press again to resume. It never clicks and never drops a drag. The lamp blinks slowly while paused |
 | 5, 6 Scroll | Up, down |
 
-A switch counts 5 ms after it moves, so interference on a long lead does nothing.
+A switch counts about 5 ms after it moves, so brief interference on a long lead does
+nothing.
 
 To give an action to another part of the body, move the plug. Sockets take
 unpowered switches only. **Never use the switch a person relies on to call for
@@ -281,8 +283,8 @@ wheelchair's controls.
 
 ### Held drag
 
-- It starts only if nothing else was pressed at the same time, so hitting two switches
-  together never starts one.
+- It starts only if no other button or switch was down at the same time, so hitting two
+  switches together never starts one.
 - A lamp stays lit and two rising tones play. A soft tick repeats while it lasts.
   Two falling tones play when it drops.
 - It drops on socket 3, on any click, when the lever moves to 0, when the pointer

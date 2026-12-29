@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:44 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Let go of sticky buttons when the computer sleeps, wakes or
  restarts
 
@@ -21,19 +21,25 @@ for good if it never was. That report is sent even if the tool has already
 chosen another emulated device type. Writing the flash also stops the main
 loop.
 
+It also happens when the computer chooses between the boot and the normal
+keyboard layout. A key that was held down then was forgotten without
+telling the computer.
+
 Sticky mappings to something that isn't sent to the computer, like layers,
 registers, GPIO outputs and Nothing, keep their state, unless the same
-input also holds down a button.
+input also holds down a button. The nRF firmware only does this when the
+configuration tool suspends it.
 ---
  firmware/src/config.cc        |  1 +
- firmware/src/globals.cc       |  1 +
- firmware/src/globals.h        |  1 +
- firmware/src/main.cc          | 28 +++++++++--
- firmware/src/remapper.cc      | 92 +++++++++++++++++++++++++++++++++--
+ firmware/src/globals.cc       |  2 +
+ firmware/src/globals.h        |  2 +
+ firmware/src/main.cc          | 31 +++++++++--
+ firmware/src/main_bt_usb.cc   |  3 +-
+ firmware/src/remapper.cc      | 96 +++++++++++++++++++++++++++++++++--
  firmware/src/remapper.h       |  1 +
- firmware/src/tinyusb_stuff.cc |  3 ++
+ firmware/src/tinyusb_stuff.cc |  8 +++
  firmware/src/types.h          |  8 +++
- 8 files changed, 128 insertions(+), 7 deletions(-)
+ 9 files changed, 143 insertions(+), 9 deletions(-)
 
 diff --git a/firmware/src/config.cc b/firmware/src/config.cc
 index 18764e5..61c9881 100644
@@ -48,34 +54,46 @@ index 18764e5..61c9881 100644
                  case ConfigCommand::RESUME:
                      resume_pending = true;
 diff --git a/firmware/src/globals.cc b/firmware/src/globals.cc
-index c037282..cf860b6 100644
+index c037282..cff4c5d 100644
 --- a/firmware/src/globals.cc
 +++ b/firmware/src/globals.cc
-@@ -22,6 +22,7 @@ volatile bool their_descriptor_updated = false;
+@@ -22,6 +22,8 @@ volatile bool their_descriptor_updated = false;
  volatile bool suspended = false;
  volatile bool resume_pending = false;
  volatile bool config_updated = false;
 +volatile Release release_pending = Release::NOTHING;
++volatile bool computer_asleep = false;
  
  uint8_t unmapped_passthrough_layer_mask = 0b11111111;
  uint32_t partial_scroll_timeout = 1000000;
 diff --git a/firmware/src/globals.h b/firmware/src/globals.h
-index 5e9e3ad..750ed2e 100644
+index 5e9e3ad..852ec75 100644
 --- a/firmware/src/globals.h
 +++ b/firmware/src/globals.h
-@@ -29,6 +29,7 @@ extern volatile bool their_descriptor_updated;
+@@ -29,6 +29,8 @@ extern volatile bool their_descriptor_updated;
  extern volatile bool suspended;
  extern volatile bool resume_pending;
  extern volatile bool config_updated;
 +extern volatile Release release_pending;
++extern volatile bool computer_asleep;  // and we have let go of everything
  
  extern uint8_t unmapped_passthrough_layer_mask;
  extern uint32_t partial_scroll_timeout;
 diff --git a/firmware/src/main.cc b/firmware/src/main.cc
-index 77f5187..a8789b1 100644
+index 77f5187..34d1bce 100644
 --- a/firmware/src/main.cc
 +++ b/firmware/src/main.cc
-@@ -166,6 +166,29 @@ uint64_t get_unique_id() {
+@@ -72,7 +72,8 @@ void tud_sof_cb(uint32_t frame_count) {
+ bool do_send_report(uint8_t interface, const uint8_t* report_with_id, uint8_t len) {
+     if (tud_suspended()) {
+         // What happens while the computer sleeps can wake it, but isn't kept for later.
+-        if ((our_descriptor->should_cause_wakeup != nullptr) &&
++        // If it's only just falling asleep, this is from before that.
++        if (computer_asleep && (our_descriptor->should_cause_wakeup != nullptr) &&
+             our_descriptor->should_cause_wakeup(report_with_id[0], report_with_id + 1, len - 1)) {
+             tud_remote_wakeup();
+         }
+@@ -166,6 +167,29 @@ uint64_t get_unique_id() {
      return ret;
  }
  
@@ -105,7 +123,7 @@ index 77f5187..a8789b1 100644
  int main() {
      my_mutexes_init();
      gpio_pins_init();
-@@ -249,10 +272,7 @@ int main() {
+@@ -249,10 +273,7 @@ int main() {
              our_descriptor->main_loop_task();
          }
          send_out_report();
@@ -117,11 +135,33 @@ index 77f5187..a8789b1 100644
  
          print_stats_maybe();
  
+diff --git a/firmware/src/main_bt_usb.cc b/firmware/src/main_bt_usb.cc
+index 962662c..45a9e17 100644
+--- a/firmware/src/main_bt_usb.cc
++++ b/firmware/src/main_bt_usb.cc
+@@ -37,7 +37,8 @@ bool bt_usb_suspended() {
+ bool bt_usb_do_send_report(uint8_t interface, const uint8_t* report_with_id, uint8_t len) {
+     if (tud_suspended()) {
+         // What happens while the computer sleeps can wake it, but isn't kept for later.
+-        if ((our_descriptor->should_cause_wakeup != nullptr) &&
++        // If it's only just falling asleep, this is from before that.
++        if (computer_asleep && (our_descriptor->should_cause_wakeup != nullptr) &&
+             our_descriptor->should_cause_wakeup(report_with_id[0], report_with_id + 1, len - 1)) {
+             tud_remote_wakeup();
+         }
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index 2250361..f8aa4d4 100644
+index de93d3e..6c7baa9 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
-@@ -407,6 +407,76 @@ inline uint8_t* get_sticky_state_ptr(uint32_t usage, uint8_t hub_port, bool assi
+@@ -70,6 +70,7 @@ uint8_t* prev_reports[MAX_INPUT_REPORT_ID + 1];
+ uint8_t* report_masks_relative[MAX_INPUT_REPORT_ID + 1];
+ uint8_t* report_masks_absolute[MAX_INPUT_REPORT_ID + 1];
+ uint16_t report_sizes[MAX_INPUT_REPORT_ID + 1];
++bool report_used[MAX_INPUT_REPORT_ID + 1];  // since the computer has met us
+ 
+ #define OR_BUFSIZE 8
+ uint8_t outgoing_reports[OR_BUFSIZE][MAX_REPORT_SIZE + 1];
+@@ -407,6 +408,77 @@ inline uint8_t* get_sticky_state_ptr(uint32_t usage, uint8_t hub_port, bool assi
      return NULL;
  }
  
@@ -156,7 +196,7 @@ index 2250361..f8aa4d4 100644
 +}
 +
 +// Lets go of everything that nobody is really holding down: buttons and keys that
-+// are down because of a sticky mapping, macros, and reports that haven't been sent.
++// are down because of a sticky mapping, and reports that haven't been sent.
 +static void release_all(Release release) {
 +    for (auto const& rev_map : reverse_mapping) {
 +        // The computer's sleep is no reason to switch off anything that isn't the computer's.
@@ -168,10 +208,6 @@ index 2250361..f8aa4d4 100644
 +            }
 +        }
 +    }
-+
-+    my_mutex_enter(MutexId::MACROS);
-+    macro_queue = {};
-+    my_mutex_exit(MutexId::MACROS);
 +
 +    accumulated.clear();
 +
@@ -186,7 +222,12 @@ index 2250361..f8aa4d4 100644
 +            memset(reports[report_id], 0, report_sizes[report_id]);
 +        }
 +        make_neutral(prev_reports[report_id], report_id);
-+        if (release == Release::AND_TELL) {
++        if (release == Release::START_AFRESH) {
++            report_used[report_id] = false;
++        }
++        // A computer that has just met us needs to know where a gamepad's sticks are.
++        // Otherwise there's nothing to say if this kind of report was never used.
++        if (report_used[report_id] || (our_descriptor->clear_report != nullptr)) {
 +            outgoing_reports[or_tail][0] = report_id;
 +            memcpy(outgoing_reports[or_tail] + 1, prev_reports[report_id], report_sizes[report_id]);
 +            or_tail = (or_tail + 1) % OR_BUFSIZE;
@@ -198,7 +239,7 @@ index 2250361..f8aa4d4 100644
  void set_mapping_from_config() {
      // (hub_port+target, source) pairs, grouped by target further down. This used to be
      // a map of vectors, but that takes two allocations per target and this function
-@@ -1181,6 +1251,12 @@ int32_t eval_expr(uint8_t expr, uint64_t now, bool auto_repeat) {
+@@ -1181,6 +1253,12 @@ int32_t eval_expr(uint8_t expr, uint64_t now, bool auto_repeat) {
  }
  
  void process_mapping(bool auto_repeat) {
@@ -211,12 +252,12 @@ index 2250361..f8aa4d4 100644
      if (suspended) {
          return;
      }
-@@ -1489,7 +1565,12 @@ void process_mapping(bool auto_repeat) {
+@@ -1489,7 +1567,12 @@ void process_mapping(bool auto_repeat) {
          if (our_descriptor->sanitize_report != nullptr) {
              our_descriptor->sanitize_report(report_id, reports[report_id], report_sizes[report_id]);
          }
 -        if (needs_to_be_sent(report_id)) {
-+        if (release == Release::AND_TELL) {
++        if ((release == Release::AND_TELL) && (our_descriptor->clear_report == nullptr)) {
 +            // Something may really be held down. We don't send it now, because it could
 +            // wake the computer, or be the key that has just woken it. It's sent when
 +            // something changes.
@@ -225,7 +266,15 @@ index 2250361..f8aa4d4 100644
              if (or_items == OR_BUFSIZE) {
                  printf("overflow!\n");
                  break;
-@@ -1526,15 +1607,20 @@ void process_mapping(bool auto_repeat) {
+@@ -1505,6 +1588,7 @@ void process_mapping(bool auto_repeat) {
+                 memcpy(prev_reports[report_id], reports[report_id], report_sizes[report_id]);
+                 or_tail = (or_tail + 1) % OR_BUFSIZE;
+                 or_items++;
++                report_used[report_id] = true;
+             }
+         }
+         if (our_descriptor->clear_report != nullptr) {
+@@ -1526,15 +1610,20 @@ void process_mapping(bool auto_repeat) {
      processing_time += get_time() - now;
  }
  
@@ -248,8 +297,16 @@ index 2250361..f8aa4d4 100644
          sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
          if (!sent && keep_if_refused) {
              // Try again later. This could be the report that lets go of a button.
+@@ -2194,6 +2283,7 @@ void parse_our_descriptor() {
+         memset(report_masks_absolute[report_id], 0, size);
+ 
+         report_ids.push_back(report_id);
++        report_used[report_id] = true;  // or whatever was there before it
+     }
+ 
+     std::set<uint64_t> our_usage_ranges_set;
 diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
-index ec8fc5c..82243f4 100644
+index 795f969..a0b40f8 100644
 --- a/firmware/src/remapper.h
 +++ b/firmware/src/remapper.h
 @@ -31,6 +31,7 @@ void parse_our_descriptor();
@@ -261,27 +318,39 @@ index ec8fc5c..82243f4 100644
  void queue_set_feature_report(uint16_t interface, uint8_t report_id, const uint8_t* buffer, uint8_t len);
  void queue_get_feature_report(uint16_t interface, uint8_t report_id, uint8_t len);
 diff --git a/firmware/src/tinyusb_stuff.cc b/firmware/src/tinyusb_stuff.cc
-index 0d3a66d..bd6637c 100644
+index 0d3a66d..9c49a7f 100644
 --- a/firmware/src/tinyusb_stuff.cc
 +++ b/firmware/src/tinyusb_stuff.cc
-@@ -232,6 +232,7 @@ void tud_mount_cb() {
+@@ -225,6 +225,8 @@ void tud_hid_set_protocol_cb(uint8_t instance, uint8_t protocol) {
+     printf("tud_hid_set_protocol_cb %d %d\n", instance, protocol);
+     boot_protocol_keyboard = (protocol == HID_PROTOCOL_BOOT);
+     boot_protocol_updated = true;
++    // What we've sent so far may have been in the other layout, and our inputs start over.
++    release_pending = Release::AND_TELL;
+ }
+ 
+ void tud_mount_cb() {
+@@ -232,6 +234,8 @@ void tud_mount_cb() {
      // again each time we get configured.
      tud_sof_cb_enable(true);
      reset_resolution_multiplier();
 +    release_pending = Release::START_AFRESH;
++    computer_asleep = false;
      if (boot_protocol_keyboard) {
          boot_protocol_keyboard = false;
          boot_protocol_updated = true;
-@@ -240,8 +241,10 @@ void tud_mount_cb() {
+@@ -240,8 +244,12 @@ void tud_mount_cb() {
  
  void tud_suspend_cb(bool remote_wakeup_en) {
      printf("tud_suspend_cb\n");
 +    release_pending = Release::AND_TELL;  // it's asleep, but this is dropped like anything else
++    computer_asleep = true;
  }
  
  void tud_resume_cb() {
      printf("tud_resume_cb\n");
 +    release_pending = Release::AND_TELL;
++    computer_asleep = false;
  }
 diff --git a/firmware/src/types.h b/firmware/src/types.h
 index 77ac70c..cbae58d 100644

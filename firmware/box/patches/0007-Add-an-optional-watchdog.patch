@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:45 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Add an optional watchdog
 
 If the firmware stops, whatever was down stays down until the remapper is
@@ -18,8 +18,10 @@ the list ends. The result is the same.
  firmware/CMakeLists.txt           |  5 +++++
  firmware/src/descriptor_parser.cc |  9 ++++-----
  firmware/src/fault_led.cc         |  8 ++++++++
- firmware/src/main.cc              | 27 +++++++++++++++++++++++++++
- 4 files changed, 44 insertions(+), 5 deletions(-)
+ firmware/src/main.cc              | 31 +++++++++++++++++++++++++++++++
+ firmware/src/remapper.h           |  1 +
+ firmware/src/remapper_single.cc   |  2 ++
+ 6 files changed, 51 insertions(+), 5 deletions(-)
 
 diff --git a/firmware/CMakeLists.txt b/firmware/CMakeLists.txt
 index 2dda2ce..15826df 100644
@@ -84,7 +86,7 @@ index 70e2d70..b9b69e7 100644
      // Only works on RP2350: on RP2040 (Cortex-M0+) software reads C_DEBUGEN as 0
      // even with a debugger attached, so it just blinks and you can halt it.
 diff --git a/firmware/src/main.cc b/firmware/src/main.cc
-index 227004e..c847733 100644
+index d2293c4..c000305 100644
 --- a/firmware/src/main.cc
 +++ b/firmware/src/main.cc
 @@ -56,6 +56,15 @@
@@ -97,13 +99,13 @@ index 227004e..c847733 100644
 +#endif
 +// Erasing and writing one copy of the configuration can take 450 ms.
 +#define WATCHDOG_FLASH_MS 1000
-+// Working out a device with very large usage ranges takes a while too.
++// Working out a device with a very large descriptor takes a while too.
 +#define WATCHDOG_DESCRIPTOR_MS 1000
 +
  uint64_t next_print = 0;
  
  mutex_t mutexes[(uint8_t) MutexId::N];
-@@ -64,6 +73,12 @@ mutex_t mutexes[(uint8_t) MutexId::N];
+@@ -64,6 +73,16 @@ mutex_t mutexes[(uint8_t) MutexId::N];
  uint16_t prev_adc_state[NADCS] = { 0 };
  #endif
  
@@ -113,10 +115,14 @@ index 227004e..c847733 100644
 +#endif
 +}
 +
++void slow_work(bool starting) {
++    set_watchdog(starting ? WATCHDOG_DESCRIPTOR_MS : WATCHDOG_MS);
++}
++
  void print_stats_maybe() {
      uint64_t now = time_us_64();
      if (now > next_print) {
-@@ -127,6 +142,7 @@ bool read_adc() {
+@@ -128,6 +147,7 @@ bool read_adc() {
  #endif
  
  void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
@@ -124,7 +130,7 @@ index 227004e..c847733 100644
  #if !PICO_COPY_TO_RAM
      uint32_t ints = save_and_disable_interrupts();
  #endif
-@@ -135,6 +151,7 @@ void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
+@@ -136,6 +156,7 @@ void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
  #if !PICO_COPY_TO_RAM
      restore_interrupts(ints);
  #endif
@@ -132,7 +138,7 @@ index 227004e..c847733 100644
  }
  
  void do_persist_config(uint8_t* buffer) {
-@@ -149,6 +166,7 @@ void do_persist_config(uint8_t* buffer) {
+@@ -150,6 +171,7 @@ void do_persist_config(uint8_t* buffer) {
  }
  
  void reset_to_bootloader() {
@@ -140,7 +146,7 @@ index 227004e..c847733 100644
      reset_usb_boot(0, 0);
  }
  
-@@ -239,7 +257,12 @@ int main() {
+@@ -240,7 +262,12 @@ int main() {
  
      next_print = time_us_64() + 1000000;
  
@@ -153,23 +159,48 @@ index 227004e..c847733 100644
          bool tick;
          bool new_report;
          read_report(&new_report, &tick);
-@@ -247,7 +270,9 @@ int main() {
+@@ -248,7 +275,9 @@ int main() {
              activity_led_on();
          }
          if (their_descriptor_updated) {
-+            set_watchdog(WATCHDOG_DESCRIPTOR_MS);
++            slow_work(true);
              update_their_descriptor_derivates();
-+            set_watchdog(WATCHDOG_MS);
++            slow_work(false);
              their_descriptor_updated = false;
          }
          if (tick) {
-@@ -275,7 +300,9 @@ int main() {
+@@ -276,7 +305,9 @@ int main() {
              suspended = false;
          }
          if (config_updated) {
-+            set_watchdog(WATCHDOG_DESCRIPTOR_MS);
++            slow_work(true);
              set_mapping_from_config();
-+            set_watchdog(WATCHDOG_MS);
++            slow_work(false);
              config_updated = false;
          }
          if (set_gpio_dir_pending && !suspended) {
+diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
+index a0b40f8..54fcebb 100644
+--- a/firmware/src/remapper.h
++++ b/firmware/src/remapper.h
+@@ -60,5 +60,6 @@ void report_received_callback(uint8_t dev_addr, uint8_t instance, uint8_t const*
+ void umount_callback(uint8_t dev_addr, uint8_t instance);
+ uint8_t get_hub_port(uint8_t dev_addr);
+ void transfer_done_callback(uint8_t dev_addr);
++void slow_work(bool starting);  // so that the watchdog, if there is one, waits a bit longer
+ 
+ #endif
+diff --git a/firmware/src/remapper_single.cc b/firmware/src/remapper_single.cc
+index 72414b2..8f75691 100644
+--- a/firmware/src/remapper_single.cc
++++ b/firmware/src/remapper_single.cc
+@@ -103,7 +103,9 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
+     tuh_hid_itf_get_info(dev_addr, instance, &itf_info);
+     uint8_t itf_num = itf_info.desc.bInterfaceNumber;
+ 
++    slow_work(true);
+     descriptor_received_callback(vid, pid, desc_report, desc_len, (uint16_t) (dev_addr << 8) | instance, hub_port, itf_num);
++    slow_work(false);
+ 
+     tuh_hid_receive_report(dev_addr, instance);
+ }

@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:45 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Keep two copies of the configuration in flash
 
 If the power went while the configuration was being written, it was gone.
@@ -47,7 +47,7 @@ index d4bb98f..9e04224 100644
  PersistConfigReturnCode persist_config();
  
 diff --git a/firmware/src/main.cc b/firmware/src/main.cc
-index 6b2ce94..227004e 100644
+index 4131353..d2293c4 100644
 --- a/firmware/src/main.cc
 +++ b/firmware/src/main.cc
 @@ -44,7 +44,12 @@
@@ -63,7 +63,7 @@ index 6b2ce94..227004e 100644
  
  #define ADC_USAGE_PAGE 0xFFF80000
  
-@@ -121,17 +126,28 @@ bool read_adc() {
+@@ -122,17 +127,28 @@ bool read_adc() {
  }
  #endif
  
@@ -95,7 +95,7 @@ index 6b2ce94..227004e 100644
  void reset_to_bootloader() {
      reset_usb_boot(0, 0);
  }
-@@ -203,7 +219,7 @@ int main() {
+@@ -204,7 +220,7 @@ int main() {
      adc_pins_init();
  #endif
      tick_init();

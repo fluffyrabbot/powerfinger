@@ -1,29 +1,33 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:44 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Release a device's inputs when it stops answering
 
-If the wire that carries the answer breaks, or a hub switches a port off
-after an error, the device doesn't look unplugged. TinyUSB calls us with an
-empty report every time the transfer fails, and we ignored those, so a
-button that was down stayed down until the device was unplugged.
+If a wire in a device's cable breaks, or a hub switches a port off after an
+error, the device doesn't always look unplugged. Every transfer fails, but
+TinyUSB doesn't tell us that, so a button that was down stayed down until
+the device was unplugged. The same goes for a device that halts its
+endpoint.
 
-After 50 ms of nothing but failed transfers we now let go of its buttons.
-We keep asking, so if it answers again it works again.
+After 40 ms of nothing but failed transfers we now let go of its buttons.
+We keep asking, so if it answers again it works again. A device that
+answers with empty reports is left alone.
 
-Only for the single-Pico firmware. An empty report from a device that does
-answer is ignored as before.
+Only for the single-Pico firmware, and not for MIDI devices, because
+TinyUSB doesn't call us at all when a transfer from one of those fails.
 ---
  firmware/src/remapper.cc        |  4 +++
- firmware/src/remapper.h         |  1 +
- firmware/src/remapper_single.cc | 49 +++++++++++++++++++++++++++++++++
- 3 files changed, 54 insertions(+)
+ firmware/src/remapper.h         |  2 ++
+ firmware/src/remapper_dual_b.cc |  3 +++
+ firmware/src/remapper_single.cc | 44 +++++++++++++++++++++++++++++++++
+ firmware/src/xbox.cc            |  2 ++
+ 5 files changed, 55 insertions(+)
 
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index 19cd51f..5e2c84a 100644
+index 8e50eec..1e8776a 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
-@@ -2351,6 +2351,10 @@ static void release_device_inputs(uint8_t dev_addr) {
+@@ -2352,6 +2352,10 @@ static void release_device_inputs(uint8_t dev_addr) {
      my_mutex_exit(MutexId::THEIR_USAGES);
  }
  
@@ -35,7 +39,7 @@ index 19cd51f..5e2c84a 100644
  void midi_disconnected_callback() {
      for (auto const& [key, state_ptr] : usage_state_ptr) {
 diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
-index d2ccb88..41a821d 100644
+index d2ccb88..97abd2e 100644
 --- a/firmware/src/remapper.h
 +++ b/firmware/src/remapper.h
 @@ -46,6 +46,7 @@ void sof_callback();
@@ -46,64 +50,100 @@ index d2ccb88..41a821d 100644
  void midi_disconnected_callback();
  uint16_t handle_get_report0(uint8_t report_id, uint8_t* buffer, uint16_t reqlen);
  void handle_set_report0(uint8_t report_id, const uint8_t* buffer, uint16_t reqlen);
+@@ -57,5 +58,6 @@ void descriptor_received_callback(uint16_t vendor_id, uint16_t product_id, const
+ void report_received_callback(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len);
+ void umount_callback(uint8_t dev_addr, uint8_t instance);
+ uint8_t get_hub_port(uint8_t dev_addr);
++void transfer_done_callback(uint8_t dev_addr);
+ 
+ #endif
+diff --git a/firmware/src/remapper_dual_b.cc b/firmware/src/remapper_dual_b.cc
+index 1cbe191..d947ad1 100644
+--- a/firmware/src/remapper_dual_b.cc
++++ b/firmware/src/remapper_dual_b.cc
+@@ -125,6 +125,9 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* desc_re
+     tuh_hid_receive_report(dev_addr, instance);
+ }
+ 
++void transfer_done_callback(uint8_t dev_addr) {
++}
++
+ void umount_callback(uint8_t dev_addr, uint8_t instance) {
+     device_disconnected_t msg;
+     msg.dev_addr = dev_addr;
 diff --git a/firmware/src/remapper_single.cc b/firmware/src/remapper_single.cc
-index 265c168..88c257c 100644
+index 265c168..72414b2 100644
 --- a/firmware/src/remapper_single.cc
 +++ b/firmware/src/remapper_single.cc
-@@ -125,7 +125,56 @@ void report_received_callback(uint8_t dev_addr, uint8_t instance, uint8_t const*
+@@ -125,7 +125,51 @@ void report_received_callback(uint8_t dev_addr, uint8_t instance, uint8_t const*
      }
  }
  
-+// A device can stop answering without being unplugged, for example because a wire in
-+// its cable is broken. Then we get an empty report each time we ask, and that doesn't
-+// tell us if it's a real one or if asking failed.
 +extern "C" endpoint_t pio_usb_ep_pool[PIO_USB_EP_POOL_CNT];  // pio_usb_ll.h isn't meant for C++
 +
-+static bool asking_failed(uint8_t dev_addr) {
++#define SILENT_AFTER_US 40000
++
++struct silence_t {
++    uint8_t data_id;
++    bool released;
++    uint64_t since;
++    uint64_t last_failure;
++};
++static silence_t silences[PIO_USB_EP_POOL_CNT];
++
++// A device can stop answering without being unplugged, for example because a wire in
++// its cable is broken. Then all we get is transfers that fail. TinyUSB doesn't tell
++// us that they did, but data that arrives changes data_id, even if it's empty.
++void transfer_done_callback(uint8_t dev_addr) {
++    uint64_t now = time_us_64();
 +    for (int i = 0; i < PIO_USB_EP_POOL_CNT; i++) {
 +        const endpoint_t* ep = pio_usb_ep_pool + i;
-+        if ((ep->size != 0) && (ep->dev_addr == dev_addr) && (ep->failed_count != 0)) {
-+            return true;
++        silence_t& silence = silences[i];
++        if ((ep->size == 0) || (ep->dev_addr != dev_addr) || ep->is_tx || (ep->attr != EP_ATTR_INTERRUPT) || ep->has_transfer) {
++            continue;
 +        }
-+    }
-+    return false;
-+}
-+
-+#define SILENT_AFTER_US 50000
-+// We ask at least every 32 ms and give up after three tries.
-+#define ANSWERED_AFTER_US 200000
-+
-+struct failures_t {
-+    uint64_t first;
-+    uint64_t last;
-+    bool released;
-+};
-+static failures_t failures[CFG_TUH_HID];
-+
-+static void check_if_silent(uint8_t dev_addr, uint8_t instance, uint16_t len) {
-+    if (instance >= CFG_TUH_HID) {
-+        return;
-+    }
-+    failures_t& f = failures[instance];
-+    if ((len > 0) || !asking_failed(dev_addr)) {
-+        f.last = 0;
-+        return;
-+    }
-+    uint64_t now = time_us_64();
-+    if (now - f.last > ANSWERED_AFTER_US) {
-+        // It has answered since the last time, even if it had nothing to say.
-+        f.first = now;
-+        f.released = false;
-+    }
-+    f.last = now;
-+    if (!f.released && (now - f.first > SILENT_AFTER_US)) {
-+        f.released = true;
-+        device_silent_callback(dev_addr);
++        if ((ep->actual_len > 0) || (ep->data_id != silence.data_id)) {
++            silence.data_id = ep->data_id;
++            silence.since = 0;
++            continue;
++        }
++        // A transfer fails after three tries. If this took longer, there was an answer
++        // in between: the device had nothing to say, which we don't hear about.
++        uint32_t interval_ms = interval_override ? interval_override : ep->interval;
++        if ((silence.since == 0) || (now - silence.last_failure > (3 * interval_ms + 10) * 1000)) {
++            silence.since = now;
++            silence.released = false;
++        }
++        silence.last_failure = now;
++        if (!silence.released && (now - silence.since > SILENT_AFTER_US)) {
++            silence.released = true;
++            device_silent_callback(dev_addr);
++        }
 +    }
 +}
 +
  void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
-+    check_if_silent(dev_addr, instance, len);
++    transfer_done_callback(dev_addr);
      report_received_callback(dev_addr, instance, report, len);
  
      tuh_hid_receive_report(dev_addr, instance);
+diff --git a/firmware/src/xbox.cc b/firmware/src/xbox.cc
+index 033ba24..eaa03c1 100644
+--- a/firmware/src/xbox.cc
++++ b/firmware/src/xbox.cc
+@@ -369,6 +369,7 @@ bool xboxh_xfer_cb(uint8_t dev_addr, uint8_t ep_addr, xfer_result_t result, uint
+     switch (xdev->type) {
+         case XType::XBOX_ONE:
+             if (ep_addr == xdev->in_ep) {
++                transfer_done_callback(dev_addr);
+                 if (xferred_bytes > 0) {
+                     if ((xdev->buf[0] == 0x07) && (xdev->buf[1] == 0x30)) {
+                         // this kind of packet requires ack
+@@ -390,6 +391,7 @@ bool xboxh_xfer_cb(uint8_t dev_addr, uint8_t ep_addr, xfer_result_t result, uint
+             break;
+         case XType::XBOX_360:
+             if (ep_addr == xdev->in_ep) {
++                transfer_done_callback(dev_addr);
+                 if ((xferred_bytes > 0) && (xdev->buf[0] == 0x00)) {
+                     report_received_callback(xdev->dev_addr, xdev->itf_num, xdev->buf, xferred_bytes);
+                 }

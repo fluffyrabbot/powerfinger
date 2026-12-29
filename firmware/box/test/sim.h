@@ -19,7 +19,7 @@ constexpr int kDevices = 3;
 constexpr int kQueue = 256;
 
 enum class Stop : int { None, Watchdog, PowerCut, Crash };
-enum class Bus : uint8_t { Suspend, Resume, Mount, BootProtocol };
+enum class Bus : uint8_t { Suspend, Resume, Mount, BootProtocol, NormalProtocol };
 
 // What is plugged into the box.
 enum class Kind : uint8_t {
@@ -38,6 +38,10 @@ struct Device {
     bool mounted;
     bool silent;  // stops answering, without being unplugged
     bool empty;   // answers with empty reports
+    bool halted;  // refuses every time it is asked
+    uint8_t interval;  // it is asked for a report this often, in milliseconds
+    uint8_t failures[2];
+    uint64_t next_poll[2];
     uint8_t addr;
     uint8_t slot[2];  // TinyUSB numbers interfaces across all devices
     uint8_t hub_addr;
@@ -77,6 +81,9 @@ struct World {
     uint32_t mouse_reports, presses;
     uint8_t last_position[4];  // from an absolute pointer
     uint32_t position_changes;
+    uint32_t reports_read;  // of any kind
+    uint8_t last_report[16];
+    bool falls_asleep_mid_turn;
 
     // The box's report endpoint: one report, waiting for the computer to fetch it
     bool endpoint_full;

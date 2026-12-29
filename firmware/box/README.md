@@ -27,13 +27,14 @@ on a real board comes next. Nobody uses a box before it passes.
 upstream declines. 0008 follows the [box's own rules](../../hardware/box/README.md#letting-go),
 which are stricter than most people want:
 
-- A held drag starts only if nothing else was pressed at the same time. Any click
-  drops it and does nothing else, wherever the click comes from.
-- Unplugging the pointer lets go of everything.
+- A held drag starts only if no other button or switch was down at the same time,
+  apart from a layer switch. Any click drops it and does nothing else.
+- Unplugging a pointer or a gamepad lets go of everything.
 - After any fault, a switch or button counts only once it has been seen up. The
   same goes for a button that is already down in a mouse's first report.
-- A switch must read the same for 5 ms before it counts, so interference on a long
-  lead does nothing.
+- A press or release of a switch counts after about 5 ms, so brief interference on a
+  long lead does nothing.
+- MIDI devices are ignored, because the box can't tell when one has stopped answering.
 - The watchdog is on, at 250 ms.
 
 ## What is not written
@@ -56,6 +57,14 @@ In this order:
   board to try it on.
 - **Joysticks.** One that is unplugged while pushed keeps its last position, so the
   pointer keeps moving. Do not offer the box with a joystick until that is settled.
+- **Drags made with expressions or registers.** HID Remapper can hold a button that way
+  too. A fault lets go of it, but another click doesn't, and it can start by accident.
+  Make drags for the box with the Sticky setting only. An expression that clicks late,
+  or more than once per press, can also still click after a press that dropped a drag.
+- **A tilting wheel as a click.** On a mouse that repeats its tilt, the press that drops
+  a drag also clicks.
+- **A stop just after plugging something in.** The watchdog waits one second there, not
+  a quarter, because a large device takes time to work out.
 - **Mappings limited to one hub port.** With a mouse that has two interfaces, a
   button held through a fault can count again before it has gone up.
 
@@ -84,7 +93,8 @@ Only the simulated flash survives.
 
 The simulator knows nothing about electrical noise, real USB timing or how a real
 computer sleeps. It cannot replace the release test. The changes for boards with two
-chips, for Bluetooth and for Xbox controllers were compiled or read, and not run.
+chips, for Bluetooth and for Xbox controllers were compiled for a board, but the
+simulator does not cover them. The separate nRF firmware was not built.
 
 ## Build for a board
 

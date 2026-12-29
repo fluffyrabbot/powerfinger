@@ -65,8 +65,8 @@ constexpr uint32_t kSpare = 1u << 7;
 
 constexpr unsigned kParts = 12, kRunsPerPart = 25;
 
-static mapping_config11_t map(uint32_t source, uint32_t target, uint8_t flags = 0, uint8_t layers = 1) {
-    return {target, source, 1000, layers, flags, 0};
+static mapping_config11_t map(uint32_t source, uint32_t target, uint8_t flags = 0, uint8_t layers = 1, uint8_t port = 0) {
+    return {target, source, 1000, layers, flags, port};
 }
 
 class Bench {
@@ -99,6 +99,14 @@ public:
         run(300);
         if (kind != Kind::Keyboard && kind != Kind::Gamepad) move(0);
         REQUIRE(w.buttons == 0, "a button is down before the test began");
+    }
+    void start_unchecked() {
+        plug(0);
+        power_on();
+        run(600);
+        save();
+        run(300);
+        move(0);
     }
     void start(std::vector<mapping_config11_t> with, Kind kind = Kind::Mouse) {
         mappings = std::move(with);
@@ -190,6 +198,7 @@ public:
         Device d{};
         d.kind = kind;
         d.plugged = true;
+        d.interval = 8;
         d.hub_addr = hub;
         d.hub_port = port;
         d.plugged_at = w.now;
@@ -218,8 +227,11 @@ public:
     void key(int i, int usage) { send_report(i, 0, {usage & 0xFF, 0, 0, 0, 0, 0}); run(20); }
     void trigger(int i, int value) { send_report(i, 0, {128, 128, value, 0, 0}); run(20); }
     void note(bool down) {
+        midi(0x90, 0x3C, down ? 100 : 0);
+    }
+    void midi(uint8_t a, uint8_t b, uint8_t c) {
         uint8_t* n = w.notes[w.note_tail++ % kQueue];
-        n[0] = 0x09; n[1] = 0x90; n[2] = 0x3C; n[3] = down ? 100 : 0;
+        n[0] = a >> 4; n[1] = a; n[2] = b; n[3] = c;
         run(20);
     }
     void move(int i) { mouse(i, held[i], 3, 1); run(8); mouse(i, held[i], -3, -1); run(8); }
@@ -284,7 +296,7 @@ public:
     void send(ConfigCommand command) { send(command, (uint8_t) 0); }
 
     std::function<void()> before_resume;
-    std::vector<uint32_t> macro;                   // one step
+    std::vector<uint32_t> macro;                   // zero starts a new step
     std::vector<std::vector<uint8_t>> expression;  // elements, see types.h
 
     void begin_save() {
@@ -298,10 +310,8 @@ public:
             if ((w.command_tail - w.command_head) > 100) run(100);
         }
         send(ConfigCommand::CLEAR_MACROS);
-        if (!macro.empty()) {
-            append_to_macro_t m{0, (uint8_t) macro.size(), {}};
-            std::copy(macro.begin(), macro.end(), m.usages);
-            send(ConfigCommand::APPEND_TO_MACRO, m);
+        for (uint32_t item : macro) {
+            send(ConfigCommand::APPEND_TO_MACRO, append_to_macro_t{0, 1, {item}});
         }
         send(ConfigCommand::CLEAR_EXPRESSIONS);
         for (auto const& element : expression) {
@@ -403,7 +413,7 @@ private:
 struct Check {
     std::string name;
     std::function<void(Bench&)> run;
-    enum { Everywhere, NotGeneral, OnlyGeneral, OnlyBox } where = Everywhere;
+    enum { Everywhere, NotGeneral, OnlyGeneral, OnlyBox, NotBox } where = Everywhere;
 };
 
 static const struct { const char* name; std::function<void(Bench&)> down; } holds[] = {
@@ -637,7 +647,68 @@ static std::vector<Check> all_checks() {
         b.must_be_up("100 ms after the unplug");
         b.note(true);
         REQUIRE(b.w.buttons & kLeft, "it does not work when it comes back");
-    });
+    }, Check::NotBox);
+    check("unplugged: a MIDI pedal that clicks through an expression", [](Bench& b) {
+        b.push_usage(kNote); b.op(Op::INPUT_STATE_BINARY);
+        b.mappings.push_back(map(kExpression1, kLeftButton));
+        b.start();
+        b.note(true);
+        b.must_be_down("before the unplug");
+        b.w.pedal_unplugged = true; b.run(100);
+        b.must_be_up("100 ms after the unplug");
+    }, Check::NotBox);
+    check("a MIDI pedal does nothing", [](Bench& b) {
+        b.mappings.push_back(map(kNote, kLeftButton));
+        b.start();
+        b.note(true);
+        b.must_be_up("although the box cannot tell when a pedal is lost");
+        b.must_still_work();
+    }, Check::OnlyBox);
+    for (int interval : {1, 2, 4, 8, 16, 32}) {
+        check("stops answering: a mouse that is asked every " + std::to_string(interval) + " ms", [interval](Bench& b) {
+            b.start();
+            b.w.devices[0].interval = interval;
+            for (int halted = 0; halted < 2; halted++) {
+                b.mouse(0, 0); b.run(20); b.mouse(0, kLeft); b.run(20);
+                b.must_be_down("before it went");
+                (halted ? b.w.devices[0].halted : b.w.devices[0].silent) = true;
+                b.run(interval > 16 ? 200 : 100);
+                b.must_be_up(interval > 16 ? "200 ms after it went" : "100 ms after it went");
+                b.w.devices[0].silent = b.w.devices[0].halted = false;
+                b.must_still_work();
+            }
+        });
+        // A mouse with nothing to say does answer, but the firmware doesn't hear about that.
+        check("short dropouts are not a lost mouse, asked every " + std::to_string(interval) + " ms", [interval](Bench& b) {
+            b.start();
+            b.w.devices[0].interval = interval;
+            if (interval <= 4) {
+                b.mouse(0, kLeft); b.run(20);
+                b.w.devices[0].silent = true; b.run(30);
+                b.w.devices[0].silent = false; b.run(300);
+                b.must_be_down("although it was only gone for 30 ms");
+            }
+            for (int gap = 20 + interval; gap < 300; gap += 7) {
+                b.mouse(0, 0); b.run(20); b.mouse(0, kLeft); b.run(20);
+                for (int i = 0; i < 6; i++) {
+                    b.w.devices[0].silent = true; b.run(interval * 3 + 1);
+                    b.w.devices[0].silent = false; b.run(gap);
+                }
+                b.must_be_down("although the mouse answered every time after that");
+            }
+            b.must_still_work();
+        });
+    }
+    check("unplugged: a MIDI knob leaves the stick where it is", [](Bench& b) {
+        b.settings.our_descriptor_number = 5;
+        b.mappings.push_back(map(0xFFF7E000, 0x00010030));  // pitch bend to X
+        b.start();
+        b.power_off(); b.power_on(); b.run(800);
+        b.midi(0xE0, 0, 0x40);
+        std::vector<uint8_t> before(b.w.last_report, b.w.last_report + 16);
+        b.w.pedal_unplugged = true; b.run(200);
+        REQUIRE(!memcmp(before.data(), b.w.last_report, 16), "the stick moved");
+    }, Check::NotBox);
     check("an empty answer is not a lost mouse", [](Bench& b) {
         b.start();
         b.mouse(0, kLeft); b.run(20);
@@ -744,6 +815,97 @@ static std::vector<Check> all_checks() {
         b.tap(kClick);
         REQUIRE(b.w.position_changes == changes, "the pointer jumped");
     });
+    check("an absolute pointer that was never used stays where it is too", [](Bench& b) {
+        b.settings.our_descriptor_number = 1;
+        b.start();
+        b.power_off(); b.power_on(); b.run(800);
+        uint32_t reports = b.w.mouse_reports;
+        b.sleep(); b.run(1000); b.wake(); b.run(200);
+        REQUIRE(b.w.mouse_reports == reports, "the pointer jumped to the corner");
+    });
+    check("a gamepad says where its sticks are, before and after sleep", [](Bench& b) {
+        b.settings.our_descriptor_number = 5;
+        b.expression_value(250);
+        b.mappings.push_back(map(kExpression1, 0x00010031));  // a stick that rests away from the middle
+        b.start();
+        b.power_off();
+        b.w.reports_read = 0;
+        b.power_on(); b.run(800);
+        REQUIRE(b.w.reports_read > 0, "the computer was never told");
+        std::vector<uint8_t> before(b.w.last_report, b.w.last_report + 16);
+        b.sleep(); b.run(1000); b.wake(); b.run(200);
+        REQUIRE(!memcmp(before.data(), b.w.last_report, 16), "the computer has the stick somewhere else after sleep");
+    });
+    check("a gamepad at rest says so when it is plugged in", [](Bench& b) {
+        for (int type = 2; type <= 5; type++) {
+            b.settings.our_descriptor_number = type;
+            b.start_unchecked();
+            b.power_off();
+            b.w.reports_read = 0;
+            b.power_on(); b.run(800);
+            REQUIRE(b.w.reports_read > 0, "the computer was never told, type " + std::to_string(type));
+            b.power_off();
+        }
+    });
+    check("letting go of everything stops a macro", [](Bench& b) {
+        b.settings.macro_entry_duration = 99;
+        b.macro = {kMiddleButton, 0, 0, 0, kRightButton};
+        b.mappings.push_back(map(kSparePin, kMacro1));
+        b.start();
+        b.tap(kSpare);
+        b.sleep(); b.run(100); b.wake();
+        uint32_t presses = b.w.presses;
+        b.run(1000);
+        REQUIRE(b.w.presses == presses, "it clicked after the computer woke");
+        b.must_still_work();
+    }, Check::OnlyBox);
+    check("a macro that wakes the computer goes on", [](Bench& b) {
+        b.settings.macro_entry_duration = 9;
+        b.macro = {kMiddleButton, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kRightButton};
+        b.mappings.push_back(map(kSparePin, kMacro1));
+        b.start();
+        b.sleep(); b.run(500);
+        uint32_t presses = b.w.presses;
+        b.tap(kSpare); b.run(500);
+        REQUIRE(!b.w.asleep, "set-up failed: the macro did not wake the computer");
+        REQUIRE(b.w.presses == presses + 1, "the rest of the macro is gone");
+        b.must_be_up("after the macro");
+    }, Check::NotBox);
+    check("choosing a keyboard layout does not forget what is down", [](Bench& b) {
+        b.start();
+        for (int normal = 0; normal < 2; normal++) {
+            b.mouse(0, kLeft); b.run(20);
+            b.must_be_down("before the computer chose");
+            b.w.bus[b.w.bus_tail++ % kQueue] = normal ? Bus::NormalProtocol : Bus::BootProtocol;
+            b.run(50);
+            if (!normal) {
+                // This layout has no mouse, so all the computer can be told is that keys are up.
+                bool keys = false;
+                for (int i = 0; i < 8; i++) keys |= b.w.last_report[i] != 0;
+                REQUIRE(!keys, "the computer has a key down");
+                b.w.bus[b.w.bus_tail++ % kQueue] = Bus::NormalProtocol;
+                b.w.buttons = 0;
+                b.run(50);
+            }
+            b.mouse(0, 0); b.run(20);
+            b.must_be_up("after letting go");
+        }
+        b.must_still_work();
+    });
+    check("falling asleep in the middle of a turn does not wake the computer", [](Bench& b) {
+        b.start();
+        b.tap(kDrag);
+        b.must_be_down("before sleep");
+        b.w.polling = false;
+        for (int i = 0; i < 3; i++) { b.mouse(0, 0, i & 1 ? 2 : -2); b.run(1); }
+        b.w.falls_asleep_mid_turn = true;
+        b.run(500);
+        REQUIRE(b.w.asleep && b.w.wakes == 0, "it woke the computer");
+        b.w.polling = true;
+        b.w.buttons = 0;
+        b.wake();
+        b.must_still_work();
+    });
     check("an unplug never leaves the pointer running", [](Bench& b) {
         b.start();
         b.mouse(0, 0, 5, 0, 1);
@@ -787,12 +949,15 @@ static std::vector<Check> all_checks() {
     });
     check("a save without a pause lets go first", [](Bench& b) {
         b.start();
-        b.tap(kDrag);
-        b.must_be_down("before the save");
         b.w.erase_us = 400000;  // the slowest erase the flash maker allows
-        b.send(ConfigCommand::PERSIST_CONFIG); b.run(150);
-        b.must_be_up("150 ms after the save was asked for");
-        b.run(2000);
+        for (int phase_us = 0; phase_us < 1000; phase_us += 100) {
+            b.tap(kDrag);
+            b.must_be_down("before the save");
+            b.run_us(phase_us);
+            b.send(ConfigCommand::PERSIST_CONFIG); b.run(150);
+            b.must_be_up("150 ms after the save was asked for");
+            b.run(2000);
+        }
         REQUIRE(b.resets == 0, "a slow erase tripped the watchdog");
         b.must_still_work();
     });
@@ -936,6 +1101,20 @@ static std::vector<Check> all_checks() {
         b.tap(kDrag);
         misread(kClick); misread(kDrag);
         b.must_be_down("although only bad readings came in");
+        b.close(kDrag); b.open(kDrag); b.run(40);
+        // Interference that doesn't stop, on every third to sixth reading.
+        for (int every = 3; every <= 6; every++) {
+            auto noisy = [&](int ms) { for (int i = 0; i < ms; i++) { if (i % every == 0) b.w.misread = kClick | kDrag; b.run(1); } };
+            presses = b.w.presses;
+            noisy(200);
+            REQUIRE(b.w.presses == presses, "interference pressed a button");
+            b.w.closed = kClick; noisy(60);
+            b.must_be_down("although the switch is pressed");
+            b.w.closed = 0; noisy(60);
+            b.must_be_up("although the switch was let go");
+            REQUIRE(b.w.presses == presses + 1, "interference clicked again");
+        }
+        b.tap(kDrag);
         b.close(kDrag);
         b.must_be_up("after the drag was dropped");
         misread(kDrag);
@@ -955,6 +1134,7 @@ static std::vector<Check> all_checks() {
             b.macro = {kLeftButton};
             constexpr uint32_t kMacroPin = 0xFFF40006, kLayerPin = 0xFFF40005, kLayeredPin = 0xFFF40004;
             b.start({map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky | d.drag_flags), map(kExpression1, kLeftButton),
+                     map(0xFFF4000C, kRegister1), map(kRegister1, kRightButton),
                      map(kMacroPin, kMacro1), map(kLayerPin, kLayer1, 0, 3), map(kLayeredPin, kRightButton, 0, 2), map(kClickPin, kLeftButton, 0, 2),
                      map(kDragPin, kLeftButton, kSticky | d.drag_flags, 2), map(kTilt, kRightButton, 0, 3)}, d.kind);
             auto pin = [&](uint32_t pins) { return std::make_pair([&b, pins] { b.close(pins); }, [&b, pins] { b.open(pins); }); };
@@ -963,6 +1143,7 @@ static std::vector<Check> all_checks() {
             std::vector<Press> presses = {
                 {"the click switch", pin(kClick)}, {"the mouse's left button", button(kLeft)}, {"the mouse's right button", button(kRight)},
                 {"the drag switch", pin(kDrag)}, {"a click from an expression", pin(kSpare)}, {"a click from a macro", pin(1 << 6)},
+                {"a click through a register", pin(1 << 12)},
                 {"a click from another layer", {[&] { b.close(1 << 4); b.run(40); b.close(1 << 5); }, [&] { b.open(1 << 4 | 1 << 5); }}},
             };
             if (d.kind == Kind::TiltMouse) {
@@ -1081,8 +1262,212 @@ static std::vector<Check> all_checks() {
         b.sleep(); b.run(1000); b.wake();
         b.move(0);
         b.must_be_up("after waking");
+        b.tap(kSpare);
+        REQUIRE(b.w.buttons == kLeft, "the first press after that does nothing");
+        b.tap(kSpare);
+        b.must_be_up("after the second press");
         b.must_still_work();
     }, Check::OnlyBox);
+    check("held drag: hitting a scroll or key switch as well does not start one", [](Bench& b) {
+        b.macro = {0x00070005};
+        for (auto other : {map(kSparePin, 0x00010038), map(kSparePin, 0x00070004), map(kSparePin, kMacro1)}) {
+            b.start({map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky), other});
+            for (int offset = -12; offset <= 12; offset += 4) {
+                b.w.closed = offset < 0 ? kDrag : kSpare; b.run(abs(offset));
+                b.w.closed = kDrag | kSpare; b.run(60);
+                b.w.closed = 0; b.run(60);
+                // If the drag switch counted first, it had started before the other one was pressed.
+                if (offset <= -4) { if (b.w.buttons) b.tap(kDrag); }
+                b.must_be_up("after hitting both " + std::to_string(offset) + " ms apart");
+            }
+            b.must_still_work();
+            b.power_off();
+        }
+    }, Check::OnlyBox);
+    check("held drag: two mice pressed together never start one", [](Bench& b) {
+        struct { std::vector<mapping_config11_t> mappings; uint8_t press; } setups[] = {
+            {{map(kLeftButton, kLeftButton, 0, 1, 1), map(kLeftButton, kLeftButton, kSticky, 1, 2)}, kLeft},
+            {{map(kLeftButton, kLeftButton), map(kLeftButton, kLeftButton, kSticky | kHold)}, kLeft},
+            {{map(kMiddleButton, kLeftButton, kSticky)}, kMiddle},
+        };
+        for (auto const& setup : setups) {
+            b.mappings = setup.mappings;
+            b.start();
+            b.unplug(0); b.run(50);
+            b.plug(0, Kind::Mouse, 1, 1); b.plug(1, Kind::Mouse, 1, 2); b.run(400);
+            b.move(0); b.move(1);
+            for (int gap = 0; gap < 40; gap += 13) {
+                b.mouse(0, setup.press); if (gap) b.run(gap); b.mouse(1, setup.press); b.run(300);
+                if (gap && setup.press == kMiddle) b.must_be_up("after the second mouse");
+                b.mouse(0, 0); b.run(5); b.mouse(1, 0); b.run(60);
+                b.must_be_up("after two presses " + std::to_string(gap) + " ms apart");
+            }
+            b.power_off();
+        }
+    }, Check::OnlyBox);
+    check("held drag: letting go of the layer switch first keeps it", [](Bench& b) {
+        b.start({map(kSparePin, kLayer1), map(kLeftButton, kLeftButton, kSticky, 2), map(kLeftButton, kRightButton)});
+        for (int layer_first = 0; layer_first < 2; layer_first++) {
+            b.close(kSpare); b.run(30);
+            uint32_t presses = b.w.presses;
+            b.mouse(0, kLeft); b.run(40);
+            b.must_be_down("after starting the drag");
+            if (layer_first) { b.open(kSpare); b.run(40); b.mouse(0, 0); b.run(40); } else { b.mouse(0, 0); b.run(40); b.open(kSpare); b.run(40); }
+            REQUIRE(b.w.buttons == kLeft && b.w.presses == presses + 1, "the drag was dropped, or something else was clicked");
+            b.mouse(0, kLeft); b.run(20); b.mouse(0, 0); b.run(20);
+            b.must_be_up("after the next click");
+            REQUIRE(b.w.presses == presses + 1, "the click that dropped it also clicked");
+        }
+    }, Check::OnlyBox);
+    check("held drag: a press that dropped one through an expression still counts as down", [](Bench& b) {
+        b.push_usage(kSparePin); b.op(Op::INPUT_STATE_BINARY);
+        b.start({map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky), map(kExpression1, kRegister1), map(kRegister1, kLeftButton)});
+        b.tap(kDrag);
+        b.close(kSpare); b.run(50);
+        b.must_be_up("after the press");
+        b.tap(kDrag);
+        b.open(kSpare); b.run(50);
+        b.must_be_up("after hitting the drag switch while the other was down");
+        b.must_still_work();
+    }, Check::OnlyBox);
+    check("held drag: the drag switch works after a toggle dropped one, or a trigger is gone", [](Bench& b) {
+        // Each press of the spare switch flips register 1, which holds the right button.
+        b.push_usage(kSparePin); b.op(Op::INPUT_STATE_BINARY);
+        b.push_usage(kSparePin); b.op(Op::PREV_INPUT_STATE_BINARY); b.op(Op::NOT); b.op(Op::MUL);
+        b.push(1000); b.op(Op::RECALL); b.op(Op::ADD); b.push(2000); b.op(Op::MOD);
+        b.op(Op::DUP); b.push(1000); b.op(Op::STORE);
+        b.mappings.push_back(map(kExpression1, kRightButton));
+        b.start();
+        b.tap(kDrag); b.tap(kSpare);
+        b.must_be_up("after the toggle");
+        b.must_still_work();
+        b.power_off();
+        b.expression.clear();
+        b.push_usage(kTrigger); b.op(Op::INPUT_STATE); b.push(100000); b.op(Op::GT);
+        b.start();
+        b.plug(1, Kind::Gamepad, 1, 1); b.run(400);
+        b.trigger(1, 0); b.trigger(1, 200);
+        REQUIRE(b.w.buttons == kRight, "set-up failed: the trigger does not click");
+        b.unplug(1); b.run(100);
+        b.must_still_work();
+    }, Check::OnlyBox);
+    check("held drag: an expression that pulses drops it without clicking", [](Bench& b) {
+        // Turbo: on for half of every 40 ms while the switch is pressed.
+        b.push_usage(kSparePin); b.op(Op::INPUT_STATE_BINARY); b.op(Op::TIME); b.push(40000); b.op(Op::MOD); b.push(20000); b.op(Op::GT); b.op(Op::MUL);
+        b.mappings.push_back(map(kExpression1, kRightButton));
+        b.start();
+        uint32_t presses = b.w.presses;
+        b.close(kSpare); b.run(300); b.open(kSpare); b.run(60);
+        REQUIRE(b.w.presses >= presses + 5, "set-up failed: it does not pulse");
+        b.tap(kDrag);
+        presses = b.w.presses;
+        b.close(kSpare); b.run(300); b.open(kSpare); b.run(60);
+        b.must_be_up("after the press");
+        REQUIRE(b.w.presses == presses, "it also clicked");
+        b.must_still_work();
+    }, Check::OnlyBox);
+    check("held drag: click lock next to a click from an expression", [](Bench& b) {
+        b.push_usage(kClickPin); b.op(Op::INPUT_STATE_BINARY);
+        b.start({map(kExpression1, kLeftButton), map(kClickPin, kLeftButton, kSticky | kHold)});
+        uint32_t presses = b.w.presses;
+        b.tap(kClick);
+        REQUIRE(b.w.presses == presses + 1 && b.w.buttons == 0, "a tap does not click");
+        b.close(kClick); b.run(400); b.open(kClick); b.run(40);
+        b.must_be_down("after a long press");
+        b.tap(kClick);
+        b.must_be_up("after the next tap");
+        REQUIRE(b.w.presses == presses + 2, "the tap that dropped it also clicked");
+    }, Check::OnlyBox);
+    check("held drag: a held switch that a layer turns into a click drops it without clicking", [](Bench& b) {
+        b.start({map(kClickPin, kRightButton, kHold, 2), map(kSparePin, kLayer1), map(kDragPin, kLeftButton, kSticky, 3)});
+        b.tap(kDrag);
+        b.must_be_down("during the drag");
+        uint32_t presses = b.w.presses;
+        b.close(kClick); b.run(300);
+        b.close(kSpare); b.run(50);
+        b.must_be_up("after the layer came on");
+        b.open(kSpare | kClick); b.run(50);
+        REQUIRE(b.w.presses == presses, "it also clicked");
+    }, Check::OnlyBox);
+    check("a macro with the sticky flag still clicks every time", [](Bench& b) {
+        b.macro = {kRightButton};
+        b.mappings.push_back(map(kSparePin, kMacro1, kSticky));
+        b.start();
+        for (int i = 0; i < 4; i++) {
+            uint32_t presses = b.w.presses;
+            b.tap(kSpare);
+            REQUIRE(b.w.presses == presses + 1, "a press of the macro switch was lost");
+            b.tap(kClick);
+            REQUIRE(b.w.presses == presses + 2, "a click was lost");
+        }
+        b.must_still_work();
+    }, Check::OnlyBox);
+    for (auto const& way : {std::vector<mapping_config11_t>{map(kExpression1, kRightButton)},
+                            std::vector<mapping_config11_t>{map(kExpression1, kRegister1), map(kRegister1, kRightButton)}})
+    check(std::string("letting go does not press what an expression ties to a switch being up") + (way.size() > 1 ? ", through a register" : ""), [way](Bench& b) {
+        // A switch that rests closed, and clicks when it opens.
+        b.push_usage(kSparePin); b.op(Op::INPUT_STATE_BINARY); b.op(Op::NOT);
+        b.w.closed = kSpare;
+        b.mappings.insert(b.mappings.end(), way.begin(), way.end());
+        b.start_unchecked();
+        auto press = [&] { b.w.closed = 0; b.run(50); b.w.closed = kSpare; b.run(50); };
+        press(); press();
+        uint32_t presses = b.w.presses;
+        press();
+        REQUIRE(b.w.presses == presses + 1 && b.w.buttons == 0, "set-up failed: the switch does not click");
+        for (int fault = 0; fault < 4; fault++) {
+            switch (fault) {
+                case 0: b.unplug(0); b.run(300); b.plug(0); b.run(400); break;
+                case 1: b.sleep(); b.run(500); b.wake(); break;
+                case 2: b.restart_computer(); break;
+                case 3: b.save(); break;
+            }
+            b.move(0); b.run(100);
+            b.must_be_up("after fault " + std::to_string(fault));
+            press(); press();
+            b.must_be_up("after using the switch again");
+        }
+        presses = b.w.presses;
+        press();
+        REQUIRE(b.w.presses == presses + 1, "the switch no longer clicks");
+    }, Check::OnlyBox);
+    check("a drag held through a register is let go of too", [](Bench& b) {
+        b.start({map(kClickPin, kLeftButton), map(kDragPin, kRegister1, kSticky), map(kRegister1, kLeftButton)});
+        for (int fault = 0; fault < 4; fault++) {
+            b.tap(kDrag);
+            b.must_be_down("before the fault");
+            switch (fault) {
+                case 0: b.unplug(0); b.run(300); b.plug(0); b.run(400); break;
+                case 1: b.sleep(); b.run(500); b.wake(); break;
+                case 2: b.restart_computer(); break;
+                case 3: b.w.devices[0].silent = true; b.run(200); b.w.devices[0].silent = false; b.run(300); break;
+            }
+            b.move(0);
+            b.must_be_up("after fault " + std::to_string(fault));
+        }
+    }, Check::OnlyBox);
+    for (int through_register = 0; through_register < 2; through_register++) {
+        check(std::string("unplugged: a trigger that clicks through ") + (through_register ? "a register" : "an expression"), [through_register](Bench& b) {
+            b.push_usage(kTrigger); b.op(Op::INPUT_STATE); b.push(100000); b.op(Op::GT);
+            if (through_register) { b.op(Op::DUP); b.push(1000); b.op(Op::STORE); }
+            b.start({map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky), map(through_register ? kRegister1 : kExpression1, kLeftButton)}, Kind::Gamepad);
+            for (int silent = 0; silent < 2; silent++) {
+                b.trigger(0, 0); b.trigger(0, 200);
+                b.must_be_down("before it went");
+                if (silent) b.w.devices[0].silent = true; else b.unplug(0);
+                b.run(100);
+                b.must_be_up("100 ms after it went");
+                b.sleep(); b.run(500); b.wake(); b.restart_computer();
+                b.must_be_up("after sleep and a restart");
+                if (silent) b.w.devices[0].silent = false; else b.plug(0, Kind::Gamepad);
+                b.run(400);
+                b.trigger(0, 0); b.trigger(0, 200);
+                REQUIRE(b.w.buttons & kLeft, "it does not work when it comes back");
+                b.trigger(0, 0);
+                b.must_be_up("after letting go");
+            }
+        }, Check::OnlyBox);
+    }
     check("a button pressed during a save counts once it has gone up", [](Bench& b) {
         b.start();
         b.before_resume = [&] { b.mouse(0, kLeft); b.run(20); };
@@ -1400,7 +1785,7 @@ int main(int argc, char** argv) {
     int failed = 0;
     for (const Check& c : checks) {
         if ((c.where == Check::NotGeneral && kGeneral) || (c.where == Check::OnlyGeneral && !kGeneral) ||
-            (c.where == Check::OnlyBox && !kBox)) continue;
+            (c.where == Check::OnlyBox && !kBox) || (c.where == Check::NotBox && kBox)) continue;
         if (only == "--list") {
             puts(c.name.c_str());
             continue;

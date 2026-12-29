@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:44 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Restart if the configuration tool goes away while we are
  suspended
 
@@ -69,7 +69,7 @@ index 61c9881..e107fc6 100644
          if (checksum_ok(buffer, CONFIG_SIZE) && command_version_ok(buffer)) {
              set_feature_t* config_buffer = (set_feature_t*) buffer;
 diff --git a/firmware/src/globals.cc b/firmware/src/globals.cc
-index cf860b6..55df17b 100644
+index cff4c5d..091b4c1 100644
 --- a/firmware/src/globals.cc
 +++ b/firmware/src/globals.cc
 @@ -23,6 +23,7 @@ volatile bool suspended = false;
@@ -77,11 +77,11 @@ index cf860b6..55df17b 100644
  volatile bool config_updated = false;
  volatile Release release_pending = Release::NOTHING;
 +uint64_t last_config_activity = 0;
+ volatile bool computer_asleep = false;
  
  uint8_t unmapped_passthrough_layer_mask = 0b11111111;
- uint32_t partial_scroll_timeout = 1000000;
 diff --git a/firmware/src/globals.h b/firmware/src/globals.h
-index 750ed2e..7a79592 100644
+index 852ec75..00cca5d 100644
 --- a/firmware/src/globals.h
 +++ b/firmware/src/globals.h
 @@ -30,6 +30,7 @@ extern volatile bool suspended;
@@ -89,11 +89,11 @@ index 750ed2e..7a79592 100644
  extern volatile bool config_updated;
  extern volatile Release release_pending;
 +extern uint64_t last_config_activity;  // when the configuration tool last talked to us
+ extern volatile bool computer_asleep;  // and we have let go of everything
  
  extern uint8_t unmapped_passthrough_layer_mask;
- extern uint32_t partial_scroll_timeout;
 diff --git a/firmware/src/main.cc b/firmware/src/main.cc
-index a8789b1..6b2ce94 100644
+index 34d1bce..4131353 100644
 --- a/firmware/src/main.cc
 +++ b/firmware/src/main.cc
 @@ -11,6 +11,7 @@
@@ -114,7 +114,7 @@ index a8789b1..6b2ce94 100644
  uint64_t next_print = 0;
  
  mutex_t mutexes[(uint8_t) MutexId::N];
-@@ -273,6 +277,15 @@ int main() {
+@@ -274,6 +278,15 @@ int main() {
          }
          send_out_report();
          persist_config_maybe();

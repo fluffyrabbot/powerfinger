@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 03:08:44 +0000
+Date: Tue, 29 Dec 2026 04:01:51 +0000
 Subject: [PATCH] Keep a report until it has been sent
 
 A report was taken off the queue even if TinyUSB refused it. If it was the
@@ -93,7 +93,7 @@ index 9403e41..962662c 100644
 +    return tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
  }
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index 5e2c84a..2250361 100644
+index 1e8776a..de93d3e 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
 @@ -1526,7 +1526,7 @@ void process_mapping(bool auto_repeat) {
@@ -120,7 +120,7 @@ index 5e2c84a..2250361 100644
      or_items--;
  
 diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
-index 41a821d..ec8fc5c 100644
+index 97abd2e..795f969 100644
 --- a/firmware/src/remapper.h
 +++ b/firmware/src/remapper.h
 @@ -30,7 +30,7 @@ void interval_override_updated();

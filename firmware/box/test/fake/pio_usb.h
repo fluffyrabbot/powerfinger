@@ -2,7 +2,8 @@
 #pragma once
 #include <cstdint>
 #define PIO_USB_EP_POOL_CNT 32
-struct endpoint_t { uint8_t dev_addr; uint16_t size; uint8_t failed_count; };
+enum { EP_ATTR_INTERRUPT = 3 };
+struct endpoint_t { uint8_t dev_addr; bool is_tx; uint16_t size; uint8_t attr, interval, data_id; bool has_transfer; uint16_t actual_len; };
 struct pio_usb_configuration_t { uint8_t pin_dp; bool skip_alarm_pool; };
 #define PIO_USB_DEFAULT_CONFIG {}
 enum PIO_USB_PINOUT { PIO_USB_PINOUT_DPDM };

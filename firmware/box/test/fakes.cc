@@ -77,6 +77,9 @@ static void computer_fetches_report() {
     }
     world->endpoint_full = false;
     const uint8_t* r = world->endpoint;
+    world->reports_read++;
+    memset(world->last_report, 0, sizeof(world->last_report));
+    memcpy(world->last_report, r, world->endpoint_len < sizeof(world->last_report) ? world->endpoint_len : sizeof(world->last_report));
     if (r[0] == 1) {  // our mouse report: ID, buttons, X, Y, wheel, pan
         world->mouse_reports++;
         if (r[1] != world->buttons) {
@@ -202,6 +205,21 @@ void flash_range_program(uint32_t offset, const uint8_t* data, size_t count) {
 
 // --- The side of the box that mice plug into ---
 
+static endpoint_t& endpoint_of(const Device& d, int interface) {
+    return pio_usb_ep_pool[(&d - world->devices) * 2 + interface];
+}
+
+// Data changes data_id, even if there is none in it. A failure or a refusal does not.
+static void transfer_is_over(const Device& d, int interface, bool answered, const uint8_t* data, uint16_t length) {
+    endpoint_t& e = endpoint_of(d, interface);
+    e.interval = d.interval;
+    e.has_transfer = false;
+    e.actual_len = length;
+    e.data_id ^= answered;
+    tuh_hid_report_received_cb(d.addr, d.slot[interface], data, length);
+    e.has_transfer = true;
+}
+
 void tuh_task_ext(uint32_t, bool) {
     advance(50);
     if (world->stall_us) {
@@ -216,8 +234,8 @@ void tuh_task_ext(uint32_t, bool) {
     while (world->report_head != world->report_tail) {
         const DeviceReport& r = world->reports[world->report_head++ % kQueue];
         const Device& d = world->devices[r.device];
-        if (d.mounted && !d.silent) {
-            tuh_hid_report_received_cb(d.addr, d.slot[r.interface], r.data, r.length);
+        if (d.mounted && !d.silent && !d.halted) {
+            transfer_is_over(d, r.interface, true, r.data, r.length);
         }
     }
     if (world->note_head != world->note_tail) {
@@ -228,17 +246,24 @@ void tuh_task_ext(uint32_t, bool) {
         tuh_midi_umount_cb(0);
     }
     for (Device& d : world->devices) {
-        if (d.mounted && (d.silent || d.empty)) {
-            pio_usb_ep_pool[0] = {d.addr, 8, (uint8_t) (d.silent ? 3 : 0)};
-            for (int i = 0; i < interfaces_of(d.kind).count; i++) {
-                tuh_hid_report_received_cb(d.addr, d.slot[i], nullptr, 0);
+        for (int i = 0; d.mounted && i < interfaces_of(d.kind).count; i++) {
+            if (world->now < d.next_poll[i]) {
+                continue;
             }
-            pio_usb_ep_pool[0] = {};
+            d.next_poll[i] = world->now + d.interval * 1000;
+            if (d.silent ? ++d.failures[i] == 3 : d.halted) {  // the library tries three times
+                d.failures[i] = 0;
+                transfer_is_over(d, i, false, nullptr, 0);
+            } else if (!d.silent) {
+                d.failures[i] = 0;
+                if (d.empty) transfer_is_over(d, i, true, nullptr, 0);
+            }
         }
         if (d.mounted && !d.plugged) {
             d.mounted = false;
             for (int i = 0; i < interfaces_of(d.kind).count; i++) {
                 tuh_hid_umount_cb(d.addr, d.slot[i]);
+                endpoint_of(d, i).size = 0;
             }
         }
     }
@@ -260,6 +285,7 @@ void tuh_task_ext(uint32_t, bool) {
                 slots |= 1 << d.slot[i];
             }
             for (int i = 0; i < all.count; i++) {
+                endpoint_of(d, i) = {d.addr, false, 64, EP_ATTR_INTERRUPT, d.interval, 0, true, 0};
                 tuh_hid_mount_cb(d.addr, d.slot[i], all.interface[i].descriptor, all.interface[i].length);
             }
         }
@@ -309,6 +335,7 @@ void tud_task_ext(uint32_t, bool) {
             case Bus::Resume: tud_resume_cb(); break;
             case Bus::Mount: tud_mount_cb(); break;
             case Bus::BootProtocol: tud_hid_set_protocol_cb(0, HID_PROTOCOL_BOOT); break;
+            case Bus::NormalProtocol: tud_hid_set_protocol_cb(0, HID_PROTOCOL_REPORT); break;
         }
     }
     if (world->command_head != world->command_tail) {  // one control transfer per turn
@@ -318,6 +345,11 @@ void tud_task_ext(uint32_t, bool) {
         } else {
             tud_hid_set_report_cb(1, 100, HID_REPORT_TYPE_FEATURE, c, 32);
         }
+    }
+    if (world->falls_asleep_mid_turn) {  // the interrupt comes now, the callback in the next turn
+        world->falls_asleep_mid_turn = false;
+        world->asleep = true;
+        put_bus(Bus::Suspend);
     }
 }
 
