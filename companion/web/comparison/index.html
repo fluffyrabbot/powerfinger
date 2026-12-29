@@ -15,12 +15,12 @@
 <main id="work">
 <header>
   <div class="brand"><svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true"><circle cx="22" cy="22" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M22 0v13m0 18v13M0 22h13m18 0h13" stroke="currentColor" stroke-width="4"/><circle cx="22" cy="22" r="5" fill="currentColor"/></svg>PowerFinger</div>
-  <div class="row"><a href="fit.html" target="_blank" rel="noopener">Check fit in a new tab</a>
+  <div class="row">
   <a href="#compare">Review two runs</a>
   <button id="save" class="secondary">Save run <span aria-hidden="true">↓</span></button></div>
 </header>
 <section class="intro">
-  <div><p class="overline">Offline bench · P1</p>
+  <div><p class="overline">Offline bench</p>
   <h1>Compare input setups</h1>
   <p>Try one setup on one surface. Rest or stop whenever you want. Save a local copy before closing the page.</p></div>
   <div class="cue">Keep names out of the record. Settings and results stay in this tab until you save the file.</div>
@@ -30,8 +30,21 @@
   <form id="meta" autocomplete="off">
   <fieldset id="setup">
     <legend>Choose the arrangement</legend>
-    <div class="conditions">
-      <label><input type="radio" name="condition" value="A" checked><span><b>A · Ring</b>Onboard click</span></label>
+    <p id="firstRound">First round, with free and borrowed equipment</p>
+    <div class="conditions" role="group" aria-labelledby="firstRound">
+      <label><input type="radio" name="condition" value="1" checked><span><b>1 · What they use now</b>Any device or method</span></label>
+      <label><input type="radio" name="condition" value="2"><span><b>2 · Free settings</b>Built into the computer or phone</span></label>
+      <label><input type="radio" name="condition" value="3"><span><b>3 · Own pointer</b>Spare switch or second mouse clicks</span></label>
+      <label><input type="radio" name="condition" value="4"><span><b>4 · Borrowed adapter</b>Steadies clicks</span></label>
+      <label><input type="radio" name="condition" value="5"><span><b>5 · Forearm cuff</b>Own mouse</span></label>
+      <label><input type="radio" name="condition" value="6"><span><b>6 · Forearm cuff</b>Tablet pen</span></label>
+      <label><input type="radio" name="condition" value="7"><span><b>7 · One finger</b>Tablet pen over the tablet</span></label>
+      <label><input type="radio" name="condition" value="8"><span><b>8 · Touchpad or trackball</b>Fixed to the table, no cuff</span></label>
+      <label><input type="radio" name="condition" value="9"><span><b>9 · Access box</b>Only after its release test</span></label>
+    </div>
+    <p id="fixture">P1 fixture, on hold · <a href="fit.html" target="_blank" rel="noopener">P1 paper gauge, not for the cuff</a></p>
+    <div class="conditions" role="group" aria-labelledby="fixture">
+      <label><input type="radio" name="condition" value="A"><span><b>A · Ring</b>Onboard click</span></label>
       <label><input type="radio" name="condition" value="B"><span><b>B · Ring</b>Separate switch</span></label>
       <label><input type="radio" name="condition" value="C"><span><b>C · Puck</b>Separate switch</span></label>
       <label><input type="radio" name="condition" value="D"><span><b>D · Pen grip</b>Separate switch</span></label>
@@ -43,10 +56,10 @@
     </div>
     <div class="fields">
       <label>Run code<input name="code" maxlength="48" placeholder="e.g. K2-03"></label>
-      <label>Motion source<select name="source"><option>Practice only</option><option>Wired donor</option><option>P1 optical</option><option>Other, describe below</option></select></label>
+      <label>Motion source<select name="source"><option>Practice only</option><option>Own pointer</option><option>Borrowed pointer</option><option>Wired donor</option><option>P1 optical</option><option>Other, describe below</option></select></label>
       <label>Surface<select name="surface"><option>Matte desk</option><option>Rigid tray</option><option>Wood</option><option>Glass</option><option>Fabric</option><option>Paper</option><option>Glossy magazine</option><option>Matte plastic</option><option>Other, describe below</option></select></label>
     </div>
-    <label>Fixture and settings<textarea name="setup" maxlength="2000" rows="2" placeholder="Controller, lens, feet, grip angle, switch and site, measured mass, host gain, display scaling, run order"></textarea></label>
+    <label>Fixture and settings<textarea name="setup" maxlength="2000" rows="2" placeholder="Pointer model, system settings changed, adapter or box setting, switch and site, supports, helper’s part, display scaling, run order"></textarea></label>
   </fieldset>
   </form>
   <p id="locked" class="note">The first task or trial locks the setup for this run.</p>
@@ -76,7 +89,7 @@
 <section class="card">
   <h2>3. Measure click movement</h2>
   <p>Keep the pointer on the target. An observer uses the keyboard to cue up to 50 mouse attempts, including attempts that produce no click. There is no countdown.</p>
-  <p class="note" id="limit-note">Use 3 CSS pixels for practice. For a measured run, set a calibrated limit before starting. The large dot helps aiming. It is wider than the movement limit.</p>
+  <p class="note" id="limit-note">Use 3 CSS pixels for practice. For the first round use 12, half the width of a small button. For a fixture run set a calibrated limit. Keep one limit for every setup. The large dot helps aiming. It is wider than the movement limit.</p>
   <div class="row">
     <label>Movement limit in CSS pixels<input id="limit" autocomplete="off" type="number" min="0" max="10000" step="any" required value="3" aria-describedby="limit-note"></label>
     <button id="start">Open click trial</button>
@@ -94,8 +107,9 @@
 <section class="card" id="compare" aria-labelledby="reviewTitle">
   <div class="row"><h2 id="reviewTitle">Review two saved runs</h2>
     <button id="clearReview" class="secondary">Clear comparison</button></div>
-    <p>Choose local JSON files from one participant. Try A with B or F with G for switch placement, or B with C or D
-    for support. Check the surface, site, gain and assistance. Review leaves your current run unchanged.</p>
+    <p>Choose local JSON files from one participant. For the first round compare setups clicked
+    the same way, such as 5 with 8 or 6 with 7. For the held P1 fixture try A with B or F with G for
+    switch placement, or B with C or D for support. Check the surface, site, gain and assistance. Review leaves your current run unchanged.</p>
   <div class="fields">
     <label>First run<input id="runOne" type="file" autocomplete="off" accept=".json,application/json"><span id="read0" role="status"></span></label>
     <label>Second run<input id="runTwo" type="file" autocomplete="off" accept=".json,application/json"><span id="read1" role="status"></span></label>

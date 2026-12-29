@@ -54,6 +54,11 @@ async function exercise(engine) {
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         await page.getByLabel("Run code").fill("bench-1");
+        assert.equal((await download()).setup.condition, "1");
+        for (const [name, k] of [["4 · Borrowed adapter", "4"], ["5 · Forearm cuff", "5"], ["9 · Access box", "9"]]) {
+            await page.getByLabel(name).check();
+            assert.equal((await download()).setup.condition, k);
+        }
         for (const low of ["F", "G"]) {
             await page.getByLabel(low + " · Low ring").check();
             assert.equal((await download()).setup.condition, low);
@@ -126,7 +131,7 @@ async function exercise(engine) {
         await load("runOne", data);
         await load("runTwo", full);
         await page.getByText("Loaded setup D", {exact:true}).waitFor();
-        await page.getByText("Loaded setup A", {exact:true}).waitFor();
+        await page.getByText("Loaded setup 1", {exact:true}).waitFor();
         assert.match(await byId("scoreRows").textContent(), /stopped by request/);
         assert.match(await byId("scoreRows").textContent(), /Incomplete · stopped/);
         assert.match(await byId("scoreRows").textContent(), /2 \/ 30 \/ 50/);

@@ -8,6 +8,10 @@ const RunReview = (() => {
     const tasks = ["link", "word", "phrase", "drag", "alternate"];
     const outcomes = ["Partial or stopped", "Completed independently",
         "Completed with preferred assistance", "Operator intervention"];
+    // Digits are the first round, with free and borrowed equipment. Letters are the P1 fixture.
+    const firstRound = ["1","2","3","4","5","6","7","8","9"];
+    const setups = [...firstRound, "A","B","C","D","E","F","G"];
+    const support = k => ({"5":"cuff", "6":"cuff", "7":"finger", "8":"touchpad"})[k] ?? "own pointer";
     const point = p => p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
         Math.abs(p.x) <= 1e6 && Math.abs(p.y) <= 1e6 && time(p.at);
     const time = t => Number.isSafeInteger(t) && t >= 0;
@@ -68,7 +72,7 @@ const RunReview = (() => {
         check(run?.version === 1 && run.units === "CSS pixels and monotonic page milliseconds",
             "Select a PowerFinger version 1 run");
         const s = run.setup;
-        check(["A","B","C","D","E","F","G"].includes(s?.condition) && text(s.source, 80) &&
+        check(setups.includes(s?.condition) && text(s.source, 80) &&
             text(s.surface, 80) && text(s.code, 48) && text(s.setup, 2000) &&
             text(run.notes, 4000) && view(s.viewport) && list(run.rounds, 3), "Missing setup or rounds");
         const totals = Object.fromEntries(tasks.map(k => [k, 0]));
@@ -76,6 +80,7 @@ const RunReview = (() => {
         if (s.source === "Practice only") notices.push("Practice only");
         if (["E","F","G"].includes(s.condition) && s.source !== "P1 optical")
             notices.push(s.condition + " requires the LIGHT carrier");
+        if (s.condition === "9") notices.push("Access box. Confirm the release test passed on this computer type");
         if (!s.code.trim()) notices.push("Missing run code");
         if (!s.setup.trim()) notices.push("No setup details");
         for (const r of [...run.rounds, run.current]) {
@@ -119,9 +124,14 @@ const RunReview = (() => {
         if (a.setup.surface !== b.setup.surface) warnings.push("Different surfaces");
         if (a.viewport !== b.viewport) warnings.push("Different displays or scaling");
         if (a.limit !== b.limit) warnings.push("Different or missing movement limits");
+        const first = k => firstRound.includes(k);
+        const [p, q] = [a.setup.condition, b.setup.condition];
         const base = k => ["F","G"].includes(k) ? "floating" : k === "E" ? "fixed" : "standard";
-        if (base(a.setup.condition) !== base(b.setup.condition))
+        if (first(p) !== first(q)) warnings.push("One run is from the first round and one from the P1 fixture");
+        else if (!first(p) && base(p) !== base(q))
             warnings.push("Different carriers. Height, steering or mass can affect this comparison");
+        else if (first(p) && support(p) !== support(q))
+            warnings.push("Whole arrangements differ. This cannot show which part made the difference");
         return warnings;
     }
     return {read, differences, maxBytes};
@@ -164,13 +174,14 @@ else (() => {
         }
         row("Click trial", v => v.stats ? (v.stats.completeBlock ? "Closed at 50" : "Incomplete · "+v.end) : "No trial");
         row("Failed / cued", v => v.stats && v.stats.failed+" / "+v.stats.attempts);
+        row("Slips / presses with a release", v => v.stats && v.stats.slipped+" / "+v.stats.pressesWithRelease);
         for (const [key, label] of [["downsMeasured","Measured presses"],["missed","Missed"],
             ["extraDowns","Extra presses"],["offTarget","Off target"],["overLimit","Over limit"],
             ["irregularSequences","Irregular sequences"],["earlyDowns","Before first cue"],["restDowns","During rest"]]) {
             row(label, v => v.stats?.[key]);
         }
         row("Breaks and interruptions", v => v.rests);
-        for (const [key, label] of [["meanFromInitialPx","Mean from start"],["maximumFromInitialPx","Max from start"],
+        for (const [key, label] of [["meanPressTravelPx","Mean slip"],["maximumPressTravelPx","Largest slip"],["meanFromInitialPx","Mean from start"],["maximumFromInitialPx","Max from start"],
             ["meanFromCuePx","Mean from cue"],["lastFromInitialPx","Last from start"]]) {
             row(label+", CSS px", v => v.stats?.[key]?.toFixed(2));
         }

@@ -136,14 +136,17 @@
         lead.textContent = (stats.completeBlock ? "Block finished" : "Incomplete block") +
             ". Recorded " + stats.attempts + " attempts and measured " + stats.downsMeasured +
             " first mouse presses. Mean distances exclude attempts without a primary press. " +
-            "The movement limit was " + block.target.limitPx + " CSS px from the start. A failed attempt counts once.";
+            "The movement limit was " + block.target.limitPx + " CSS px. A slip moves further than that between pressing and letting go. A failed attempt counts once.";
         const grid = document.createElement("div");
         grid.className = "metrics";
         for (const [label, value] of [
+            ["Slips", stats.slipped], ["Presses with a release", stats.pressesWithRelease],
             ["Failed attempts", stats.failed], ["Missing presses", stats.missed],
             ["Extra presses", stats.extraDowns], ["Off target", stats.offTarget],
             ["Over movement limit", stats.overLimit], ["Irregular sequences", stats.irregularSequences],
             ["Before first cue", stats.earlyDowns], ["Rest activations", stats.restDowns],
+            ["Mean slip, px", decimals(stats.meanPressTravelPx)],
+            ["Largest slip, px", decimals(stats.maximumPressTravelPx)],
             ["Mean from start, px", decimals(stats.meanFromInitialPx)],
             ["Max from start, px", decimals(stats.maximumFromInitialPx)],
             ["Mean from cue, px", decimals(stats.meanFromCuePx)],

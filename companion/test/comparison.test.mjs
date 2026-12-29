@@ -23,8 +23,9 @@ test("a cue with silence, a repeat and an interrupted hold remain three failed a
     click(t);
     trial.finish(t, 50, "stopped");
     assert.deepEqual(trial.summary(t), {
-        attempts: 3, downsMeasured: 2, failed: 3, missed: 1, extraDowns: 1,
+        attempts: 3, downsMeasured: 2, failed: 3, slipped: 0, missed: 1, extraDowns: 1,
         offTarget: 0, overLimit: 0, irregularSequences: 2, restDowns: 1, earlyDowns: 1,
+        pressesWithRelease: 1, meanPressTravelPx: 0, maximumPressTravelPx: 0,
         meanFromInitialPx: 0, maximumFromInitialPx: 0, meanFromCuePx: 0,
         lastFromInitialPx: 0, completeBlock: false
     });
@@ -106,6 +107,27 @@ test("an early stop or overflow never produces a complete block or fabricated me
     assert.equal(trial.summary(extra).completeBlock, false);
 });
 
+test("a slip is movement between press and release, apart from aim and drift", () => {
+    const t = trial.start({...center, radius: 36, limitPx: 12});
+    const press = (from, to, extra = {}) => {
+        trial.next(t, center, 0);
+        event(t, "down", from);
+        if (to) event(t, "up", {...to, ...extra});
+    };
+    press({x: 10, y: 20}, {x: 22, y: 20});           // exactly at the limit
+    press({x: 10, y: 20}, {x: 10, y: 32.5});         // slipped, still on the dot
+    press({x: 40, y: 20}, {x: 40, y: 20});           // poor aim, steady press
+    press({x: 10, y: 20}, null);                     // never let go
+    press({x: 10, y: 20}, {x: 60, y: 20}, {id: 2});  // another pointer's release
+    trial.finish(t, 50, "stopped");
+    const s = trial.summary(t);
+    assert.equal(s.slipped, 1);
+    assert.equal(s.pressesWithRelease, 3);
+    assert.equal(s.overLimit, 1);
+    assert.equal(s.maximumPressTravelPx, 12.5);
+    assert.equal(s.meanPressTravelPx, 24.5 / 3);
+});
+
 import review from "../web/comparison/review.js";
 
 function savedRun() {
@@ -171,4 +193,21 @@ test("only the low floating pair keeps both carrier and switch travel unchanged"
         assert.match(review.differences(g, record(other)).join(" "), /carriers/);
     for (const k of ["E", "F", "G"])
         assert.match(record(k, "Wired donor").notices.join(" "), /LIGHT/);
+});
+
+test("first-round setups load, and mixed or unlike arrangements are called out", () => {
+    const record = condition => {
+        const data = savedRun();
+        Object.assign(data.setup, {condition, code:"R" + condition, source:"Own pointer"});
+        return review.read(JSON.stringify(data));
+    };
+    for (const k of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) assert.equal(record(k).setup.condition, k);
+    for (const k of ["0", "10", "H", ""]) assert.throws(() => record(k), /Missing setup/);
+    for (const other of ["2", "3", "4", "9"]) assert.deepEqual(review.differences(record("1"), record(other)), []);
+    assert.deepEqual(review.differences(record("5"), record("6")), []);
+    for (const other of ["5", "7", "8"])
+        assert.match(review.differences(record("1"), record(other)).join(" "), /Whole arrangements/);
+    assert.match(review.differences(record("1"), record("A")).join(" "), /first round.*P1 fixture/);
+    assert.match(record("9").notices.join(" "), /release test/);
+    assert.doesNotMatch(record("8").notices.join(" "), /release test|LIGHT/);
 });

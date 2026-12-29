@@ -66,8 +66,8 @@ const ClickTrial = (() => {
     }
 
     function summary(trial) {
-        const first = [], before = [];
-        let missed = 0, extras = 0, offTarget = 0, incomplete = 0, failed = 0, overLimit = 0;
+        const first = [], before = [], travel = [];
+        let slipped = 0, missed = 0, extras = 0, offTarget = 0, incomplete = 0, failed = 0, overLimit = 0;
         const primary = e => e.kind === "down" && e.button === 0 && e.type === "mouse";
         for (const attempt of trial.attempts) {
             const events = attempt.events;
@@ -85,6 +85,13 @@ const ClickTrial = (() => {
                 before.push(distance(down, attempt.pre));
             }
             if (over) ++overLimit;
+            // A slip is movement between pressing and letting go, whatever the aim was.
+            const release = down && events.slice(events.indexOf(down) + 1).find(
+                e => e.kind === "up" && e.button === 0 && e.id === down.id);
+            if (release) {
+                travel.push(distance(down, release));
+                if (travel.at(-1) > trial.target.limitPx) ++slipped;
+            }
             const outside = events.some(e => e.kind !== "cancel" && distance(e, trial.target) > trial.target.radius);
             if (outside) ++offTarget;
             if (events.length && !pair) ++incomplete;
@@ -92,11 +99,13 @@ const ClickTrial = (() => {
         }
         const last = trial.attempts.at(-1)?.events.find(primary);
         return {
-            attempts: trial.attempts.length, downsMeasured: first.length, failed, missed,
+            attempts: trial.attempts.length, downsMeasured: first.length, failed, slipped, missed,
             extraDowns: extras, offTarget, overLimit, irregularSequences: incomplete,
             restDowns: trial.between.filter(e => e.phase === "rest" && e.kind === "down").length,
             earlyDowns: trial.between.filter(e => e.phase === "waiting" && e.kind === "down").length,
             meanFromInitialPx: mean(first), maximumFromInitialPx: first.length ? Math.max(...first) : null,
+            pressesWithRelease: travel.length, meanPressTravelPx: mean(travel),
+            maximumPressTravelPx: travel.length ? Math.max(...travel) : null,
             meanFromCuePx: mean(before), lastFromInitialPx: last ? distance(last, trial.reference) : null,
             completeBlock: trial.attempts.length === limit && trial.ended?.reason === "limit" && !trial.overflow
         };
