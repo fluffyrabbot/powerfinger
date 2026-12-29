@@ -1,0 +1,304 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:44 +0000
+Subject: [PATCH] Let go of sticky buttons when the computer sleeps, wakes or
+ restarts
+
+A button held down by a sticky mapping was still down for us when the
+computer came back. The next movement pressed it again, although the
+computer had let go of it when it went to sleep, and nobody was pressing
+anything. While the computer slept, any movement with the button down also
+woke it up.
+
+Now we let go of it when the computer falls asleep, tell the computer that
+everything is up when it wakes, and start from nothing when it restarts. A
+key or button that is really held down over sleep is sent when something
+changes, as before.
+
+The same happens before a save. The configuration tool suspends the
+remapper first, so whatever was down stayed down until it was resumed, or
+for good if it never was. That report is sent even if the tool has already
+chosen another emulated device type. Writing the flash also stops the main
+loop.
+
+Sticky mappings to something that isn't sent to the computer, like layers,
+registers, GPIO outputs and Nothing, keep their state, unless the same
+input also holds down a button.
+---
+ firmware/src/config.cc        |  1 +
+ firmware/src/globals.cc       |  1 +
+ firmware/src/globals.h        |  1 +
+ firmware/src/main.cc          | 28 +++++++++--
+ firmware/src/remapper.cc      | 92 +++++++++++++++++++++++++++++++++--
+ firmware/src/remapper.h       |  1 +
+ firmware/src/tinyusb_stuff.cc |  3 ++
+ firmware/src/types.h          |  8 +++
+ 8 files changed, 128 insertions(+), 7 deletions(-)
+
+diff --git a/firmware/src/config.cc b/firmware/src/config.cc
+index 18764e5..61c9881 100644
+--- a/firmware/src/config.cc
++++ b/firmware/src/config.cc
+@@ -1010,6 +1010,7 @@ void handle_set_report1(uint8_t report_id, uint8_t const* buffer, uint16_t bufsi
+                     break;
+                 case ConfigCommand::SUSPEND:
+                     suspended = true;
++                    release_pending = Release::AND_TELL;
+                     break;
+                 case ConfigCommand::RESUME:
+                     resume_pending = true;
+diff --git a/firmware/src/globals.cc b/firmware/src/globals.cc
+index c037282..cf860b6 100644
+--- a/firmware/src/globals.cc
++++ b/firmware/src/globals.cc
+@@ -22,6 +22,7 @@ volatile bool their_descriptor_updated = false;
+ volatile bool suspended = false;
+ volatile bool resume_pending = false;
+ volatile bool config_updated = false;
++volatile Release release_pending = Release::NOTHING;
+ 
+ uint8_t unmapped_passthrough_layer_mask = 0b11111111;
+ uint32_t partial_scroll_timeout = 1000000;
+diff --git a/firmware/src/globals.h b/firmware/src/globals.h
+index 5e9e3ad..750ed2e 100644
+--- a/firmware/src/globals.h
++++ b/firmware/src/globals.h
+@@ -29,6 +29,7 @@ extern volatile bool their_descriptor_updated;
+ extern volatile bool suspended;
+ extern volatile bool resume_pending;
+ extern volatile bool config_updated;
++extern volatile Release release_pending;
+ 
+ extern uint8_t unmapped_passthrough_layer_mask;
+ extern uint32_t partial_scroll_timeout;
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index 77f5187..a8789b1 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -166,6 +166,29 @@ uint64_t get_unique_id() {
+     return ret;
+ }
+ 
++// Writing the flash stops the main loop for a while, so let go of everything
++// first and give the computer some time to hear about it.
++void persist_config_maybe() {
++    static bool released = false;
++    static uint64_t give_up_waiting;
++
++    if (!need_to_persist_config) {
++        return;
++    }
++    if (!released) {
++        released = true;
++        release_pending = Release::AND_TELL;
++        give_up_waiting = time_us_64() + 100000;
++        return;
++    }
++    if ((reports_pending() || (tud_ready() && !tud_hid_n_ready(0))) && (time_us_64() < give_up_waiting)) {
++        return;
++    }
++    persist_config_return_code = persist_config();
++    need_to_persist_config = false;
++    released = false;
++}
++
+ int main() {
+     my_mutexes_init();
+     gpio_pins_init();
+@@ -249,10 +272,7 @@ int main() {
+             our_descriptor->main_loop_task();
+         }
+         send_out_report();
+-        if (need_to_persist_config) {
+-            persist_config_return_code = persist_config();
+-            need_to_persist_config = false;
+-        }
++        persist_config_maybe();
+ 
+         print_stats_maybe();
+ 
+diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
+index 2250361..f8aa4d4 100644
+--- a/firmware/src/remapper.cc
++++ b/firmware/src/remapper.cc
+@@ -407,6 +407,76 @@ inline uint8_t* get_sticky_state_ptr(uint32_t usage, uint8_t hub_port, bool assi
+     return NULL;
+ }
+ 
++static bool is_sent_to_computer(uint32_t target) {
++    for (auto const& array_usage : our_array_range_usages) {
++        if ((target >= array_usage.usage) && (target <= array_usage.usage_def.usage_maximum)) {
++            return true;
++        }
++    }
++    return our_usages_flat.count(target) > 0;
++}
++
++// Turns a report into one with every button and key up and nothing moving.
++// An absolute pointer stays where it is.
++static void make_neutral(uint8_t* report, uint8_t report_id) {
++    if (our_descriptor->clear_report != nullptr) {
++        our_descriptor->clear_report(report, report_id, report_sizes[report_id]);
++        return;
++    }
++    for (auto const& [usage, usage_def] : our_usages[report_id]) {
++        if (usage_def.is_relative || (usage_def.size == 1)) {
++            put_bits(report, report_sizes[report_id], usage_def.bitpos, usage_def.size, 0);
++        }
++    }
++    for (auto const& array_usage : our_array_range_usages) {
++        if (array_usage.usage_def.report_id == report_id) {
++            for (unsigned int i = 0; i < array_usage.usage_def.count; i++) {
++                put_bits(report, report_sizes[report_id], array_usage.usage_def.bitpos + i * array_usage.usage_def.size, array_usage.usage_def.size, 0);
++            }
++        }
++    }
++}
++
++// Lets go of everything that nobody is really holding down: buttons and keys that
++// are down because of a sticky mapping, macros, and reports that haven't been sent.
++static void release_all(Release release) {
++    for (auto const& rev_map : reverse_mapping) {
++        // The computer's sleep is no reason to switch off anything that isn't the computer's.
++        if (is_sent_to_computer(rev_map.target)) {
++            for (auto const& map_source : rev_map.sources) {
++                if (map_source.sticky) {
++                    *map_source.sticky_state &= ~map_source.layer_mask;
++                }
++            }
++        }
++    }
++
++    my_mutex_enter(MutexId::MACROS);
++    macro_queue = {};
++    my_mutex_exit(MutexId::MACROS);
++
++    accumulated.clear();
++
++    or_head = 0;
++    or_tail = 0;
++    or_items = 0;
++    for (uint8_t report_id : report_ids) {
++        // If the queue was full, this may still have something in it.
++        if (our_descriptor->clear_report != nullptr) {
++            our_descriptor->clear_report(reports[report_id], report_id, report_sizes[report_id]);
++        } else {
++            memset(reports[report_id], 0, report_sizes[report_id]);
++        }
++        make_neutral(prev_reports[report_id], report_id);
++        if (release == Release::AND_TELL) {
++            outgoing_reports[or_tail][0] = report_id;
++            memcpy(outgoing_reports[or_tail] + 1, prev_reports[report_id], report_sizes[report_id]);
++            or_tail = (or_tail + 1) % OR_BUFSIZE;
++            or_items++;
++        }
++    }
++}
++
+ void set_mapping_from_config() {
+     // (hub_port+target, source) pairs, grouped by target further down. This used to be
+     // a map of vectors, but that takes two allocations per target and this function
+@@ -1181,6 +1251,12 @@ int32_t eval_expr(uint8_t expr, uint64_t now, bool auto_repeat) {
+ }
+ 
+ void process_mapping(bool auto_repeat) {
++    Release release = release_pending;
++    if (release != Release::NOTHING) {
++        release_all(release);
++        release_pending = Release::NOTHING;
++    }
++
+     if (suspended) {
+         return;
+     }
+@@ -1489,7 +1565,12 @@ void process_mapping(bool auto_repeat) {
+         if (our_descriptor->sanitize_report != nullptr) {
+             our_descriptor->sanitize_report(report_id, reports[report_id], report_sizes[report_id]);
+         }
+-        if (needs_to_be_sent(report_id)) {
++        if (release == Release::AND_TELL) {
++            // Something may really be held down. We don't send it now, because it could
++            // wake the computer, or be the key that has just woken it. It's sent when
++            // something changes.
++            memcpy(prev_reports[report_id], reports[report_id], report_sizes[report_id]);
++        } else if (needs_to_be_sent(report_id)) {
+             if (or_items == OR_BUFSIZE) {
+                 printf("overflow!\n");
+                 break;
+@@ -1526,15 +1607,20 @@ void process_mapping(bool auto_repeat) {
+     processing_time += get_time() - now;
+ }
+ 
++bool reports_pending() {
++    return (release_pending != Release::NOTHING) || (or_items > 0);
++}
++
+ bool send_report(send_report_t do_send_report, bool keep_if_refused) {
+-    if (suspended || (or_items == 0)) {
++    // Nothing new is queued while suspended, but the reports that let go of everything still have to go out.
++    if ((release_pending != Release::NOTHING) || (or_items == 0)) {
+         return false;
+     }
+ 
+     uint8_t report_id = outgoing_reports[or_head][0];
+ 
+     bool sent = false;
+-    if (our_descriptor == &our_descriptors[our_descriptor_number]) {
++    if (suspended || (our_descriptor == &our_descriptors[our_descriptor_number])) {
+         sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
+         if (!sent && keep_if_refused) {
+             // Try again later. This could be the report that lets go of a button.
+diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
+index ec8fc5c..82243f4 100644
+--- a/firmware/src/remapper.h
++++ b/firmware/src/remapper.h
+@@ -31,6 +31,7 @@ void parse_our_descriptor();
+ void process_mapping(bool auto_repeat);
+ void update_their_descriptor_derivates();
+ bool send_report(send_report_t do_send_report, bool keep_if_refused = false);
++bool reports_pending();
+ void queue_out_report(uint16_t interface, uint8_t report_id, const uint8_t* buffer, uint8_t len);
+ void queue_set_feature_report(uint16_t interface, uint8_t report_id, const uint8_t* buffer, uint8_t len);
+ void queue_get_feature_report(uint16_t interface, uint8_t report_id, uint8_t len);
+diff --git a/firmware/src/tinyusb_stuff.cc b/firmware/src/tinyusb_stuff.cc
+index 0d3a66d..bd6637c 100644
+--- a/firmware/src/tinyusb_stuff.cc
++++ b/firmware/src/tinyusb_stuff.cc
+@@ -232,6 +232,7 @@ void tud_mount_cb() {
+     // again each time we get configured.
+     tud_sof_cb_enable(true);
+     reset_resolution_multiplier();
++    release_pending = Release::START_AFRESH;
+     if (boot_protocol_keyboard) {
+         boot_protocol_keyboard = false;
+         boot_protocol_updated = true;
+@@ -240,8 +241,10 @@ void tud_mount_cb() {
+ 
+ void tud_suspend_cb(bool remote_wakeup_en) {
+     printf("tud_suspend_cb\n");
++    release_pending = Release::AND_TELL;  // it's asleep, but this is dropped like anything else
+ }
+ 
+ void tud_resume_cb() {
+     printf("tud_resume_cb\n");
++    release_pending = Release::AND_TELL;
+ }
+diff --git a/firmware/src/types.h b/firmware/src/types.h
+index 77ac70c..cbae58d 100644
+--- a/firmware/src/types.h
++++ b/firmware/src/types.h
+@@ -34,6 +34,14 @@ enum class ConfigCommand : int8_t {
+     GET_QUIRK = 25,
+ };
+ 
++// Set release_pending to one of these to let go of everything that nobody is
++// really holding down. See release_all().
++enum class Release : uint8_t {
++    NOTHING = 0,
++    AND_TELL = 1,     // tell the computer that everything is up
++    START_AFRESH = 2  // the computer has just met us, so it knows that everything is up
++};
++
+ // Coarse class of the top-level collection a usage is in. Only used to stop
+ // unmapped passthrough from sending gamepad inputs to mouse outputs and vice versa,
+ // as they share usages (X/Y, buttons). Anything else is UNKNOWN, compatible with all.

@@ -10,8 +10,13 @@ document.
 **Release test, no person.** Assemble the [bench unit](hardware/box/README.md#assemble-the-bench-unit)
 from one Pico, a cut USB lead, two sockets and two switches. Load
 [release-test.json](firmware/box/release-test.json). Record stock firmware in
-every case it can run. Check the button is down before each fault. The source suggests a button stays down when the
-pointer is unplugged. That has not been run.
+every case it can run, then the [changed firmware](firmware/box/README.md#build-for-a-board).
+Check the button is down before each fault. In a [simulated board](firmware/box/README.md#test)
+stock leaves a button down after most faults and the changed firmware after none.
+Neither has run on a real board.
+
+**Offer the changes upstream.** The owner sends patches 0001 to 0007 to HID Remapper,
+under their own name. Keep here what upstream declines.
 
 **First round, with people.** Not open yet. The owner starts with
 [one conversation](docs/GUIDING-GROUP.md#first-step) with a therapist or loan service,

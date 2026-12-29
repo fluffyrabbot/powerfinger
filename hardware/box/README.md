@@ -20,8 +20,8 @@ the two [active products](../../docs/ACTIVE-LANE-CHECKLIST.md). The other is the
 ## Start with stock parts
 
 Use [HID Remapper](https://github.com/jfedor2/hid-remapper) on one Raspberry Pi
-Pico. Draw no board yet. The software is MIT licensed. Release `r2026-11-26` was
-read for this packet. [What we would change](../../firmware/box/README.md) is
+Pico. Draw no board yet. The software is MIT licensed. This packet uses release
+`r2026-11-26` and [our changes to it](../../firmware/box/README.md), which are
 offered upstream first.
 
 | Part | Quantity | Note |
@@ -34,6 +34,7 @@ offered upstream first.
 | USB hub | 1 | For the two-mouse cases. A second one to test a phone or tablet |
 | Mouse with a USB receiver and removable battery | 1 | For the wireless cases |
 | USB data lead for the Pico | 1 | |
+| Small slide switches | 2 | For case 15 |
 | Thin insulated wire, solder, soldering iron, multimeter | | |
 | Five-position rotary switch | 1 | Later. It stands in for the lever once the firmware can read it |
 
@@ -61,7 +62,7 @@ Work with everything unplugged.
 4. Hold BOOTSEL while plugging the Pico into the computer. Copy
    [remapper.uf2 from release r2026-11-26](https://github.com/jfedor2/hid-remapper/releases/download/r2026-11-26/remapper.uf2)
    to the drive that appears. Do not use "latest", because only this release was
-   read.
+   read. This is the stock firmware, for the first column of the release test.
 5. In Chrome or Chromium open the [configuration page](https://www.remapper.org/config/).
    Choose **Open device**, then **Actions**, then **Import JSON**, and pick
    [release-test.json](../../firmware/box/release-test.json). Then choose **Save to
@@ -69,6 +70,10 @@ Work with everything unplugged.
    the box on Linux, use `set_config.py` in the release's `config-tool` folder.
 6. Check it. The mouse moves the pointer. The click switch clicks. The drag switch
    holds the button until pressed again.
+7. When the stock column is full, [build the changed firmware](../../firmware/box/README.md#build-for-a-board).
+   Load `access-box.uf2` as in step 4 and repeat steps 5 and 6. Move the mouse before
+   you press its button. This firmware ignores a button that is already down when it
+   first hears from a mouse.
 
 **To take it apart,** unplug the computer lead first, then the mouse, then the
 switches. The Pico, sockets and leads can be reused. There is no battery.
@@ -77,8 +82,9 @@ switches. The Pico, sockets and leads can be reused. There is no battery.
 
 **Question: can any button stay down after something goes wrong?** A stuck
 button can move, delete or send things, and the person may not be able to clear
-it. From reading the source, the stock firmware does leave a button down when
-the pointer is unplugged. Nobody has run it. This test settles it.
+it. In a [simulated board](../../firmware/box/README.md#test) the stock firmware
+leaves a button down after most of these faults, and the changed firmware after none.
+Nobody has run either on a real board. This test settles it.
 
 Use a spare Linux computer or a throwaway account with nothing important open.
 Keep the third mouse plugged straight into the computer.
@@ -138,14 +144,17 @@ computer.
 | 8 | Hold the wireless mouse's button | Carry it out of range | | |
 | 9 | Held drag | Pull the box out of the computer | | |
 
-Cases 10, 11 and 13 wait for the changed firmware.
+Case 10 waits for the lever. Cases 11 and 13 need `bench-only.uf2`, which can stage
+a fault. Load it for those two cases only, then go back to `access-box.uf2`.
 
 | Case | Set up | Cause | Stock | Changed |
 | --- | --- | --- | --- | --- |
 | 10 | Held drag | Turn the lever to 0 | No lever | |
-| 11 | Held drag, mouse moving | Stop the firmware, using a bench build that loops for ever | Not possible | |
+| 11 | Held drag, mouse moving | Stop the firmware by touching a wire from GP10 (pin 14) to GND (pin 13). Take it away again | Not possible | |
 | 12 | Held drag | Send the pause that begins a save, and nothing after it. **Then both switches must still click** | | |
-| 13 | Held drag. Ask before the save starts | Cut the power between the erase and the write of a save, using a bench build that waits there. Plug back in. **Both switches must still click** | Not possible | |
+| 13 | Join GP11 (pin 15) to GND. Held drag. Ask before the save starts | Save. The board's light stays on for ten seconds between erasing and writing, once for each of the two copies. Unplug the box while it is on, in the first ten seconds on odd tries and the second on even ones. Plug back in. **Both switches must still click** | Not possible | |
+| 14 | Nothing held | Use the box as usual for a while. Plug and unplug every mouse, hub and receiver 20 times. **The log must keep running** | | |
+| 15 | Hold the mouse's left button | Open one of the two data wires, green on odd tries and white on even ones. Fit a small slide switch in each first | | |
 
 Notes on reading the result:
 
@@ -167,6 +176,13 @@ Notes on reading the result:
 - **Timing, case 11.** Start the log as `sudo evtest THE-ENTRY; date +%s.%N`. The log
   ends when the box leaves. Measure from the last movement to the printed time. If a
   query answers `1`, wait for the box to come back and ask again.
+- **Case 4, waking.** The computer may see one short click as it wakes. That is a
+  [known limit](../../firmware/box/README.md#known-limits). Write it down. It is not a
+  fail, because nothing stays down.
+- **Case 15.** This stands in for a worn cable. The mouse may look unplugged or just go
+  quiet. Either way the button must come up.
+- **Case 14.** The changed firmware restarts itself if it stops for a quarter of a
+  second. If it does that in ordinary use, the log ends. Write down what was plugged in.
 - **Timing, cases 1 and 2.** In the log, measure from the last movement to the line
   where `BTN_LEFT` becomes 0. If a case cannot be timed, write "not timed", never
   "pass".
@@ -206,9 +222,9 @@ third mouse can both be plugged in.
 
 ### Pass and fail
 
-**Pass:** no button left down in any try, release within 100 ms of an unplug and
-500 ms of a firmware stop, both timed on Linux, and working switches after cases 12
-and 13.
+**Pass:** no button left down in any try, release within 100 ms of an unplug or an
+open data wire and within 500 ms of a firmware stop, all timed on Linux, working
+switches after cases 12 and 13, and no restart in case 14.
 
 Cases 7 and 8 may be impossible for a box to detect, because a lost wireless
 mouse and a held button can look the same. The lever must then clear it every
@@ -216,8 +232,8 @@ time, and the limit must be published.
 
 **If a case fails on the changed firmware,** act on what was holding the button.
 
-- **Case 1, 3, 6 or 13:** nobody uses the box on any computer. Taking away the held
-  drag would not help.
+- **Case 1, 3, 6, 13, 14 or 15:** nobody uses the box on any computer. Taking away the
+  held drag would not help.
 - **Any other case, apart from 7 and 8:** repeat it with the click switch held down instead. If that
   passes, the box may be offered on that type of computer with no held drag. If it
   fails too, nobody uses the box there.
@@ -229,7 +245,9 @@ scrolling, which this test does not check.
 ## What the box promises
 
 This is the one definition. The cuff and any later head use it and add nothing
-of their own. **None of it is implemented yet** beyond what the stock engine does.
+of their own. **Only part of it is written,** and none of it has run on a board. The
+changed firmware covers [letting go](#letting-go) and when a held drag starts and
+drops, without the lever, the lamp or the tones. The rest is still to do.
 
 ### Sockets
 
@@ -240,6 +258,8 @@ of their own. **None of it is implemented yet** beyond what the stock engine doe
 | 3 Drag | Starts a held drag. Press again to drop it |
 | 4 Pause | Stops movement. Press again to resume. It never clicks and never drops a drag. The lamp blinks slowly while paused |
 | 5, 6 Scroll | Up, down |
+
+A switch counts 5 ms after it moves, so interference on a long lead does nothing.
 
 To give an action to another part of the body, move the plug. Sockets take
 unpowered switches only. **Never use the switch a person relies on to call for
@@ -261,6 +281,8 @@ wheelchair's controls.
 
 ### Held drag
 
+- It starts only if nothing else was pressed at the same time, so hitting two switches
+  together never starts one.
 - A lamp stays lit and two rising tones play. A soft tick repeats while it lasts.
   Two falling tones play when it drops.
 - It drops on socket 3, on any click, when the lever moves to 0, when the pointer
@@ -277,7 +299,12 @@ wheelchair's controls.
 - Every fault releases every button and stops all movement first, and reports
   second.
 - A release that could not be sent is kept and sent again. It is never discarded.
-- After any fault, a switch or button counts again only once it has been seen up.
+- After any fault, a switch or button counts again only once it has been seen up. A
+  button that is already down when the box first hears from a mouse is treated the
+  same way, so the first press of a device that only has buttons may do nothing.
+- A pointer that stops answering, for example because its cable is worn, counts as
+  unplugged.
+- If the firmware stops, the box restarts itself.
 - Lever position 0 passes the pointer through unchanged and releases everything.
   A broken lever wire reads as 0.
 - Pause ends when the lever moves to 0 or the box restarts. A box never starts

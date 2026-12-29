@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:44 +0000
+Subject: [PATCH] Restart if the configuration tool goes away while we are
+ suspended
+
+The tool suspends the remapper, sends a new configuration piece by piece
+and then resumes it. If the page was closed or the computer went to sleep
+in between, nothing worked until the tool was opened again and saved, or
+the remapper was unplugged.
+
+After five seconds without a word from the tool we now restart, which
+brings back the saved configuration. On two-chip boards both sides restart,
+so that the devices plugged into the other side are announced again.
+---
+ firmware/CMakeLists.txt |  3 +++
+ firmware/src/config.cc  |  2 ++
+ firmware/src/globals.cc |  1 +
+ firmware/src/globals.h  |  1 +
+ firmware/src/main.cc    | 13 +++++++++++++
+ 5 files changed, 20 insertions(+)
+
+diff --git a/firmware/CMakeLists.txt b/firmware/CMakeLists.txt
+index 9af7933..2dda2ce 100644
+--- a/firmware/CMakeLists.txt
++++ b/firmware/CMakeLists.txt
+@@ -92,6 +92,7 @@ target_link_libraries(remapper
+     hardware_pio
+     hardware_dma
+     hardware_flash
++    hardware_watchdog
+     $<$<STREQUAL:${PICO_BOARD},remapper_v8>:hardware_adc>
+     tinyusb_device
+     tinyusb_host
+@@ -137,6 +138,7 @@ target_include_directories(remapper_dual_a PRIVATE
+ target_link_libraries(remapper_dual_a
+     pico_stdlib
+     hardware_flash
++    hardware_watchdog
+     $<$<STREQUAL:${PICO_BOARD},remapper_v7>:hardware_i2c>
+     hardware_pio
+     tinyusb_device
+@@ -202,6 +204,7 @@ target_link_libraries(remapper_serial
+     pico_stdlib
+     pico_unique_id
+     hardware_flash
++    hardware_watchdog
+     tinyusb_device
+     tinyusb_board
+ )
+diff --git a/firmware/src/config.cc b/firmware/src/config.cc
+index 61c9881..e107fc6 100644
+--- a/firmware/src/config.cc
++++ b/firmware/src/config.cc
+@@ -826,6 +826,7 @@ void reset_resolution_multiplier() {
+ }
+ 
+ uint16_t handle_get_report1(uint8_t report_id, uint8_t* buffer, uint16_t reqlen) {
++    last_config_activity = get_time();
+     if (report_id == REPORT_ID_CONFIG && reqlen >= CONFIG_SIZE) {
+         get_feature_t* config_buffer = (get_feature_t*) buffer;
+         memset(config_buffer, 0, sizeof(get_feature_t));
+@@ -955,6 +956,7 @@ uint16_t handle_get_report1(uint8_t report_id, uint8_t* buffer, uint16_t reqlen)
+ }
+ 
+ void handle_set_report1(uint8_t report_id, uint8_t const* buffer, uint16_t bufsize) {
++    last_config_activity = get_time();
+     if (report_id == REPORT_ID_CONFIG && bufsize >= CONFIG_SIZE) {
+         if (checksum_ok(buffer, CONFIG_SIZE) && command_version_ok(buffer)) {
+             set_feature_t* config_buffer = (set_feature_t*) buffer;
+diff --git a/firmware/src/globals.cc b/firmware/src/globals.cc
+index cf860b6..55df17b 100644
+--- a/firmware/src/globals.cc
++++ b/firmware/src/globals.cc
+@@ -23,6 +23,7 @@ volatile bool suspended = false;
+ volatile bool resume_pending = false;
+ volatile bool config_updated = false;
+ volatile Release release_pending = Release::NOTHING;
++uint64_t last_config_activity = 0;
+ 
+ uint8_t unmapped_passthrough_layer_mask = 0b11111111;
+ uint32_t partial_scroll_timeout = 1000000;
+diff --git a/firmware/src/globals.h b/firmware/src/globals.h
+index 750ed2e..7a79592 100644
+--- a/firmware/src/globals.h
++++ b/firmware/src/globals.h
+@@ -30,6 +30,7 @@ extern volatile bool suspended;
+ extern volatile bool resume_pending;
+ extern volatile bool config_updated;
+ extern volatile Release release_pending;
++extern uint64_t last_config_activity;  // when the configuration tool last talked to us
+ 
+ extern uint8_t unmapped_passthrough_layer_mask;
+ extern uint32_t partial_scroll_timeout;
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index a8789b1..6b2ce94 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -11,6 +11,7 @@
+ #endif
+ #include <hardware/flash.h>
+ #include <hardware/gpio.h>
++#include <hardware/watchdog.h>
+ #include <pico/bootrom.h>
+ #include <pico/mutex.h>
+ #include <pico/platform.h>
+@@ -47,6 +48,9 @@
+ 
+ #define ADC_USAGE_PAGE 0xFFF80000
+ 
++// How long to stay suspended without hearing from the configuration tool.
++#define SUSPEND_TIMEOUT_US 5000000
++
+ uint64_t next_print = 0;
+ 
+ mutex_t mutexes[(uint8_t) MutexId::N];
+@@ -273,6 +277,15 @@ int main() {
+         }
+         send_out_report();
+         persist_config_maybe();
++        if (suspended && (time_us_64() - last_config_activity > SUSPEND_TIMEOUT_US)) {
++            // The configuration tool went away before it was done, so what we have
++            // now may be half of a configuration. Start over with the saved one.
++            interval_override_updated();  // on two-chip boards this restarts the other side
++            busy_wait_us(1000);
++            watchdog_reboot(0, 0, 0);
++            while (true) {
++            }
++        }
+ 
+         print_stats_maybe();
+ 

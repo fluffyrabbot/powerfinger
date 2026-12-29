@@ -85,7 +85,7 @@ powerfinger/
     wand/                — Pen/wand designs (held)
     shared/              — Common components (BLE module, battery, etc.)
   firmware/
-    box/                 — Access box changes and bench configuration
+    box/                 — Access box patches to HID Remapper, their tests, bench settings
     ring/                — ESP-IDF ring target and shared components
     pen/                 — ESP-IDF PowerPen target
     puck/                — ESP-IDF PowerPuck target
@@ -104,6 +104,9 @@ Preferred local verification path:
   Adds `ring-generic`, `pen`, and `puck` to the held builds.
 - `scripts/verify-firmware-local.sh --fast`
   Host/contracts/operator/companion checks only; it never uses the SDK or CAD.
+- `python3 scripts/verify_box.py`
+  Access box patches against the real HID Remapper source, which must be cloned
+  outside this repository first. Not part of the runs above.
 - `scripts/verify-firmware-local.sh --doctor`
   Reports prerequisite and pinned-SDK health without running builds.
 
@@ -221,7 +224,7 @@ This creates timestamped, enabling disclosure searchable by patent examiners.
 - Click mechanism analysis: `docs/CLICK-MECHANISMS.md`
 - Glide system (raised rim + UHMWPE pads): `docs/GLIDE-SYSTEM.md`
 - Held ring and wand build spec: `docs/PROTOTYPE-SPEC.md`
-- Access box firmware changes, in order: `firmware/box/README.md`
+- Access box firmware, what is written and what is not: `firmware/box/README.md`
 - Held ring firmware build order: `docs/FIRMWARE-ROADMAP.md`
 - Consumer tiers (Standard/Pro): `docs/CONSUMER-TIERS.md`
 - Power budget (pre-hardware estimates): `docs/POWER-BUDGET.md`

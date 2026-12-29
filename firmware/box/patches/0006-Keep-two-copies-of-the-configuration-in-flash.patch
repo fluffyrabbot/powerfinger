@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:45 +0000
+Subject: [PATCH] Keep two copies of the configuration in flash
+
+If the power went while the configuration was being written, it was gone.
+Now there's a second copy a few sectors below the first. We only start on
+one when the other is good, so either the old or the new configuration is
+there at every moment.
+
+The first copy stays where it was, in the same format, so older firmware
+can still read it. The Bluetooth firmware works as before.
+---
+ firmware/src/config.cc |  6 +++++-
+ firmware/src/config.h  |  1 +
+ firmware/src/main.cc   | 24 ++++++++++++++++++++----
+ 3 files changed, 26 insertions(+), 5 deletions(-)
+
+diff --git a/firmware/src/config.cc b/firmware/src/config.cc
+index e107fc6..76d2df4 100644
+--- a/firmware/src/config.cc
++++ b/firmware/src/config.cc
+@@ -549,8 +549,12 @@ void load_config_v13(const uint8_t* persisted_config) {
+     my_mutex_exit(MutexId::QUIRKS);
+ }
+ 
++bool persisted_config_ok(const uint8_t* persisted_config) {
++    return checksum_ok(persisted_config, PERSISTED_CONFIG_SIZE) && persisted_version_ok(persisted_config);
++}
++
+ void load_config(const uint8_t* persisted_config) {
+-    if (!checksum_ok(persisted_config, PERSISTED_CONFIG_SIZE) || !persisted_version_ok(persisted_config)) {
++    if (!persisted_config_ok(persisted_config)) {
+         return;
+     }
+ 
+diff --git a/firmware/src/config.h b/firmware/src/config.h
+index d4bb98f..9e04224 100644
+--- a/firmware/src/config.h
++++ b/firmware/src/config.h
+@@ -4,6 +4,7 @@
+ #include <stdint.h>
+ #include <types.h>
+ 
++bool persisted_config_ok(const uint8_t* persisted_config);
+ void load_config(const uint8_t* persisted_config);
+ PersistConfigReturnCode persist_config();
+ 
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index 6b2ce94..227004e 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -44,7 +44,12 @@
+ #define CONFIG_OFFSET_IN_FLASH (PICO_FLASH_SIZE_BYTES - PERSISTED_CONFIG_SIZE)
+ #endif
+ 
++// A second copy, in case the power goes while we're writing the first one. The
++// Bluetooth firmware keeps its pairings in the two sectors in between.
++#define CONFIG_COPY_OFFSET_IN_FLASH (CONFIG_OFFSET_IN_FLASH - 3 * 4096)
++
+ #define FLASH_CONFIG_IN_MEMORY (((uint8_t*) XIP_BASE) + CONFIG_OFFSET_IN_FLASH)
++#define FLASH_CONFIG_COPY_IN_MEMORY (((uint8_t*) XIP_BASE) + CONFIG_COPY_OFFSET_IN_FLASH)
+ 
+ #define ADC_USAGE_PAGE 0xFFF80000
+ 
+@@ -121,17 +126,28 @@ bool read_adc() {
+ }
+ #endif
+ 
+-void do_persist_config(uint8_t* buffer) {
++void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
+ #if !PICO_COPY_TO_RAM
+     uint32_t ints = save_and_disable_interrupts();
+ #endif
+-    flash_range_erase(CONFIG_OFFSET_IN_FLASH, PERSISTED_CONFIG_SIZE);
+-    flash_range_program(CONFIG_OFFSET_IN_FLASH, buffer, PERSISTED_CONFIG_SIZE);
++    flash_range_erase(offset, PERSISTED_CONFIG_SIZE);
++    flash_range_program(offset, buffer, PERSISTED_CONFIG_SIZE);
+ #if !PICO_COPY_TO_RAM
+     restore_interrupts(ints);
+ #endif
+ }
+ 
++void do_persist_config(uint8_t* buffer) {
++    // Leave the good one for last, so that there's a good one at every moment.
++    if (persisted_config_ok(FLASH_CONFIG_IN_MEMORY)) {
++        write_config_to_flash(CONFIG_COPY_OFFSET_IN_FLASH, buffer);
++        write_config_to_flash(CONFIG_OFFSET_IN_FLASH, buffer);
++    } else {
++        write_config_to_flash(CONFIG_OFFSET_IN_FLASH, buffer);
++        write_config_to_flash(CONFIG_COPY_OFFSET_IN_FLASH, buffer);
++    }
++}
++
+ void reset_to_bootloader() {
+     reset_usb_boot(0, 0);
+ }
+@@ -203,7 +219,7 @@ int main() {
+     adc_pins_init();
+ #endif
+     tick_init();
+-    load_config(FLASH_CONFIG_IN_MEMORY);
++    load_config(persisted_config_ok(FLASH_CONFIG_IN_MEMORY) ? FLASH_CONFIG_IN_MEMORY : FLASH_CONFIG_COPY_IN_MEMORY);
+     our_descriptor = &our_descriptors[our_descriptor_number];
+     parse_our_descriptor();
+     set_mapping_from_config();

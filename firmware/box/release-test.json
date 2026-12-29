@@ -12,7 +12,7 @@
   ],
   "partial_scroll_timeout": 1000000,
   "tap_hold_threshold": 200000,
-  "gpio_debounce_time_ms": 5,
+  "gpio_debounce_time_ms": 25,
   "interval_override": 0,
   "our_descriptor_number": 0,
   "ignore_auth_dev_inputs": false,

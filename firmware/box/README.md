@@ -2,40 +2,111 @@
 # Access box firmware
 
 The [access box](../../hardware/box/README.md) runs
-[HID Remapper](https://github.com/jfedor2/hid-remapper), MIT licensed, read at
-release `r2026-11-26` (commit `ccc5e06`). There is no PowerFinger firmware here
-yet. Offer each change upstream first. Keep a local copy only of what upstream
-declines, plus the tested source and a ready image so a box can be repaired
-offline.
+[HID Remapper](https://github.com/jfedor2/hid-remapper), MIT licensed, at release
+`r2026-11-26` (commit `ccc5e06`), with the [patches](patches/) in this folder.
+They make every button let go after a fault.
 
-## Bench configuration
+**None of this has run on a board.** The [tests](#test) run the real firmware
+against a simulated one. The [release test](../../hardware/box/README.md#release-test)
+on a real board comes next. Nobody uses a box before it passes.
 
-[release-test.json](release-test.json) is for the
-[release test](../../hardware/box/README.md#release-test) only. GP8 is the left
-button. GP9 starts and drops a held drag. The pointer passes through unchanged.
-Its fields were compared with the release's configuration page. It has not been
-loaded on a board. **Do not give it to a person.** It has no cue and no safe
-release.
+## What is written
 
-## Changes to make, in order
+| Patch | Change | What stock firmware does in the test |
+| --- | --- | --- |
+| 0001 | Unplugging a mouse, keyboard, gamepad or pedal lets go of its buttons and stops a mouse's movement | The button stays down. The pointer or the page can keep moving by itself |
+| 0002 | The same when a device stops answering without being unplugged, as with a broken wire | The button stays down |
+| 0003 | A report the computer refuses is kept and sent again | The release is lost, and so is some movement |
+| 0004 | A held drag is let go of when the computer sleeps, wakes or restarts, and before a save | The next movement presses the button again. Moving the mouse also wakes the computer |
+| 0005 | If the settings tool goes away during a save, the box restarts after five seconds | Every switch and mouse stops working, with the button still down |
+| 0006 | Two copies of the settings, so one is good at every moment | A power cut during a save can leave every switch dead |
+| 0007 | Optional watchdog. The box restarts if the firmware stops | The button stays down until the box is unplugged |
+| 0008 | The access box build. See below | |
 
-Read from source and not run. The release test decides whether 1 is real. It
-cannot show 2, because no case makes the computer refuse a report. Prove 2 with a
-host test that refuses a report holding a release and checks that it is sent again.
+0001 to 0007 are for everyone, so offer them upstream first. Keep here only what
+upstream declines. 0008 follows the [box's own rules](../../hardware/box/README.md#letting-go),
+which are stricter than most people want:
 
-| | Change | Why | Where upstream |
-| --- | --- | --- | --- |
-| 1 | Release everything, and stop movement and scrolling, when a pointer is unplugged | The disconnect path clears descriptors and leaves the button and movement state as it was. Behind a hub, a mouse that returns can get a different slot, so clicking it never clears the old press | `remapper.cc`, `device_disconnected_callback` |
-| 2 | Keep a report until it is accepted | The queue drops a report even if sending failed, so a release can be lost | `remapper.cc`, the `even if not sent` comment. `main.cc`, `do_send_report` |
-| 3 | Release on computer sleep or restart, and send all buttons up on waking | Nothing clears a held drag on sleep. On restart it clears only if the computer happens to set the box's keyboard mode, which change 7 removes. While it is on, any movement also asks a sleeping computer to wake | `tinyusb_stuff.cc`, `tud_suspend_cb`, `tud_resume_cb` and `tud_mount_cb`. `remapper.cc`, `sticky_state`. `main.cc`, `do_send_report` |
-| 4 | Watchdog of 250 ms. Before a save, release every button, allow 1 s, then go back to 250 ms | A firmware stop has no recovery | new |
-| 5 | Resume by itself if a save is abandoned | The settings tool pauses the engine before a save. If the page closes there, nothing more is sent, and a watchdog fed by the main loop does not notice | `config.cc`, `ConfigCommand::SUSPEND`. `remapper.cc`, the `suspended` checks |
-| 6 | Two copies of the settings, with the socket jobs built in | A power cut during a save can leave every switch dead | `main.cc`, `do_persist_config` |
-| 7 | Mouse-only identity | Both mouse identities also announce a keyboard, in the report layout and again as a boot keyboard | `our_descriptor.cc`, and `configuration_descriptor0` in `tinyusb_stuff.cc` |
-| 8 | Steady click, held-drag cues, pause and lever as one module | Eight expressions are too few for the full behaviour | new |
+- A held drag starts only if nothing else was pressed at the same time. Any click
+  drops it and does nothing else, wherever the click comes from.
+- Unplugging the pointer lets go of everything.
+- After any fault, a switch or button counts only once it has been seen up. The
+  same goes for a button that is already down in a mouse's first report.
+- A switch must read the same for 5 ms before it counts, so interference on a long
+  lead does nothing.
+- The watchdog is on, at 250 ms.
 
-Port the release cases from the hub's tests first.
-[The composer tests](../test/test_event_composer.c) check that a disconnect
-releases every button and late data is ignored. [The USB tests](../test/test_usb_hid.c)
-check that a refused report is not lost. Keep one merge engine. Do not port the
-hub's code.
+## What is not written
+
+In this order:
+
+1. Mouse-only identity. Both mouse identities also announce a keyboard, in the
+   report layout and again as a boot keyboard. See `our_descriptor.cc`, and
+   `configuration_descriptor0` in `tinyusb_stuff.cc`.
+2. The lever, which must let go of everything at 0.
+3. The socket jobs built in, so a box with no settings still clicks.
+4. Steady click, held-drag lamp and tones, pause and scroll, as one module.
+
+## Known limits
+
+- **A short click on waking.** A computer stops asking for reports just before it
+  sleeps. If a report with the button down is waiting then, the computer reads it
+  when it wakes, followed at once by the release. Nothing stays down. Stock firmware
+  does the same. A fix means writing to the USB hardware directly, so it waits for a
+  board to try it on.
+- **Joysticks.** One that is unplugged while pushed keeps its last position, so the
+  pointer keeps moving. Do not offer the box with a joystick until that is settled.
+- **Mappings limited to one hub port.** With a mouse that has two interfaces, a
+  button held through a fault can count again before it has gone up.
+
+## Test
+
+Clone HID Remapper once, outside this repository. The commands are at the top of
+[verify_box.py](../../scripts/verify_box.py). After that the tests run offline.
+
+```sh
+python3 scripts/verify_box.py
+```
+
+It copies the source, applies the patches and runs the [checks](test/release_test.cc)
+on three builds: stock, the general patches, and the access box. Each check runs the
+firmware's own `main()` in a simulated board with a computer, mice, switches, flash
+memory and a watchdog. A restart or a power cut ends the program and starts it again.
+Only the simulated flash survives.
+
+- The changed builds must pass every check. Stock must fail all but the ones listed
+  in the script, or a check no longer shows its fault.
+- One check cuts the power at every step of a save, and again at every step of the
+  next one.
+- One makes 24,000 random presses and faults for each build and compares what the
+  computer sees with a plain model of the rules.
+- Add `--sanitize` to look for memory errors as well.
+
+The simulator knows nothing about electrical noise, real USB timing or how a real
+computer sleeps. It cannot replace the release test. The changes for boards with two
+chips, for Bluetooth and for Xbox controllers were compiled or read, and not run.
+
+## Build for a board
+
+This needs `cmake`, `make` and the `arm-none-eabi` compiler. The first build may
+download `picotool`, a tool of the Pico SDK.
+
+```sh
+python3 scripts/verify_box.py --pico build/box
+```
+
+| File | Use |
+| --- | --- |
+| `access-box.uf2` | The changed firmware for the release test |
+| `bench-only.uf2` | The same, plus the two faults for cases 11 and 13. **Never give it to a person** |
+| `general.uf2` | The upstream patches alone, to show that they stand by themselves |
+
+It does not load anything. The [assembly steps](../../hardware/box/README.md#assemble-the-bench-unit)
+say how.
+
+## Bench settings
+
+[release-test.json](release-test.json) is for the release test only. GP8 is the left
+button. GP9 starts and drops a held drag. The pointer passes through unchanged. After
+a switch moves, it is ignored for 25 ms, so a worn contact does not press twice.
+**Do not give it to a person.** It has no lamp or tone.

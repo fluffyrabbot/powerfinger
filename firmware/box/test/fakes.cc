@@ -1,0 +1,347 @@
+// SPDX-License-Identifier: MIT
+// The board, the USB stacks and the computer, as seen by the firmware.
+// Behaviour follows the pinned TinyUSB: a report can be parked on the endpoint
+// while the computer sleeps, and a bus reset throws it away.
+
+#include <unistd.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#include <tusb.h>
+
+#include "pio_usb.h"
+
+#include "hardware/flash.h"
+#include "hardware/gpio.h"
+#include "hardware/watchdog.h"
+#include "pico/time.h"
+#include "sim.h"
+
+using namespace sim;
+
+uintptr_t fake_xip_base = 0;
+
+static repeating_timer_callback_t timer = nullptr;
+
+// Report descriptors, in pieces.
+#define THREE_BUTTONS 0x05, 0x09, 0x19, 0x01, 0x29, 0x03, 0x15, 0x00, 0x25, 0x01, 0x95, 0x03, 0x75, 0x01, 0x81, 0x02, 0x95, 0x01, 0x75, 0x05, 0x81, 0x03
+#define THREE_WIDE_BUTTONS 0x05, 0x09, 0x19, 0x01, 0x29, 0x03, 0x15, 0x00, 0x25, 0x01, 0x95, 0x03, 0x75, 0x08, 0x81, 0x02
+#define X_Y_WHEEL 0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x03, 0x81, 0x06
+#define TILT 0x05, 0x0C, 0x0A, 0x38, 0x02, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x01, 0x81, 0x06
+#define ONE_BUTTON 0x05, 0x09, 0x09, 0x01, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x01, 0x81, 0x02, 0x95, 0x07, 0x81, 0x03
+#define SIX_KEYS 0x05, 0x07, 0x19, 0x00, 0x29, 0x73, 0x15, 0x00, 0x25, 0x73, 0x75, 0x08, 0x95, 0x06, 0x81, 0x00
+
+static const uint8_t mouse[] = {0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x09, 0x01, 0xA1, 0x00, THREE_BUTTONS, X_Y_WHEEL, 0xC0, 0xC0};
+static const uint8_t touchpad[] = {
+    0x05, 0x0D, 0x09, 0x05, 0xA1, 0x01, 0x85, 0x01, ONE_BUTTON, 0xC0,
+    0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x85, 0x02, 0x09, 0x01, 0xA1, 0x00, THREE_BUTTONS, X_Y_WHEEL, 0xC0, 0xC0};
+static const uint8_t mouse_and_media[] = {
+    0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x85, 0x01, 0x09, 0x01, 0xA1, 0x00, THREE_BUTTONS, X_Y_WHEEL, 0xC0, 0xC0,
+    0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x02, 0x19, 0x00, 0x2A, 0x3C, 0x02, 0x15, 0x00, 0x26, 0x3C, 0x02, 0x75, 0x10, 0x95, 0x01, 0x81, 0x00, 0xC0};
+static const uint8_t wide_mouse[] = {0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x09, 0x01, 0xA1, 0x00, THREE_WIDE_BUTTONS, X_Y_WHEEL, 0xC0, 0xC0};
+static const uint8_t tilt_mouse[] = {0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x09, 0x01, 0xA1, 0x00, THREE_BUTTONS, X_Y_WHEEL, TILT, 0xC0, 0xC0};
+static const uint8_t keyboard[] = {0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, SIX_KEYS, 0xC0};
+static const uint8_t gamepad[] = {
+    0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, 0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x04, 0x09, 0x30, 0x09, 0x31, 0x09, 0x33, 0x09, 0x34, 0x81, 0x02,
+    0x05, 0x09, 0x19, 0x01, 0x29, 0x08, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02, 0xC0};
+
+struct Interface { const uint8_t* descriptor; uint16_t length; };
+struct Interfaces { int count; Interface interface[2]; };
+
+static Interfaces interfaces_of(Kind kind) {
+    switch (kind) {
+        case Kind::Mouse: return {1, {{mouse, sizeof(mouse)}}};
+        case Kind::Touchpad: return {1, {{touchpad, sizeof(touchpad)}}};
+        case Kind::Receiver: return {2, {{keyboard, sizeof(keyboard)}, {mouse_and_media, sizeof(mouse_and_media)}}};
+        case Kind::WideMouse: return {1, {{wide_mouse, sizeof(wide_mouse)}}};
+        case Kind::TiltMouse: return {1, {{tilt_mouse, sizeof(tilt_mouse)}}};
+        case Kind::Keyboard: return {1, {{keyboard, sizeof(keyboard)}}};
+        case Kind::Gamepad: return {1, {{gamepad, sizeof(gamepad)}}};
+    }
+    abort();
+}
+
+extern "C" endpoint_t pio_usb_ep_pool[PIO_USB_EP_POOL_CNT];
+endpoint_t pio_usb_ep_pool[PIO_USB_EP_POOL_CNT];
+
+void sim::end_firmware(Stop why) {
+    world->stop = why;
+    sem_post(&world->to_test);
+    _exit(0);
+}
+
+static void computer_fetches_report() {
+    if (!world->configured || world->asleep || !world->polling || !world->endpoint_full) {
+        return;
+    }
+    world->endpoint_full = false;
+    const uint8_t* r = world->endpoint;
+    if (r[0] == 1) {  // our mouse report: ID, buttons, X, Y, wheel, pan
+        world->mouse_reports++;
+        if (r[1] != world->buttons) {
+            if (r[1] & ~world->buttons) {
+                world->presses++;
+            }
+            world->buttons = r[1];
+        }
+        world->x += (int16_t) (r[2] | (r[3] << 8));
+        world->y += (int16_t) (r[4] | (r[5] << 8));
+        world->wheel += (int16_t) (r[6] | (r[7] << 8));
+        if (memcmp(world->last_position, r + 2, 4)) {
+            world->position_changes++;
+            memcpy(world->last_position, r + 2, 4);
+        }
+    }
+}
+
+static void put_bus(Bus event) {
+    world->bus[world->bus_tail++ % kQueue] = event;
+}
+
+static void every_millisecond() {
+    if (world->wake_at && world->now >= world->wake_at) {
+        world->wake_at = 0;
+        world->asleep = false;
+        put_bus(Bus::Resume);
+    }
+    if (world->mount_at && world->now >= world->mount_at) {
+        world->mount_at = 0;
+        world->configured = true;
+        put_bus(Bus::Mount);
+    }
+    computer_fetches_report();
+    if (timer) {
+        timer(nullptr);
+    }
+}
+
+void sim::advance(uint32_t us) {
+    while (us > 0) {
+        uint32_t to_next_ms = 1000 - world->now % 1000;
+        uint32_t step = us < to_next_ms ? us : to_next_ms;
+        world->now += step;
+        us -= step;
+        if (world->watchdog_us && world->now - world->watchdog_fed > world->watchdog_us) {
+            end_firmware(Stop::Watchdog);
+        }
+        if (world->now % 1000 == 0) {
+            every_millisecond();
+        }
+        if (world->now >= world->run_until) {
+            sem_post(&world->to_test);
+            while (sem_wait(&world->to_firmware) != 0) {
+            }
+        }
+    }
+}
+
+uint64_t time_us_64() { return world->now; }
+
+bool add_repeating_timer_us(int64_t, repeating_timer_callback_t callback, void*, repeating_timer_t*) {
+    timer = callback;
+    return true;
+}
+
+uint32_t gpio_get_all() {
+    uint32_t pins = ~(world->closed ^ world->misread);
+    world->misread = 0;
+    return pins;
+}
+void gpio_put_masked(uint32_t mask, uint32_t value) { world->outputs = (world->outputs & ~mask) | (value & mask); }
+void busy_wait_us(uint64_t us) { advance(us); }
+
+void watchdog_enable(uint32_t delay_ms, bool) {
+    world->watchdog_us = delay_ms * 1000;
+    world->watchdog_fed = world->now;
+}
+void watchdog_update() { world->watchdog_fed = world->now; }
+void watchdog_disable() { world->watchdog_us = 0; }
+void watchdog_reboot(uint32_t, uint32_t, uint32_t) { end_firmware(Stop::Watchdog); }
+
+static uint8_t* flash_at(uint32_t offset, size_t count) {
+    if (offset < kFlashSize - kFlashTail || offset + count > kFlashSize) {
+        fprintf(stderr, "flash access outside the simulated area\n");
+        end_firmware(Stop::Crash);
+    }
+    return world->flash + (offset - (kFlashSize - kFlashTail));
+}
+
+static bool power_fails_now() {
+    return ++world->flash_steps == world->cut_at_step;
+}
+
+// Each sector and page has three moments where the power can go: before, halfway
+// with the contents damaged, and after.
+void flash_range_erase(uint32_t offset, size_t count) {
+    for (size_t done = 0; done < count; done += FLASH_SECTOR_SIZE) {
+        uint8_t* p = flash_at(offset + done, FLASH_SECTOR_SIZE);
+        if (power_fails_now()) end_firmware(Stop::PowerCut);
+        advance(world->erase_us);
+        if (power_fails_now()) {
+            for (int i = 0; i < FLASH_SECTOR_SIZE; i += 2) p[i] |= 0x5A;
+            end_firmware(Stop::PowerCut);
+        }
+        memset(p, 0xFF, FLASH_SECTOR_SIZE);
+        if (power_fails_now()) end_firmware(Stop::PowerCut);
+    }
+}
+
+void flash_range_program(uint32_t offset, const uint8_t* data, size_t count) {
+    for (size_t done = 0; done < count; done += FLASH_PAGE_SIZE) {
+        uint8_t* p = flash_at(offset + done, FLASH_PAGE_SIZE);
+        if (power_fails_now()) {
+            for (int i = 0; i < FLASH_PAGE_SIZE / 2; i++) p[i] &= data[done + i];
+            end_firmware(Stop::PowerCut);
+        }
+        advance(400);
+        for (int i = 0; i < FLASH_PAGE_SIZE; i++) p[i] &= data[done + i];  // writing can only clear bits
+    }
+    if (power_fails_now()) end_firmware(Stop::PowerCut);
+}
+
+// --- The side of the box that mice plug into ---
+
+void tuh_task_ext(uint32_t, bool) {
+    advance(50);
+    if (world->stall_us) {
+        uint32_t us = world->stall_us;
+        world->stall_us = 0;
+        advance(us);
+    }
+    while (world->hang) {
+        advance(1000);
+    }
+    // Reports already in flight arrive before the stack notices an unplug.
+    while (world->report_head != world->report_tail) {
+        const DeviceReport& r = world->reports[world->report_head++ % kQueue];
+        const Device& d = world->devices[r.device];
+        if (d.mounted && !d.silent) {
+            tuh_hid_report_received_cb(d.addr, d.slot[r.interface], r.data, r.length);
+        }
+    }
+    if (world->note_head != world->note_tail) {
+        tuh_midi_rx_cb(0, 4);
+    }
+    if (world->pedal_unplugged) {
+        world->pedal_unplugged = false;
+        tuh_midi_umount_cb(0);
+    }
+    for (Device& d : world->devices) {
+        if (d.mounted && (d.silent || d.empty)) {
+            pio_usb_ep_pool[0] = {d.addr, 8, (uint8_t) (d.silent ? 3 : 0)};
+            for (int i = 0; i < interfaces_of(d.kind).count; i++) {
+                tuh_hid_report_received_cb(d.addr, d.slot[i], nullptr, 0);
+            }
+            pio_usb_ep_pool[0] = {};
+        }
+        if (d.mounted && !d.plugged) {
+            d.mounted = false;
+            for (int i = 0; i < interfaces_of(d.kind).count; i++) {
+                tuh_hid_umount_cb(d.addr, d.slot[i]);
+            }
+        }
+    }
+    for (Device& d : world->devices) {
+        if (d.plugged && !d.mounted && world->now >= d.plugged_at + 200000) {
+            // The lowest address and the lowest slots that nobody has.
+            uint32_t addresses = 1, slots = 0;
+            for (const Device& other : world->devices) {
+                if (other.mounted) {
+                    addresses |= 1 << other.addr;
+                    for (int i = 0; i < interfaces_of(other.kind).count; i++) slots |= 1 << other.slot[i];
+                }
+            }
+            d.addr = __builtin_ctz(~addresses);
+            d.mounted = true;
+            Interfaces all = interfaces_of(d.kind);
+            for (int i = 0; i < all.count; i++) {
+                d.slot[i] = __builtin_ctz(~slots);
+                slots |= 1 << d.slot[i];
+            }
+            for (int i = 0; i < all.count; i++) {
+                tuh_hid_mount_cb(d.addr, d.slot[i], all.interface[i].descriptor, all.interface[i].length);
+            }
+        }
+    }
+}
+
+static const Device* find_device(uint8_t addr) {
+    for (const Device& d : world->devices) {
+        if (d.mounted && d.addr == addr) return &d;
+    }
+    return nullptr;
+}
+
+bool tuh_configure(uint8_t, uint32_t, const void*) { return true; }
+bool tuh_hid_receive_report(uint8_t, uint8_t) { return true; }
+bool tuh_vid_pid_get(uint8_t, uint16_t* vid, uint16_t* pid) { *vid = 0x1209; *pid = 0x0001; return true; }
+bool tuh_hid_itf_get_info(uint8_t, uint8_t, tuh_itf_info_t* info) { memset(info, 0, sizeof(*info)); return true; }
+bool tuh_bus_info_get(uint8_t addr, tuh_bus_info_t* info) {
+    const Device* d = find_device(addr);
+    memset(info, 0, sizeof(*info));
+    info->rhport = 1;
+    if (d) { info->hub_addr = d->hub_addr; info->hub_port = d->hub_port; }
+    return d != nullptr;
+}
+bool tuh_hid_set_report(uint8_t, uint8_t, uint8_t, uint8_t, void*, uint16_t) { return false; }
+bool tuh_hid_get_report(uint8_t, uint8_t, uint8_t, uint8_t, void*, uint16_t) { return false; }
+TU_ATTR_WEAK void tuh_midi_umount_cb(uint8_t) {}
+bool tuh_midi_itf_get_info(uint8_t, tuh_itf_info_t* info) { memset(info, 0, sizeof(*info)); info->daddr = 9; return true; }
+uint32_t tuh_midi_packet_read_n(uint8_t, uint8_t* packet, uint32_t) {
+    if (world->note_head == world->note_tail) return 0;
+    memcpy(packet, world->notes[world->note_head++ % kQueue], 4);
+    return 4;
+}
+
+// --- The side that plugs into the computer ---
+
+bool tusb_rhport_init(uint8_t, const tusb_rhport_init_t*) { return true; }
+void tud_sof_cb_enable(bool) {}
+bool tud_mounted() { return world->configured; }
+bool tud_suspended() { return world->asleep; }
+
+void tud_task_ext(uint32_t, bool) {
+    advance(50);
+    while (world->bus_head != world->bus_tail) {
+        switch (world->bus[world->bus_head++ % kQueue]) {
+            case Bus::Suspend: tud_suspend_cb(world->may_wake); break;
+            case Bus::Resume: tud_resume_cb(); break;
+            case Bus::Mount: tud_mount_cb(); break;
+            case Bus::BootProtocol: tud_hid_set_protocol_cb(0, HID_PROTOCOL_BOOT); break;
+        }
+    }
+    if (world->command_head != world->command_tail) {  // one control transfer per turn
+        const uint8_t* c = world->commands[world->command_head++ % kQueue];
+        if (c[0] == 98) {
+            tud_hid_set_report_cb(0, 98, HID_REPORT_TYPE_OUTPUT, c + 1, 1);
+        } else {
+            tud_hid_set_report_cb(1, 100, HID_REPORT_TYPE_FEATURE, c, 32);
+        }
+    }
+}
+
+bool tud_hid_n_ready(uint8_t instance) {
+    return world->configured && !world->asleep && (instance != 0 || !world->endpoint_full);
+}
+
+bool tud_hid_n_report(uint8_t instance, uint8_t report_id, void const* report, uint16_t len) {
+    if (instance != 0) return true;
+    if (world->refuse) {
+        world->refuse--;
+        return false;
+    }
+    if (world->endpoint_full) return false;
+    world->endpoint[0] = report_id;
+    memcpy(world->endpoint + 1, report, len);
+    world->endpoint_len = len + 1;
+    world->endpoint_full = true;
+    return true;
+}
+
+bool tud_remote_wakeup() {
+    if (!world->asleep || !world->may_wake) return false;
+    world->wakes++;
+    if (!world->wake_at) world->wake_at = world->now + 20000;
+    return true;
+}

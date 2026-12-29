@@ -1,0 +1,175 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:45 +0000
+Subject: [PATCH] Add an optional watchdog
+
+If the firmware stops, whatever was down stays down until the remapper is
+unplugged. With -DWATCHDOG_MS=250 it restarts instead. That disconnects it
+from the computer, which lets go of everything.
+
+Off by default, because then a fault restarts the remapper at once instead
+of blinking a pattern. Only for the single-Pico firmware, because writing
+the other side's flash takes much longer.
+
+A descriptor with an array item that lists its usages could keep us busy
+for longer than that if its logical maximum was very high. We now stop when
+the list ends. The result is the same.
+---
+ firmware/CMakeLists.txt           |  5 +++++
+ firmware/src/descriptor_parser.cc |  9 ++++-----
+ firmware/src/fault_led.cc         |  8 ++++++++
+ firmware/src/main.cc              | 27 +++++++++++++++++++++++++++
+ 4 files changed, 44 insertions(+), 5 deletions(-)
+
+diff --git a/firmware/CMakeLists.txt b/firmware/CMakeLists.txt
+index 2dda2ce..15826df 100644
+--- a/firmware/CMakeLists.txt
++++ b/firmware/CMakeLists.txt
+@@ -100,6 +100,11 @@ target_link_libraries(remapper
+     tinyusb_pico_pio_usb
+ )
+ 
++# Restart if the main loop stops for this many milliseconds. Then there are no fault
++# patterns from fault_led.cc, so it's off by default.
++set(WATCHDOG_MS 0 CACHE STRING "Watchdog timeout in milliseconds, 0 for none")
++target_compile_definitions(remapper PRIVATE WATCHDOG_MS=${WATCHDOG_MS})
++
+ pico_set_binary_type(remapper copy_to_ram)
+ pico_add_linker_script_override_path(remapper ${CMAKE_CURRENT_LIST_DIR}/linker_single FILES section_copy_to_ram_rodata.incl)
+ add_fault_led(remapper)
+diff --git a/firmware/src/descriptor_parser.cc b/firmware/src/descriptor_parser.cc
+index 845782b..e393f42 100644
+--- a/firmware/src/descriptor_parser.cc
++++ b/firmware/src/descriptor_parser.cc
+@@ -286,11 +286,10 @@ std::unordered_map<ReportType, std::unordered_map<uint8_t, uint16_t>> parse_desc
+                             tlc_class);
+                     } else if (!usages.empty()) {
+                         uint32_t usage = 0;
+-                        for (int index = logical_minimum; index <= unsigned_logical_maximum; index++) {
+-                            if (!usages.empty()) {
+-                                usage = usages.front();
+-                                usages.pop_front();
+-                            }
++                        // The maximum can be much higher than the number of usages. The rest would change nothing.
++                        for (int index = logical_minimum; (index <= unsigned_logical_maximum) && !usages.empty(); index++) {
++                            usage = usages.front();
++                            usages.pop_front();
+ 
+                             mark_usage(
+                                 usage_map[report_type],
+diff --git a/firmware/src/fault_led.cc b/firmware/src/fault_led.cc
+index 70e2d70..b9b69e7 100644
+--- a/firmware/src/fault_led.cc
++++ b/firmware/src/fault_led.cc
+@@ -20,6 +20,7 @@
+ #include "hardware/gpio.h"
+ #include "hardware/structs/iobank0.h"
+ #include "hardware/structs/padsbank0.h"
++#include "hardware/structs/watchdog.h"
+ #include "hardware/timer.h"
+ #include "pico/platform.h"
+ 
+@@ -51,6 +52,13 @@ static void __no_inline_not_in_flash_func(led_put)(bool on) {
+ static void __attribute__((noreturn)) __no_inline_not_in_flash_func(fault_blink_forever)(int n) {
+     __asm volatile("cpsid i");
+ 
++#if WATCHDOG_MS > 0
++    // The watchdog would restart us soon anyway. Don't wait for it, because a button may be down.
++    if (watchdog_hw->ctrl & WATCHDOG_CTRL_ENABLE_BITS) {
++        hw_set_bits(&watchdog_hw->ctrl, WATCHDOG_CTRL_TRIGGER_BITS);
++    }
++#endif
++
+     // Let an attached debugger stop here, like the SDK's default handlers do.
+     // Only works on RP2350: on RP2040 (Cortex-M0+) software reads C_DEBUGEN as 0
+     // even with a debugger attached, so it just blinks and you can halt it.
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index 227004e..c847733 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -56,6 +56,15 @@
+ // How long to stay suspended without hearing from the configuration tool.
+ #define SUSPEND_TIMEOUT_US 5000000
+ 
++// Restart if the main loop stops for this long. Zero is never.
++#ifndef WATCHDOG_MS
++#define WATCHDOG_MS 0
++#endif
++// Erasing and writing one copy of the configuration can take 450 ms.
++#define WATCHDOG_FLASH_MS 1000
++// Working out a device with very large usage ranges takes a while too.
++#define WATCHDOG_DESCRIPTOR_MS 1000
++
+ uint64_t next_print = 0;
+ 
+ mutex_t mutexes[(uint8_t) MutexId::N];
+@@ -64,6 +73,12 @@ mutex_t mutexes[(uint8_t) MutexId::N];
+ uint16_t prev_adc_state[NADCS] = { 0 };
+ #endif
+ 
++void set_watchdog(uint32_t ms) {
++#if WATCHDOG_MS > 0
++    watchdog_enable(ms, true);
++#endif
++}
++
+ void print_stats_maybe() {
+     uint64_t now = time_us_64();
+     if (now > next_print) {
+@@ -127,6 +142,7 @@ bool read_adc() {
+ #endif
+ 
+ void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
++    set_watchdog(WATCHDOG_FLASH_MS);
+ #if !PICO_COPY_TO_RAM
+     uint32_t ints = save_and_disable_interrupts();
+ #endif
+@@ -135,6 +151,7 @@ void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
+ #if !PICO_COPY_TO_RAM
+     restore_interrupts(ints);
+ #endif
++    set_watchdog(WATCHDOG_MS);
+ }
+ 
+ void do_persist_config(uint8_t* buffer) {
+@@ -149,6 +166,7 @@ void do_persist_config(uint8_t* buffer) {
+ }
+ 
+ void reset_to_bootloader() {
++    watchdog_disable();
+     reset_usb_boot(0, 0);
+ }
+ 
+@@ -239,7 +257,12 @@ int main() {
+ 
+     next_print = time_us_64() + 1000000;
+ 
++    set_watchdog(WATCHDOG_MS);
++
+     while (true) {
++#if WATCHDOG_MS > 0
++        watchdog_update();
++#endif
+         bool tick;
+         bool new_report;
+         read_report(&new_report, &tick);
+@@ -247,7 +270,9 @@ int main() {
+             activity_led_on();
+         }
+         if (their_descriptor_updated) {
++            set_watchdog(WATCHDOG_DESCRIPTOR_MS);
+             update_their_descriptor_derivates();
++            set_watchdog(WATCHDOG_MS);
+             their_descriptor_updated = false;
+         }
+         if (tick) {
+@@ -275,7 +300,9 @@ int main() {
+             suspended = false;
+         }
+         if (config_updated) {
++            set_watchdog(WATCHDOG_DESCRIPTOR_MS);
+             set_mapping_from_config();
++            set_watchdog(WATCHDOG_MS);
+             config_updated = false;
+         }
+         if (set_gpio_dir_pending && !suspended) {

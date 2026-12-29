@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:16:36 +0000
+Subject: [PATCH] BENCH ONLY: stage a firmware stop and a slow save
+
+For cases 11 and 13 of the release test. Not to be offered upstream, and not
+to be put on a box that somebody uses.
+---
+ firmware/src/main.cc | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index c847733..0531d78 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -141,12 +141,44 @@ bool read_adc() {
+ }
+ #endif
+ 
++// BENCH ONLY. Never give a board with this on it to a person.
++//
++// It stages two faults for the release test in PowerFinger's hardware/box/README.md:
++// - Join BENCH_STOP_PIN to ground and the main loop stops for good (case 11).
++// - Join BENCH_WAIT_PIN to ground, then save. Each of the two copies waits ten
++//   seconds between erasing and writing, with the LED on (case 13).
++#define BENCH_STOP_PIN 10
++#define BENCH_WAIT_PIN 11
++#define BENCH_WAIT_US 10000000
++
++void bench_stop_maybe() {
++    static uint8_t ticks_low = 0;
++    ticks_low = gpio_get(BENCH_STOP_PIN) ? 0 : ticks_low + 1;
++    if (ticks_low > 50) {
++        while (true) {
++            tight_loop_contents();
++        }
++    }
++}
++
++void bench_wait_maybe() {
++    if (gpio_get(BENCH_WAIT_PIN)) {
++        return;
++    }
++    gpio_put(PICO_DEFAULT_LED_PIN, true);
++    for (uint64_t start = time_us_64(); time_us_64() - start < BENCH_WAIT_US;) {
++        watchdog_update();
++    }
++    gpio_put(PICO_DEFAULT_LED_PIN, false);
++}
++
+ void write_config_to_flash(uint32_t offset, const uint8_t* buffer) {
+     set_watchdog(WATCHDOG_FLASH_MS);
+ #if !PICO_COPY_TO_RAM
+     uint32_t ints = save_and_disable_interrupts();
+ #endif
+     flash_range_erase(offset, PERSISTED_CONFIG_SIZE);
++    bench_wait_maybe();
+     flash_range_program(offset, buffer, PERSISTED_CONFIG_SIZE);
+ #if !PICO_COPY_TO_RAM
+     restore_interrupts(ints);
+@@ -276,6 +308,7 @@ int main() {
+             their_descriptor_updated = false;
+         }
+         if (tick) {
++            bench_stop_maybe();
+             bool gpio_state_changed = read_gpio(time_us_64());
+             if (gpio_state_changed) {
+                 activity_led_on();

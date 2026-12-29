@@ -139,11 +139,13 @@ The cuff with a plain mouse needs only Gate 1.
 **Pass criteria**
 
 - No button is left down in any try of cases 1 to 6, 9 and 10 on every type of
-  computer the box is offered for, or of cases 11 to 13 on Linux: 20 tries each, and
-  50 for the cases that depend on timing.
+  computer the box is offered for, or of cases 11 to 13 and 15 on Linux: 20 tries
+  each, and 50 for the cases that depend on timing. The box never restarts itself in
+  case 14.
 - Cases 7 and 8, a lost wireless mouse, let go by themselves, or the lever at 0
   releases the button every time and the limit is published.
-- On Linux, release comes within 100 ms of an unplug and 500 ms of a firmware stop.
+- On Linux, release comes within 100 ms of an unplug or a silent mouse, and within
+  500 ms of a firmware stop.
 - Every switch still works after a save is cut off.
 - Any case the box cannot detect is published, and the lever clears it every
   time.
@@ -157,7 +159,7 @@ The cuff with a plain mouse needs only Gate 1.
 
 **If this gate fails**
 
-- If case 1, 3, 6 or 13 fails, nobody uses the box on any computer.
+- If case 1, 3, 6, 13, 14 or 15 fails, nobody uses the box on any computer.
 - If another case fails, apart from 7 and 8, repeat it with the click switch held down in place of the
   drag. If that fails too, nobody uses the box on that type of computer.
 - If only the held drag fails there, the box may be offered there without it.

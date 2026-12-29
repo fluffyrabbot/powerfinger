@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:44 +0000
+Subject: [PATCH] Release a device's inputs when it stops answering
+
+If the wire that carries the answer breaks, or a hub switches a port off
+after an error, the device doesn't look unplugged. TinyUSB calls us with an
+empty report every time the transfer fails, and we ignored those, so a
+button that was down stayed down until the device was unplugged.
+
+After 50 ms of nothing but failed transfers we now let go of its buttons.
+We keep asking, so if it answers again it works again.
+
+Only for the single-Pico firmware. An empty report from a device that does
+answer is ignored as before.
+---
+ firmware/src/remapper.cc        |  4 +++
+ firmware/src/remapper.h         |  1 +
+ firmware/src/remapper_single.cc | 49 +++++++++++++++++++++++++++++++++
+ 3 files changed, 54 insertions(+)
+
+diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
+index 19cd51f..5e2c84a 100644
+--- a/firmware/src/remapper.cc
++++ b/firmware/src/remapper.cc
+@@ -2351,6 +2351,10 @@ static void release_device_inputs(uint8_t dev_addr) {
+     my_mutex_exit(MutexId::THEIR_USAGES);
+ }
+ 
++void device_silent_callback(uint8_t dev_addr) {
++    release_device_inputs(dev_addr);
++}
++
+ // We don't keep track of which note came from which device, so this lets go of all of them.
+ void midi_disconnected_callback() {
+     for (auto const& [key, state_ptr] : usage_state_ptr) {
+diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
+index d2ccb88..41a821d 100644
+--- a/firmware/src/remapper.h
++++ b/firmware/src/remapper.h
+@@ -46,6 +46,7 @@ void sof_callback();
+ 
+ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, uint8_t hub_port);
+ void device_disconnected_callback(uint8_t interface);
++void device_silent_callback(uint8_t dev_addr);
+ void midi_disconnected_callback();
+ uint16_t handle_get_report0(uint8_t report_id, uint8_t* buffer, uint16_t reqlen);
+ void handle_set_report0(uint8_t report_id, const uint8_t* buffer, uint16_t reqlen);
+diff --git a/firmware/src/remapper_single.cc b/firmware/src/remapper_single.cc
+index 265c168..88c257c 100644
+--- a/firmware/src/remapper_single.cc
++++ b/firmware/src/remapper_single.cc
+@@ -125,7 +125,56 @@ void report_received_callback(uint8_t dev_addr, uint8_t instance, uint8_t const*
+     }
+ }
+ 
++// A device can stop answering without being unplugged, for example because a wire in
++// its cable is broken. Then we get an empty report each time we ask, and that doesn't
++// tell us if it's a real one or if asking failed.
++extern "C" endpoint_t pio_usb_ep_pool[PIO_USB_EP_POOL_CNT];  // pio_usb_ll.h isn't meant for C++
++
++static bool asking_failed(uint8_t dev_addr) {
++    for (int i = 0; i < PIO_USB_EP_POOL_CNT; i++) {
++        const endpoint_t* ep = pio_usb_ep_pool + i;
++        if ((ep->size != 0) && (ep->dev_addr == dev_addr) && (ep->failed_count != 0)) {
++            return true;
++        }
++    }
++    return false;
++}
++
++#define SILENT_AFTER_US 50000
++// We ask at least every 32 ms and give up after three tries.
++#define ANSWERED_AFTER_US 200000
++
++struct failures_t {
++    uint64_t first;
++    uint64_t last;
++    bool released;
++};
++static failures_t failures[CFG_TUH_HID];
++
++static void check_if_silent(uint8_t dev_addr, uint8_t instance, uint16_t len) {
++    if (instance >= CFG_TUH_HID) {
++        return;
++    }
++    failures_t& f = failures[instance];
++    if ((len > 0) || !asking_failed(dev_addr)) {
++        f.last = 0;
++        return;
++    }
++    uint64_t now = time_us_64();
++    if (now - f.last > ANSWERED_AFTER_US) {
++        // It has answered since the last time, even if it had nothing to say.
++        f.first = now;
++        f.released = false;
++    }
++    f.last = now;
++    if (!f.released && (now - f.first > SILENT_AFTER_US)) {
++        f.released = true;
++        device_silent_callback(dev_addr);
++    }
++}
++
+ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t const* report, uint16_t len) {
++    check_if_silent(dev_addr, instance, len);
+     report_received_callback(dev_addr, instance, report, len);
+ 
+     tuh_hid_receive_report(dev_addr, instance);

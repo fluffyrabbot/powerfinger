@@ -25,7 +25,7 @@ This is the canonical checklist for the current PowerFinger program.
 ## Source Of Truth
 
 - Access box: [packet, behaviour and release test](../hardware/box/README.md),
-  [firmware changes](../firmware/box/README.md)
+  [firmware changes and their tests](../firmware/box/README.md)
 - Forearm cuff: [cardboard version and limits](../hardware/cuff/README.md)
 - Trials: [first round](FIRST-ROUND.md) and the
   [offline tasks](../companion/web/comparison/index.html)
@@ -49,11 +49,11 @@ or deferred unless the checklist itself is being updated deliberately.
 
 ## Verification Contract
 
-The box and cuff have no board or firmware in this repository yet. For work on
-them run `scripts/verify-firmware-local.sh --fast`, which covers the offline
-tasks, host tests and contracts. Host tests for the
-[box changes](../firmware/box/README.md#changes-to-make-in-order) join that run
-when they are written.
+The box and cuff have no board in this repository. For work on them run
+`scripts/verify-firmware-local.sh --fast`, which covers the offline tasks, host
+tests and contracts. For work on the box firmware also run
+`python3 scripts/verify_box.py`. It needs [a copy of HID Remapper](../firmware/box/README.md#test),
+so it is not part of the other run.
 
 Run the [C2 checks](../hardware/compact/README.md#verification) on compact work.
 Run `scripts/verify-firmware-local.sh` for the held designs and existing bench

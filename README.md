@@ -83,7 +83,8 @@ host software, comparison tasks and ESP profiles. It also tests the portable
 C2 motion code. Build the C2 radio images separately using
 `python3 scripts/verify_compact.py --all` and the
 [pinned Zephyr setup](firmware/compact/README.md#local-builds).
-The verifiers do not flash hardware.
+`python3 scripts/verify_box.py` tests the [access box firmware](firmware/box/README.md#test)
+against a copy of HID Remapper. The verifiers do not flash hardware.
 
 The ESP32-C3 [R30](hardware/ring/R30-OLED-NONE-NONE/MANIFEST.md), ESP P1
 instruments and [USB hub](hardware/shared/USB-HUB/MANIFEST.md) remain separate

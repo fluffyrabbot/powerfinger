@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:44 +0000
+Subject: [PATCH] Keep a report until it has been sent
+
+A report was taken off the queue even if TinyUSB refused it. If it was the
+one that let go of a button, the button stayed down.
+
+While the computer sleeps, reports are dropped instead of being left on the
+endpoint for when it wakes up.
+
+The nRF firmware works as before. There a refused report is dropped.
+---
+ firmware/src/main.cc        | 17 +++++++++--------
+ firmware/src/main_bt.cc     |  2 +-
+ firmware/src/main_bt_usb.cc | 15 ++++++++-------
+ firmware/src/remapper.cc    |  7 +++++--
+ firmware/src/remapper.h     |  2 +-
+ 5 files changed, 24 insertions(+), 19 deletions(-)
+
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index b487a0e..77f5187 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -70,14 +70,15 @@ void tud_sof_cb(uint32_t frame_count) {
+ }
+ 
+ bool do_send_report(uint8_t interface, const uint8_t* report_with_id, uint8_t len) {
+-    if (tud_suspended() &&
+-        (our_descriptor->should_cause_wakeup != nullptr) &&
+-        our_descriptor->should_cause_wakeup(report_with_id[0], report_with_id + 1, len - 1)) {
+-        tud_remote_wakeup();
+-    } else {
+-        tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
++    if (tud_suspended()) {
++        // What happens while the computer sleeps can wake it, but isn't kept for later.
++        if ((our_descriptor->should_cause_wakeup != nullptr) &&
++            our_descriptor->should_cause_wakeup(report_with_id[0], report_with_id + 1, len - 1)) {
++            tud_remote_wakeup();
++        }
++        return true;
+     }
+-    return true;  // XXX?
++    return tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
+ }
+ 
+ #ifdef ADC_ENABLED
+@@ -239,7 +240,7 @@ int main() {
+             set_gpio_dir_pending = false;
+         }
+         if (tud_hid_n_ready(0) || tud_suspended()) {
+-            send_report(do_send_report);
++            send_report(do_send_report, true);
+         }
+         if (monitor_enabled && tud_hid_n_ready(1)) {
+             send_monitor_report(do_send_report);
+diff --git a/firmware/src/main_bt.cc b/firmware/src/main_bt.cc
+index ff2bbef..3a5386e 100644
+--- a/firmware/src/main_bt.cc
++++ b/firmware/src/main_bt.cc
+@@ -1082,7 +1082,7 @@ int main() {
+             set_gpio_dir_pending = false;
+         }
+         if (bt_usb_hid_ready(0) || bt_usb_suspended()) {
+-            send_report(bt_usb_do_send_report);
++            send_report(bt_usb_do_send_report, true);
+         }
+         if (monitor_enabled && bt_usb_hid_ready(1)) {
+             send_monitor_report(bt_usb_do_send_report);
+diff --git a/firmware/src/main_bt_usb.cc b/firmware/src/main_bt_usb.cc
+index 9403e41..962662c 100644
+--- a/firmware/src/main_bt_usb.cc
++++ b/firmware/src/main_bt_usb.cc
+@@ -35,12 +35,13 @@ bool bt_usb_suspended() {
+ }
+ 
+ bool bt_usb_do_send_report(uint8_t interface, const uint8_t* report_with_id, uint8_t len) {
+-    if (tud_suspended() &&
+-        (our_descriptor->should_cause_wakeup != nullptr) &&
+-        our_descriptor->should_cause_wakeup(report_with_id[0], report_with_id + 1, len - 1)) {
+-        tud_remote_wakeup();
+-    } else {
+-        tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
++    if (tud_suspended()) {
++        // What happens while the computer sleeps can wake it, but isn't kept for later.
++        if ((our_descriptor->should_cause_wakeup != nullptr) &&
++            our_descriptor->should_cause_wakeup(report_with_id[0], report_with_id + 1, len - 1)) {
++            tud_remote_wakeup();
++        }
++        return true;
+     }
+-    return true;
++    return tud_hid_n_report(interface, report_with_id[0], report_with_id + 1, len - 1);
+ }
+diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
+index 5e2c84a..2250361 100644
+--- a/firmware/src/remapper.cc
++++ b/firmware/src/remapper.cc
+@@ -1526,7 +1526,7 @@ void process_mapping(bool auto_repeat) {
+     processing_time += get_time() - now;
+ }
+ 
+-bool send_report(send_report_t do_send_report) {
++bool send_report(send_report_t do_send_report, bool keep_if_refused) {
+     if (suspended || (or_items == 0)) {
+         return false;
+     }
+@@ -1536,9 +1536,12 @@ bool send_report(send_report_t do_send_report) {
+     bool sent = false;
+     if (our_descriptor == &our_descriptors[our_descriptor_number]) {
+         sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
++        if (!sent && keep_if_refused) {
++            // Try again later. This could be the report that lets go of a button.
++            return false;
++        }
+     }
+ 
+-    // XXX even if not sent?
+     or_head = (or_head + 1) % OR_BUFSIZE;
+     or_items--;
+ 
+diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
+index 41a821d..ec8fc5c 100644
+--- a/firmware/src/remapper.h
++++ b/firmware/src/remapper.h
+@@ -30,7 +30,7 @@ void interval_override_updated();
+ void parse_our_descriptor();
+ void process_mapping(bool auto_repeat);
+ void update_their_descriptor_derivates();
+-bool send_report(send_report_t do_send_report);
++bool send_report(send_report_t do_send_report, bool keep_if_refused = false);
+ void queue_out_report(uint16_t interface, uint8_t report_id, const uint8_t* buffer, uint8_t len);
+ void queue_set_feature_report(uint16_t interface, uint8_t report_id, const uint8_t* buffer, uint8_t len);
+ void queue_get_feature_report(uint16_t interface, uint8_t report_id, uint8_t len);

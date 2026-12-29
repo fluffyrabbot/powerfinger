@@ -1,0 +1,185 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:08:44 +0000
+Subject: [PATCH] Release a device's inputs when it is unplugged
+
+A button that was down when its device was unplugged stayed down. If the
+device came back with a different interface index, clicking it did not
+clear the old press either. Movement and scrolling from the last report
+could also repeat for as long as nothing else of that kind was plugged in,
+because the input was no longer in relative_usages.
+
+Now we let go of the device's buttons and keys, of triggers and other wide
+inputs that are mapped to a button or a key, and of MIDI notes and
+controls. Presses of the same button on other devices stay, except on MIDI
+devices, where we can't tell them apart.
+
+Other absolute axes keep their last value as before, because there is no
+neutral value that suits all of them.
+---
+ firmware/src/remapper.cc        | 118 ++++++++++++++++++++++++++++++++
+ firmware/src/remapper.h         |   1 +
+ firmware/src/remapper_single.cc |   5 ++
+ 3 files changed, 124 insertions(+)
+
+diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
+index 55334e0..19cd51f 100644
+--- a/firmware/src/remapper.cc
++++ b/firmware/src/remapper.cc
+@@ -2255,10 +2255,128 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
+     }
+ }
+ 
++// Is this slot mapped straight to something that is pressed, like a button or a key?
++static bool presses_something(const int32_t* state_ptr) {
++    for (auto const& rev_map : reverse_mapping) {
++        for (auto const& map_source : rev_map.sources) {
++            if (map_source.input_state == state_ptr) {
++                for (auto const& our_usage : rev_map.our_usages) {
++                    if ((our_usage.size == 1) || (our_usage.array_count != 0)) {
++                        return true;
++                    }
++                }
++            }
++        }
++    }
++    return false;
++}
++
++// Calls f(report_id, usage, one_bit) for each input an interface has that can press
++// something: buttons, keys, and wider ones like triggers if they're mapped that way.
++template <typename F>
++static void for_each_press_usage(uint16_t interface, F f) {
++    for (auto const& [report_id, usages] : their_used_usages[interface]) {
++        for (auto const& their : usages) {
++            const usage_def_t& usage_def = their.usage_def;
++            if (usage_def.usage_maximum != 0) {
++                // A range can have thousands of usages. Most of them we don't use.
++                for (auto const& [key, state_ptr] : usage_state_ptr) {
++                    uint32_t usage = (uint32_t) key;
++                    if ((usage >= their.usage) && (usage <= usage_def.usage_maximum)) {
++                        f(report_id, usage, true);
++                    }
++                }
++            } else if (!usage_def.is_relative) {
++                bool one_bit = (usage_def.size == 1) || usage_def.is_array;
++                if (one_bit || presses_something(usage_def.input_state_0) || presses_something(usage_def.input_state_n)) {
++                    f(report_id, their.usage, one_bit);
++                }
++            }
++        }
++    }
++}
++
++// Takes one interface's press off an input. Presses by other interfaces stay.
++// Returns true if there was one.
++static bool lift_input(uint32_t usage, uint16_t interface, bool one_bit) {
++    int32_t bits = one_bit ? 1 << interface_index[interface] : ~0;  // see read_input()
++    uint8_t hub_port = hub_ports[interface >> 8];
++    bool was_down = false;
++
++    auto lift = [&](int32_t* state_ptr, int32_t mask) {
++        if (state_ptr != NULL) {
++            was_down |= (*state_ptr & mask) != 0;
++            *state_ptr &= ~mask;
++            // This too, so that it isn't mistaken for a tap.
++            *(state_ptr + PREV_STATE_OFFSET) &= ~mask;
++        }
++    };
++
++    lift(get_state_ptr(usage, 0), bits);
++    lift(get_state_ptr(usage, 0, false, true), bits);
++    lift(get_state_ptr(usage, 0, false, false, true), bits);
++    if ((hub_port != 0) && (hub_port != HUB_PORT_NONE)) {
++        lift(get_state_ptr(usage, hub_port), ~0);
++        lift(get_state_ptr(usage, hub_port, false, true), ~0);
++    }
++
++    return was_down;
++}
++
++// Lets go of whatever a device holds down and stops its movement, because it
++// can't tell us itself anymore.
++static void release_device_inputs(uint8_t dev_addr) {
++    my_mutex_enter(MutexId::THEIR_USAGES);
++    for (auto const& [interface_, report_id_usages_map] : their_used_usages) {
++        uint16_t interface = interface_;
++        if (interface >> 8 != dev_addr) {
++            continue;
++        }
++        for_each_press_usage(interface, [&](uint8_t report_id, uint32_t usage, bool one_bit) {
++            lift_input(usage, interface, one_bit);
++        });
++        for (auto const& [report_id, usages] : report_id_usages_map) {
++            for (auto const& their : usages) {
++                if (their.usage_def.is_relative) {
++                    // Nothing would clear these once the device is gone from relative_usages.
++                    for (int32_t* state_ptr : { their.usage_def.input_state_0, their.usage_def.input_state_n }) {
++                        if (state_ptr != NULL) {
++                            *state_ptr = 0;
++                        }
++                    }
++                }
++            }
++        }
++    }
++    my_mutex_exit(MutexId::THEIR_USAGES);
++}
++
++// We don't keep track of which note came from which device, so this lets go of all of them.
++void midi_disconnected_callback() {
++    for (auto const& [key, state_ptr] : usage_state_ptr) {
++        if (((uint32_t) key & 0xFFFF0000) == MIDI_USAGE_PAGE) {
++            *state_ptr = 0;
++            *(state_ptr + PREV_STATE_OFFSET) = 0;
++        }
++    }
++}
++
+ void device_disconnected_callback(uint8_t dev_addr) {
+     if (our_descriptor->device_disconnected != nullptr) {
+         our_descriptor->device_disconnected(dev_addr);
+     }
++    release_device_inputs(dev_addr);
++    // Whatever it sent that we haven't read yet is to be ignored.
++    my_mutex_enter(MutexId::THEIR_USAGES);
++    for (auto it = their_used_usages.begin(); it != their_used_usages.end();) {
++        if (it->first >> 8 == dev_addr) {
++            array_range_usages.erase(it->first);
++            it = their_used_usages.erase(it);
++        } else {
++            it++;
++        }
++    }
++    my_mutex_exit(MutexId::THEIR_USAGES);
+     clear_descriptor_data(dev_addr);
+     uint8_t hub_port = hub_ports[dev_addr];
+     if ((hub_port != 0) && (hub_port != HUB_PORT_NONE)) {
+diff --git a/firmware/src/remapper.h b/firmware/src/remapper.h
+index 6809952..d2ccb88 100644
+--- a/firmware/src/remapper.h
++++ b/firmware/src/remapper.h
+@@ -46,6 +46,7 @@ void sof_callback();
+ 
+ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, uint8_t hub_port);
+ void device_disconnected_callback(uint8_t interface);
++void midi_disconnected_callback();
+ uint16_t handle_get_report0(uint8_t report_id, uint8_t* buffer, uint16_t reqlen);
+ void handle_set_report0(uint8_t report_id, const uint8_t* buffer, uint16_t reqlen);
+ bool set_report0_synchronous(uint8_t report_id);
+diff --git a/firmware/src/remapper_single.cc b/firmware/src/remapper_single.cc
+index cd0077e..265c168 100644
+--- a/firmware/src/remapper_single.cc
++++ b/firmware/src/remapper_single.cc
+@@ -143,6 +143,11 @@ void tuh_midi_rx_cb(uint8_t idx, uint32_t xferred_bytes) {
+     reports_received = true;
+ }
+ 
++void tuh_midi_umount_cb(uint8_t idx) {
++    printf("tuh_midi_umount_cb\n");
++    midi_disconnected_callback();
++}
++
+ void queue_out_report(uint16_t interface, uint8_t report_id, const uint8_t* buffer, uint8_t len) {
+     do_queue_out_report(buffer, len, report_id, interface >> 8, interface & 0xFF, OutType::OUTPUT);
+ }
