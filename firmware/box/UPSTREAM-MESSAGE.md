@@ -8,8 +8,8 @@ freely.
 [manual](https://www.remapper.org/manual/) asks for bugs there. It reports the worst
 fault, which anyone can try, and only lists the others.
 
-**Better after one real try.** Do the three steps on a Pico with the stock firmware.
-Then change the "Steps" sentence, as shown under the text.
+**Better after one real try.** [Try it on a Pico](TRY-ON-A-PICO.md) first. That page
+says what to change here for each result.
 
 ## Title
 
@@ -58,7 +58,7 @@ Then change the "Steps" sentence, as shown under the text.
 > There are patches for these too, though most build on earlier ones, and
 > [instructions for the simulation](https://github.com/fluffyrabbot/powerfinger/tree/7f9adaa/firmware/box).
 
-**After a real try,** replace the "Steps" sentence with this one:
+**After a real try,** replace everything from "**Steps**" to "not on a board." with this:
 
 > **Steps** (r2026-11-26, single Pico, default configuration). It came up in a
 > simulation of the real `main()`, and I see it on a real Pico too.

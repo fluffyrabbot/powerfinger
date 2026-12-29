@@ -51,14 +51,18 @@ Work with everything unplugged.
    | 5 V | Red | VBUS, pin 40 |
    | Ground | Black | GND, pin 38 |
 
+   Pins 1 and 40 are the two next to the Pico's own USB socket. The names are printed
+   on the underside.
+
    Colours vary, so set the meter to beep and trace each wire to its contact.
    The two outer contacts in the socket are power. If you cannot tell 5 V from
    ground, stop and ask someone. Swapping them can damage a mouse.
 2. Wire one 3.5 mm socket between GP8 (pin 11) and GND (pin 13). This is the
    **click socket**. Wire the other between GP9 (pin 12) and the same GND. This is
    the **drag socket**. The firmware supplies the pull-ups.
-3. Confirm there is no short between 5 V and ground. Cover the bare joints and
-   fix the leads so nothing pulls on the board.
+3. Confirm there is no short between 5 V and ground. Touch the meter's probes to pins
+   40 and 38. If it beeps, do not plug it in. Cover the bare joints and fix the leads so
+   nothing pulls on the board.
 4. Hold BOOTSEL while plugging the Pico into the computer. Copy
    [remapper.uf2 from release r2026-11-26](https://github.com/jfedor2/hid-remapper/releases/download/r2026-11-26/remapper.uf2)
    to the drive that appears. Do not use "latest", because only this release was
