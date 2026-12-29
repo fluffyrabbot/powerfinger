@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 04:41:55 +0000
+Date: Tue, 29 Dec 2026 05:26:49 +0000
 Subject: [PATCH] Add an access box build with stricter rules for letting go
 
 A sticky mapping to a mouse button lets a person drag without pressing
@@ -29,8 +29,8 @@ the risky one. With -DACCESS_BOX=ON:
  firmware/src/our_descriptor.h  |   1 +
  firmware/src/our_gpio.cc       |  25 ++
  firmware/src/our_gpio.h        |   1 +
- firmware/src/remapper.cc       | 509 ++++++++++++++++++++++++++++-----
- 7 files changed, 486 insertions(+), 72 deletions(-)
+ firmware/src/remapper.cc       | 508 ++++++++++++++++++++++++++++-----
+ 7 files changed, 485 insertions(+), 72 deletions(-)
 
 diff --git a/firmware/CMakeLists.txt b/firmware/CMakeLists.txt
 index 15826df..f485e9e 100644
@@ -155,7 +155,7 @@ index d19389a..64407a3 100644
  
  #endif
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index 6c7baa9..5a6f1fe 100644
+index 6c7baa9..7a04e3f 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
 @@ -14,6 +14,9 @@
@@ -279,7 +279,7 @@ index 6c7baa9..5a6f1fe 100644
  static bool is_sent_to_computer(uint32_t target) {
      for (auto const& array_usage : our_array_range_usages) {
          if ((target >= array_usage.usage) && (target <= array_usage.usage_def.usage_maximum)) {
-@@ -438,12 +527,320 @@ static void make_neutral(uint8_t* report, uint8_t report_id) {
+@@ -438,12 +527,319 @@ static void make_neutral(uint8_t* report, uint8_t report_id) {
      }
  }
  
@@ -508,14 +508,13 @@ index 6c7baa9..5a6f1fe 100644
 +            look_at(started, source, two_started);
 +        }
 +    });
-+    // Two switches hit together shouldn't start one either, whatever the other one does.
++    // Two switches hit together shouldn't start one either, whatever the other one does, even
++    // if that's a key that this box never sends. Switches for layers aren't in these lists.
 +    for (auto const* rev_maps : { &reverse_mapping, &reverse_mapping_macros }) {
 +        for (auto const& rev_map : *rev_maps) {
-+            if ((rev_maps == &reverse_mapping_macros) || is_sent_to_computer(rev_map.target)) {
-+                for (auto const& source : rev_map.sources) {
-+                    if (((source.usage & 0xFFFF0000) == GPIO_USAGE_PAGE) && gpio_is_down(source.usage & 0xFFFF)) {
-+                        look_at(down, source, overlap);
-+                    }
++            for (auto const& source : rev_map.sources) {
++                if (((source.usage & 0xFFFF0000) == GPIO_USAGE_PAGE) && gpio_is_down(source.usage & 0xFFFF)) {
++                    look_at(down, source, overlap);
 +                }
 +            }
 +        }
@@ -601,7 +600,7 @@ index 6c7baa9..5a6f1fe 100644
              for (auto const& map_source : rev_map.sources) {
                  if (map_source.sticky) {
                      *map_source.sticky_state &= ~map_source.layer_mask;
-@@ -480,6 +877,11 @@ static void release_all(Release release) {
+@@ -480,6 +876,11 @@ static void release_all(Release release) {
  }
  
  void set_mapping_from_config() {
@@ -613,7 +612,7 @@ index 6c7baa9..5a6f1fe 100644
      // (hub_port+target, source) pairs, grouped by target further down. This used to be
      // a map of vectors, but that takes two allocations per target and this function
      // runs into the heap limit on platforms with less RAM to spare.
-@@ -1266,6 +1668,10 @@ void process_mapping(bool auto_repeat) {
+@@ -1266,6 +1667,10 @@ void process_mapping(bool auto_repeat) {
      uint64_t now = get_time();
      frame_counter++;
  
@@ -624,7 +623,7 @@ index 6c7baa9..5a6f1fe 100644
      for (auto& tap_hold : tap_hold_usages) {
          if ((*tap_hold.input_state != 0) && (*(tap_hold.input_state + PREV_STATE_OFFSET) == 0)) {
              tap_hold.pressed_at = now;
-@@ -1352,6 +1758,10 @@ void process_mapping(bool auto_repeat) {
+@@ -1352,6 +1757,10 @@ void process_mapping(bool auto_repeat) {
          *reg_ptr.state_ptr = *reg_ptr.register_ptr;
      }
  
@@ -635,7 +634,7 @@ index 6c7baa9..5a6f1fe 100644
      // queue triggered macros
      for (auto const& rev_map : reverse_mapping_macros) {
          uint16_t macro = (rev_map.target & 0xFFFF) - 1;
-@@ -1623,7 +2033,7 @@ bool send_report(send_report_t do_send_report, bool keep_if_refused) {
+@@ -1623,7 +2032,7 @@ bool send_report(send_report_t do_send_report, bool keep_if_refused) {
      uint8_t report_id = outgoing_reports[or_head][0];
  
      bool sent = false;
@@ -644,7 +643,7 @@ index 6c7baa9..5a6f1fe 100644
          sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
          if (!sent && keep_if_refused) {
              // Try again later. This could be the report that lets go of a button.
-@@ -1873,6 +2283,10 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
+@@ -1873,6 +2282,10 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
                  read_input_range(report, len, their.usage, their.usage_def, interface_idx, hub_port);
              }
          }
@@ -655,7 +654,7 @@ index 6c7baa9..5a6f1fe 100644
      }
  
      if (monitor_enabled) {
-@@ -1920,6 +2334,11 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
+@@ -1920,6 +2333,11 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
  }
  
  void handle_received_midi(uint8_t hub_port, uint8_t* midi_msg) {
@@ -667,7 +666,7 @@ index 6c7baa9..5a6f1fe 100644
      if (hub_port == 0) {
          hub_port = HUB_PORT_NONE;
      }
-@@ -2348,79 +2767,19 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
+@@ -2348,79 +2766,19 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
      }
  }
  
@@ -756,7 +755,7 @@ index 6c7baa9..5a6f1fe 100644
      for (auto const& [interface_, report_id_usages_map] : their_used_usages) {
          uint16_t interface = interface_;
          if (interface >> 8 != dev_addr) {
-@@ -2431,6 +2790,14 @@ static void release_device_inputs(uint8_t dev_addr) {
+@@ -2431,6 +2789,14 @@ static void release_device_inputs(uint8_t dev_addr) {
          });
          for (auto const& [report_id, usages] : report_id_usages_map) {
              for (auto const& their : usages) {

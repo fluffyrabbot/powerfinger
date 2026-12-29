@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: CERN-OHL-S-2.0 -->
 # Access box
 
-A small box between the pointer a person already uses and their computer. It
-steadies clicks, holds a drag, scrolls, and takes switches placed anywhere the
-person can press.
+A small box between the mouse or trackball a person already uses and their
+computer. It steadies clicks, holds a drag, scrolls, and takes switches placed
+anywhere the person can press.
 
 **Bench work only.** No box has been built. No person uses one until the
 [release test](#release-test) passes on their type of computer. This is one of
@@ -225,10 +225,23 @@ third mouse can both be plugged in.
 
 ### On-screen keyboard
 
-With the changed firmware on a phone, tablet or touchscreen, unplug every keyboard and
-plug in the box. Tap a text field by hand, then again with the pointer. The on-screen
-keyboard must appear both times. Write down the result for each system. If it does not
-appear, do not offer the box on that system to anyone who types that way.
+Use the changed firmware on a phone, tablet or touchscreen. Unplug every keyboard, and
+keep the box and the third mouse unplugged at first.
+
+1. Plug in the third mouse. Tap a text field by hand, then close the on-screen keyboard.
+   Click the field with the mouse. Write down whether the keyboard appeared each time.
+2. Swap the third mouse for the box and do the same.
+
+The box passes if it does as well as the ordinary mouse. Some systems do not show the
+keyboard for any mouse, such as Chrome and Edge on Windows, and Linux with GNOME. There,
+turn on the system's own on-screen keyboard setting and repeat both steps:
+
+- **Windows:** On-Screen Keyboard, under Accessibility.
+- **GNOME:** Screen Keyboard, under Accessibility.
+- **iPad:** Show Onscreen Keyboard, under Accessibility, Touch, AssistiveTouch.
+
+If the keyboard still does not appear with the box, do not offer the box on that system
+to anyone who types that way.
 
 ### Pass and fail
 
@@ -281,7 +294,7 @@ wheelchair's controls.
 ### Steady click
 
 - It starts at the first contact of any click, from a socket or the pointer.
-- For a mouse, trackball, cuff or tablet it ends once the pointer has travelled
+- For a mouse, trackball or cuff it ends once the pointer has travelled
   the set distance. A lever offers 0, 1, 2, 4 and 8 mm. Start at 2 mm.
 - After release it lasts 500 ms, so a slow double-click lands in one place.
   Passing the distance ends it early. Allow 200 to 900 ms.

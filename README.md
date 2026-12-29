@@ -10,7 +10,7 @@ person has tried one.
 
 | First products | What it does | Parts estimate, USD | Where it stands |
 | --- | --- | ---: | --- |
-| [Access box](hardware/box/README.md) | Plugs in between any USB pointer and the computer. Steadies clicks, holds a drag, scrolls and takes switches placed anywhere on the body | 18.20 | Bench safety test comes first |
+| [Access box](hardware/box/README.md) | Plugs in between a USB mouse or trackball and the computer. Steadies clicks, holds a drag, scrolls and takes switches placed anywhere on the body | 18.20 | Bench safety test comes first |
 | [Forearm cuff](hardware/cuff/README.md) | An open holder that slides on the table, carries the forearm, and holds a small mouse the person already has | 5.91 | Cardboard trial comes first |
 
 Parts estimates are not prices. Assembly, delivery and support come on top.

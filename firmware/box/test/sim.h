@@ -19,7 +19,7 @@ constexpr int kDevices = 3;
 constexpr int kQueue = 256;
 
 enum class Stop : int { None, Watchdog, PowerCut, Crash };
-enum class Bus : uint8_t { Suspend, Resume, Mount, BootProtocol, NormalProtocol };
+enum class Bus : uint8_t { Suspend, Resume, Mount, BootProtocol, NormalProtocol, BootProtocolForSettings, FineScrolling };
 
 // What is plugged into the box.
 enum class Kind : uint8_t {
@@ -86,12 +86,18 @@ struct World {
     bool falls_asleep_mid_turn;
 
     // What the box said it is, as the computer read it
-    uint8_t interface_class, interface_subclass, interface_protocol;
+    bool boot_keyboard;       // on the first interface
+    int boot_interfaces;      // interfaces that offer the simple protocol of a BIOS
+    bool interfaces_ok;       // two HID interfaces, each with an endpoint of its own
+    bool wake_declared;       // a computer never lets a device wake it that doesn't say it can
+    uint32_t last_button;     // the highest mouse button
+    uint32_t scroll_steps;    // the most steps that a wheel click can be divided into
     uint32_t collections[8];  // what each top-level collection is for
     int collection_count;
     uint32_t pages_seen;       // a bit for each usage page of an input or output, up to 31
     uint16_t input_bits[256];  // of each report ID
     bool boot_layout;          // the computer has asked for that
+    bool fine_scrolling;       // it has asked for that, and the box agreed
     uint32_t undeclared;       // reports that the box never said it would send
 
     // The box's report endpoint: one report, waiting for the computer to fetch it

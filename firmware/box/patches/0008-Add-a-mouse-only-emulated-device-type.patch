@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 04:41:55 +0000
+Date: Tue, 29 Dec 2026 05:26:49 +0000
 Subject: [PATCH] Add a mouse-only emulated device type
 
 The two types with a mouse also announce a keyboard, twice: in the report

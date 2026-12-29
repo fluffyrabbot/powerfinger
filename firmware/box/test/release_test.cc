@@ -359,7 +359,8 @@ public:
     // may put its on-screen keyboard away.
     void must_be_only_a_mouse() {
         REQUIRE(w.collection_count == 1 && w.collections[0] == 0x00010002, "it says that it is something else than a mouse");
-        REQUIRE(w.interface_class == 3 && w.interface_subclass == 0 && w.interface_protocol == 0, "the interface says that it is a keyboard");
+        REQUIRE(w.interfaces_ok && w.boot_interfaces == 0, "an interface says that it is a keyboard, or is wrong");
+        REQUIRE(w.last_button == 8 && w.scroll_steps == 120, "it has the wrong buttons or wheel");
         REQUIRE(!(w.pages_seen & (1u << 0x07 | 1u << 0x08)), "it has keys or keyboard lights");
         for (int id = 0; id < 256; id++) {
             REQUIRE(w.input_bits[id] == (id == 1 ? 72 : 0), "report " + std::to_string(id) + " is not what a mouse sends");
@@ -721,6 +722,19 @@ static std::vector<Check> all_checks() {
         b.w.pedal_unplugged = true; b.run(200);
         REQUIRE(!memcmp(before.data(), b.w.last_report, 16), "the stick moved");
     }, Check::NotBox);
+    // These really are keyboards, so a BIOS has to be able to use them.
+    for (int type : {0, 1}) {
+        check("a BIOS can use the keyboard of device type " + std::to_string(type), [type](Bench& b) {
+            b.settings.our_descriptor_number = type;
+            b.start_unchecked();
+            b.power_off(); b.power_on(); b.run(800);
+            b.plug(1, Kind::Keyboard, 1, 1); b.run(400);
+            b.w.bus[b.w.bus_tail++ % kQueue] = Bus::BootProtocol; b.run(50);
+            b.key(1, 0x04);
+            REQUIRE(b.w.boot_layout && b.w.endpoint_len == 9 && b.w.last_report[0] == 0 && b.w.last_report[3] == 0x04, "the BIOS gets no key");
+            b.key(1, 0);
+        }, Check::NotBox);
+    }
     // Everybody can choose this type. The box is always this, whatever is chosen.
     for (int type = kBox ? 0 : 6; type <= 6; type++) {
         check("mouse only: device type " + std::to_string(type) + " is a mouse and nothing else", [type](Bench& b) {
@@ -733,7 +747,11 @@ static std::vector<Check> all_checks() {
             b.must_still_work();
             int64_t x = b.w.x, wheel = b.w.wheel;
             b.mouse(0, 0, 7, 0, 1); b.run(20);
-            REQUIRE(b.w.x == x + 7 && b.w.wheel != wheel, "it does not move or scroll");
+            REQUIRE(b.w.x == x + 7 && b.w.wheel == wheel + 1, "it does not move or scroll");
+            b.w.bus[b.w.bus_tail++ % kQueue] = Bus::FineScrolling; b.run(20);
+            wheel = b.w.wheel;
+            b.mouse(0, 0, 0, 0, 1); b.run(20);
+            REQUIRE(b.w.fine_scrolling && b.w.wheel == wheel + 120, "it does not scroll in small steps");
             // Keys have nowhere to go.
             b.plug(1, Kind::Keyboard, 1, 1); b.run(400);
             uint32_t reports = b.w.reports_read;
@@ -746,12 +764,20 @@ static std::vector<Check> all_checks() {
             b.must_still_work();
         });
     }
+    check("a request about the settings interface leaves the mouse alone", [](Bench& b) {
+        b.start();
+        b.mouse(0, kLeft); b.run(20);
+        b.w.bus[b.w.bus_tail++ % kQueue] = Bus::BootProtocolForSettings; b.run(50);
+        b.mouse(0, 0); b.run(20);
+        b.must_be_up("after letting go");
+        b.must_still_work();
+    });
     check("mouse only: a BIOS cannot turn it into a keyboard", [](Bench& b) {
         b.settings.our_descriptor_number = 6;
         b.start_unchecked();
         b.power_off(); b.power_on(); b.run(800);
         b.move(0);
-        for (Bus protocol : {Bus::BootProtocol, Bus::NormalProtocol}) {
+        for (Bus protocol : {Bus::BootProtocol, Bus::NormalProtocol, Bus::BootProtocolForSettings}) {
             b.mouse(0, kLeft); b.run(20);
             b.must_be_down("before the BIOS asked");
             b.w.bus[b.w.bus_tail++ % kQueue] = protocol;
@@ -1324,9 +1350,29 @@ static std::vector<Check> all_checks() {
         b.must_be_up("after the second press");
         b.must_still_work();
     }, Check::OnlyBox);
-    check("held drag: hitting a scroll or macro switch as well does not start one", [](Bench& b) {
+    check("held drag: a press that a computer's restart interrupts counts before it or after it, not both", [](Bench& b) {
+        b.start();
+        int before = 0, after = 0;
+        for (int offset = 0; offset < 40; offset++) {
+            b.w.closed = kDrag; b.run(offset);
+            bool counted = b.w.buttons != 0;
+            b.w.bus[b.w.bus_tail++ % kQueue] = Bus::Mount;
+            b.w.buttons = 0;  // the computer forgets
+            b.run(60);
+            (counted ? before : after)++;
+            REQUIRE(!counted || b.w.buttons == 0, "a drag came back, pressed " + std::to_string(offset) + " ms before the restart");
+            b.w.closed = 0; b.run(60);
+            if (b.w.buttons) b.tap(kDrag);
+            b.must_be_up("after the next press");
+        }
+        REQUIRE(before > 5 && after > 2, "set-up failed: every press came at the same side of the restart");
+        b.must_still_work();
+    }, Check::OnlyBox);
+    check("held drag: hitting any other switch as well does not start one", [](Bench& b) {
         b.macro = {0x00070005};
-        for (auto other : {map(kSparePin, 0x00010038), map(kSparePin, kMacro1)}) {
+        // The last four send nothing from this box, but are still a press by mistake.
+        for (auto other : {map(kSparePin, 0x00010038), map(kSparePin, kMacro1), map(kSparePin, 0x00070004), map(kSparePin, 0x000C00E9),
+                           map(kSparePin, kRegister1), map(kSparePin, 0)}) {
             b.start({map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky), other});
             for (int offset = -12; offset <= 12; offset += 4) {
                 b.w.closed = offset < 0 ? kDrag : kSpare; b.run(abs(offset));

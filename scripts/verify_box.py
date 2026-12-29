@@ -54,6 +54,8 @@ short dropouts are not a lost mouse, asked every 4 ms
 short dropouts are not a lost mouse, asked every 8 ms
 short dropouts are not a lost mouse, asked every 16 ms
 short dropouts are not a lost mouse, asked every 32 ms
+a BIOS can use the keyboard of device type 0
+a BIOS can use the keyboard of device type 1
 an empty answer is not a lost mouse
 a computer that stops listening still gets the release
 a button held as the computer falls asleep does not wake it

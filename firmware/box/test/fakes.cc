@@ -3,6 +3,7 @@
 // Behaviour follows the pinned TinyUSB: a report can be parked on the endpoint
 // while the computer sleeps, and a bus reset throws it away.
 
+#include <set>
 #include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
@@ -81,23 +82,29 @@ static void computer_meets_box() {
 
     const uint8_t* c = tud_descriptor_configuration_cb(0);
     int total = c[2] | c[3] << 8, descriptor_length = 0;
-    bool first_interface = false;
+    int interface = -1, hid_interfaces = 0;
+    std::set<uint8_t> endpoints;
+    w.wake_declared = c[7] & TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP;
+    w.boot_keyboard = false;
+    w.boot_interfaces = 0;
     for (int i = 0; i < total; i += c[i]) {
         if (c[i + 1] == TUSB_DESC_INTERFACE) {
-            first_interface = c[i + 2] == 0;
-            if (first_interface) {
-                w.interface_class = c[i + 5];
-                w.interface_subclass = c[i + 6];
-                w.interface_protocol = c[i + 7];
-            }
-        } else if (first_interface && c[i + 1] == HID_DESC_TYPE_HID) {
+            interface = c[i + 2];
+            hid_interfaces += c[i + 5] == TUSB_CLASS_HID;
+            w.boot_interfaces += c[i + 6] != 0 || c[i + 7] != 0;
+            w.boot_keyboard |= interface == 0 && c[i + 6] == HID_SUBCLASS_BOOT && c[i + 7] == HID_ITF_PROTOCOL_KEYBOARD;
+        } else if (interface == 0 && c[i + 1] == HID_DESC_TYPE_HID) {
             descriptor_length = c[i + 7] | c[i + 8] << 8;
+        } else if (c[i + 1] == TUSB_DESC_ENDPOINT) {
+            endpoints.insert(c[i + 2]);
         }
     }
+    w.interfaces_ok = hid_interfaces == 2 && c[4] == 2 && endpoints.size() == 2;
 
     const uint8_t* d = tud_hid_descriptor_report_cb(0);
-    uint32_t page = 0, usage = 0, size = 0, count = 0;
+    uint32_t page = 0, usage = 0, size = 0, count = 0, most = 0;
     int depth = 0, id = 0;
+    w.last_button = w.scroll_steps = 0;
     for (int i = 0; i < descriptor_length;) {
         int length = d[i] & 3;
         if (length == 3) length = 4;
@@ -106,11 +113,14 @@ static void computer_meets_box() {
         switch (d[i] & 0xFC) {
             case 0x04: page = value; break;
             case 0x08: if (!usage) usage = value; break;
+            case 0x28: if (page == 0x09 && value > w.last_button) w.last_button = value; break;
+            case 0x44: most = value; break;
             case 0x74: size = value; break;
             case 0x84: id = value; break;
             case 0x94: count = value; break;
             case 0xA0: if (depth++ == 0 && w.collection_count < 8) w.collections[w.collection_count++] = page << 16 | usage; break;
             case 0xC0: depth--; break;
+            case 0xB0: if (page == 0x01 && usage == 0x48) w.scroll_steps = most; break;
             case 0x80: w.input_bits[id] += size * count; [[fallthrough]];
             case 0x90: if (!(value & 1) && page < 32) w.pages_seen |= 1u << page; break;
         }
@@ -390,10 +400,20 @@ void tud_task_ext(uint32_t, bool) {
                 tud_mount_cb();
                 break;
             case Bus::BootProtocol:
-                world->boot_layout = world->interface_subclass == HID_SUBCLASS_BOOT;
+                world->boot_layout = world->boot_keyboard;
                 tud_hid_set_protocol_cb(0, HID_PROTOCOL_BOOT);
                 break;
-            case Bus::NormalProtocol: tud_hid_set_protocol_cb(0, HID_PROTOCOL_REPORT); break;
+            case Bus::NormalProtocol:
+                world->boot_layout = false;
+                tud_hid_set_protocol_cb(0, HID_PROTOCOL_REPORT);
+                break;
+            case Bus::BootProtocolForSettings: tud_hid_set_protocol_cb(1, HID_PROTOCOL_BOOT); break;
+            case Bus::FineScrolling: {  // set it, then ask if it was set, as a computer does
+                uint8_t both_wheels = 5, answer[64] = {};
+                tud_hid_set_report_cb(0, 99, HID_REPORT_TYPE_FEATURE, &both_wheels, 1);
+                world->fine_scrolling = tud_hid_get_report_cb(0, 99, HID_REPORT_TYPE_FEATURE, answer, 64) == 1 && answer[0] == 5;
+                break;
+            }
         }
     }
     if (world->command_head != world->command_tail) {  // one control transfer per turn
@@ -430,7 +450,7 @@ bool tud_hid_n_report(uint8_t instance, uint8_t report_id, void const* report, u
 }
 
 bool tud_remote_wakeup() {
-    if (!world->asleep || !world->may_wake) return false;
+    if (!world->asleep || !world->may_wake || !world->wake_declared) return false;
     world->wakes++;
     if (!world->wake_at) world->wake_at = world->now + 20000;
     return true;

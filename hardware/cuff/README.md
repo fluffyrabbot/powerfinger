@@ -135,6 +135,9 @@ in a foam block taped to the front edge, with its tip about 1 mm above the sheet
 Cap the top of the pen with a soft ball and keep it away from the face. The pointer
 must follow when the cuff slides.
 
+Plug the tablet straight into the computer. The [access box](../box/README.md) takes the
+click switches, but a tablet plugged into it can send the pointer into a corner.
+
 Pen tablets count as an ordinary replaceable device only once models from two makers
 are shown to work unmodified. Fund a printed one only if the pen beats the mouse for a
 named person, because it

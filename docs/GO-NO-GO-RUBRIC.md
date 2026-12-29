@@ -60,8 +60,8 @@ bench.
 
 **Pass criteria**
 
-- The claim is: "A person who can move any USB pointer, or slide a supported
-  forearm, can point, click, drag and scroll, and every button lets go when
+- The claim is: "A person who can move a USB mouse or trackball, or slide a
+  supported forearm, can point, click, drag and scroll, and every button lets go when
   something fails."
 - The README, this rubric, the checklist and the hardware index say the same.
 - The box and the cuff are the only active products.

@@ -21,15 +21,16 @@ on a real board comes next. Nobody uses a box before it passes.
 | 0005 | If the settings tool goes away during a save, the box restarts after five seconds | Every switch and mouse stops working, with the button still down |
 | 0006 | Two copies of the settings, so one is good at every moment | A power cut during a save can leave every switch dead |
 | 0007 | Optional watchdog. The box restarts if the firmware stops | The button stays down until the box is unplugged |
-| 0008 | A device type that is only a mouse. The settings page can choose it | Both types with a mouse also announce a keyboard, twice |
+| 0008 | A device type that is only a mouse, also on the settings page | Both types with a mouse also announce a keyboard, twice |
 | 0009 | The access box build. See below | |
 
 0001 to 0008 are for everyone, so offer them upstream first. Keep here only what
 upstream declines. 0009 follows the [box's own rules](../../hardware/box/README.md#letting-go),
 which are stricter than most people want:
 
-- A held drag starts only if no other button or switch was down at the same time,
-  apart from a layer switch. Any click drops it and does nothing else.
+- A held drag starts only if no other switch, and no other button that clicks, was down
+  at the same time. A switch that changes layers does not count. Any click drops the drag
+  and does nothing else.
 - Unplugging a pointer or a gamepad lets go of everything.
 - After any fault, a switch or button counts only once it has been seen up. The
   same goes for a button that is already down in a mouse's first report.
@@ -40,6 +41,10 @@ which are stricter than most people want:
 - The box is always a mouse and nothing else. It ignores the device type in the
   settings, so nobody can turn it into a keyboard by accident. The settings page still
   shows the type that was saved.
+
+**The public settings page does not know the new type yet.** It cannot choose it, and it
+shows an error for a device that has it saved. The box does not need it, so leave the
+type alone there. To choose it on another device, use the page in the changed source.
 
 ## What is not written
 
@@ -54,6 +59,11 @@ In this order:
 - **No keys.** A keyboard plugged into the box does nothing, and nor does a switch
   mapped to a key. That includes the keyboard of a wireless set that shares one
   receiver with the mouse. Plug keyboards straight into the computer.
+- **Pen tablets and touch panels.** One that reports a position, and not a movement, sends
+  the pointer into a corner of the screen, dragging if its tip is down. Stock firmware does
+  the same with these settings. Plug it straight into the computer.
+- **BIOS and start-up menus.** A mouse plugged into the box does nothing in most of them.
+  Plug it straight into the computer there. Stock firmware is no better.
 - **Waking the computer.** A press asks a sleeping computer to wake, but the computer
   decides. Linux lets keyboards do that and not mice, until somebody turns it on for the
   box. Stock firmware gets through because it says it is a keyboard. Other systems have

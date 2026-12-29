@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 04:51:16 +0000
+Date: Tue, 29 Dec 2026 05:36:47 +0000
 Subject: [PATCH] BENCH ONLY: stage a firmware stop and a slow save
 
 For cases 11 and 13 of the release test. Not to be offered upstream, and not
