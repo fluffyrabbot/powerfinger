@@ -24,9 +24,10 @@ on a real board comes next. Nobody uses a box before it passes.
 | 0008 | A device type that is only a mouse, also on the settings page | Both types with a mouse also announce a keyboard, twice |
 | 0009 | The access box build. See below | |
 
-0001 to 0008 are for everyone, so offer them upstream first. Keep here only what
-upstream declines. 0009 follows the [box's own rules](../../hardware/box/README.md#letting-go),
-which are stricter than most people want:
+0001 to 0008 are for everyone, so [offer them upstream](UPSTREAM-MESSAGE.md) first. Keep
+here only what upstream declines. 0009 follows the
+[box's own rules](../../hardware/box/README.md#letting-go), which are stricter than most
+people want:
 
 - A held drag starts only if no other switch, and no other button that clicks, was down
   at the same time. A switch that changes layers does not count. Any click drops the drag
