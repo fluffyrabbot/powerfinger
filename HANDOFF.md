@@ -15,7 +15,7 @@ Check the button is down before each fault. In a [simulated board](firmware/box/
 stock leaves a button down after most faults and the changed firmware after none.
 Neither has run on a real board.
 
-**Offer the changes upstream.** The owner sends patches 0001 to 0007 to HID Remapper,
+**Offer the changes upstream.** The owner sends patches 0001 to 0008 to HID Remapper,
 under their own name. Keep here what upstream declines.
 
 **First round, with people.** Not open yet. The owner starts with

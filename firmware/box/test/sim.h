@@ -85,6 +85,15 @@ struct World {
     uint8_t last_report[16];
     bool falls_asleep_mid_turn;
 
+    // What the box said it is, as the computer read it
+    uint8_t interface_class, interface_subclass, interface_protocol;
+    uint32_t collections[8];  // what each top-level collection is for
+    int collection_count;
+    uint32_t pages_seen;       // a bit for each usage page of an input or output, up to 31
+    uint16_t input_bits[256];  // of each report ID
+    bool boot_layout;          // the computer has asked for that
+    uint32_t undeclared;       // reports that the box never said it would send
+
     // The box's report endpoint: one report, waiting for the computer to fetch it
     bool endpoint_full;
     uint8_t endpoint[64];

@@ -101,7 +101,9 @@ Keep the third mouse plugged straight into the computer.
    ```
 
    Use the name that ends in `event-mouse`. Use this name and not an event number,
-   because the number changes when the box is replugged.
+   because the number changes when the box is replugged. Stock firmware also makes one
+   that ends in `event-kbd`. If the changed firmware does, you have loaded the wrong
+   file.
 3. Open two terminal windows. Keep the log running in the first.
 
    ```bash
@@ -221,6 +223,13 @@ data:text/html,<body style="font-size:99px" onpointermove="document.body.textCon
 Time cases on Linux only. A phone or tablet needs a second hub, so the box and the
 third mouse can both be plugged in.
 
+### On-screen keyboard
+
+With the changed firmware on a phone, tablet or touchscreen, unplug every keyboard and
+plug in the box. Tap a text field by hand, then again with the pointer. The on-screen
+keyboard must appear both times. Write down the result for each system. If it does not
+appear, do not offer the box on that system to anyone who types that way.
+
 ### Pass and fail
 
 **Pass:** no button left down in any try. On Linux, release within 100 ms of an unplug,
@@ -247,8 +256,9 @@ scrolling, which this test does not check.
 
 This is the one definition. The cuff and any later head use it and add nothing
 of their own. **Only part of it is written,** and none of it has run on a board. The
-changed firmware covers [letting go](#letting-go) and when a held drag starts and
-drops, without the lever, the lamp or the tones. The rest is still to do.
+changed firmware covers [letting go](#letting-go), when a held drag starts and drops,
+and the [computer connection](#computer-connection), without the lever, the lamp or the
+tones. The rest is still to do.
 
 ### Sockets
 
@@ -316,7 +326,10 @@ wheelchair's controls.
 ### Computer connection
 
 - The box appears as a mouse only. A keyboard identity can hide the on-screen
-  keyboard on an iPad, and can wake a sleeping computer.
+  keyboard on an iPad. So a keyboard plugged into the box does nothing. Plug it
+  straight into the computer.
+- A press asks a sleeping computer to wake. The computer may ignore a mouse, so try it
+  with the person's own computer, and turn it on there if they need it.
 - It adds no smoothing by default. Any added delay must be stated.
 
 ### Before a person uses it

@@ -1,0 +1,222 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PowerFinger contributors <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 04:41:55 +0000
+Subject: [PATCH] Add a mouse-only emulated device type
+
+The two types with a mouse also announce a keyboard, twice: in the report
+descriptor and as a boot keyboard interface. A tablet or a phone can take
+that as a reason not to show its on-screen keyboard, which some people
+have no other way to type with.
+
+The new type is the mouse from "Mouse and keyboard" and nothing else. Keys
+and media keys have nowhere to go, so a keyboard that is plugged into the
+remapper does nothing, and neither does a mapping to a key.
+
+A press still asks a sleeping computer to wake up, but the computer may not
+have allowed it. Linux allows that for boot keyboards and not for mice.
+
+Requests for the boot protocol are now ignored unless we have announced a
+boot keyboard, because the boot layout is that of a keyboard.
+---
+ config-tool-web/index.html     |  1 +
+ config-tool-web/usages.js      |  1 +
+ firmware/src/our_descriptor.cc | 84 ++++++++++++++++++++++++++++++++++
+ firmware/src/our_descriptor.h  |  3 +-
+ firmware/src/tinyusb_stuff.cc  | 10 ++++
+ 5 files changed, 98 insertions(+), 1 deletion(-)
+
+diff --git a/config-tool-web/index.html b/config-tool-web/index.html
+index 43d396b..9c38d1e 100644
+--- a/config-tool-web/index.html
++++ b/config-tool-web/index.html
+@@ -186,6 +186,7 @@
+                             <option value="3">PS4 arcade stick</option>
+                             <option value="4">Stadia controller</option>
+                             <option value="5">XAC/Flex compatible</option>
++                            <option value="6">Mouse only</option>
+                         </select>
+                     </div>
+                 </div>
+diff --git a/config-tool-web/usages.js b/config-tool-web/usages.js
+index 3bce62d..5b57d3c 100644
+--- a/config-tool-web/usages.js
++++ b/config-tool-web/usages.js
+@@ -646,5 +646,6 @@ Object.assign(usages[3], common_target_usages);
+ Object.assign(usages[4], common_target_usages);
+ Object.assign(usages[5], common_target_usages);
+ usages[1] = usages[0]; // absolute mouse & keyboard is the same as regular mouse & keyboard
++usages[6] = Object.fromEntries(Object.entries(usages[0]).filter(([usage, usage_def]) => ['mouse', 'other'].includes(usage_def['class'])));
+ 
+ export default usages;
+diff --git a/firmware/src/our_descriptor.cc b/firmware/src/our_descriptor.cc
+index 1a423aa..e7f595f 100644
+--- a/firmware/src/our_descriptor.cc
++++ b/firmware/src/our_descriptor.cc
+@@ -522,6 +522,78 @@ uint8_t const our_report_descriptor_xac_compat[] = {
+     0xC0,              // End Collection
+ };
+ 
++// The mouse from our_report_descriptor_kb_mouse, without the keyboard.
++const uint8_t our_report_descriptor_mouse[] = {
++    0x05, 0x01,                   // Usage Page (Generic Desktop Ctrls)
++    0x09, 0x02,                   // Usage (Mouse)
++    0xA1, 0x01,                   // Collection (Application)
++    0x05, 0x01,                   //   Usage Page (Generic Desktop Ctrls)
++    0x09, 0x02,                   //   Usage (Mouse)
++    0xA1, 0x02,                   //   Collection (Logical)
++    0x85, REPORT_ID_MOUSE,        //     Report ID (REPORT_ID_MOUSE)
++    0x09, 0x01,                   //     Usage (Pointer)
++    0xA1, 0x00,                   //     Collection (Physical)
++    0x05, 0x09,                   //       Usage Page (Button)
++    0x19, 0x01,                   //       Usage Minimum (0x01)
++    0x29, 0x08,                   //       Usage Maximum (0x08)
++    0x95, 0x08,                   //       Report Count (8)
++    0x75, 0x01,                   //       Report Size (1)
++    0x15, 0x00,                   //       Logical Minimum (0)
++    0x25, 0x01,                   //       Logical Maximum (1)
++    0x81, 0x02,                   //       Input (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position)
++    0x05, 0x01,                   //       Usage Page (Generic Desktop Ctrls)
++    0x09, 0x30,                   //       Usage (X)
++    0x09, 0x31,                   //       Usage (Y)
++    0x95, 0x02,                   //       Report Count (2)
++    0x75, 0x10,                   //       Report Size (16)
++    0x16, 0x00, 0x80,             //       Logical Minimum (-32768)
++    0x26, 0xFF, 0x7F,             //       Logical Maximum (32767)
++    0x81, 0x06,                   //       Input (Data,Var,Rel,No Wrap,Linear,Preferred State,No Null Position)
++    0xA1, 0x02,                   //       Collection (Logical)
++    0x85, REPORT_ID_MULTIPLIER,   //         Report ID (REPORT_ID_MULTIPLIER)
++    0x09, 0x48,                   //         Usage (Resolution Multiplier)
++    0x95, 0x01,                   //         Report Count (1)
++    0x75, 0x02,                   //         Report Size (2)
++    0x15, 0x00,                   //         Logical Minimum (0)
++    0x25, 0x01,                   //         Logical Maximum (1)
++    0x35, 0x01,                   //         Physical Minimum (1)
++    0x45, RESOLUTION_MULTIPLIER,  //         Physical Maximum (RESOLUTION_MULTIPLIER)
++    0xB1, 0x02,                   //         Feature (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position,Non-volatile)
++    0x85, REPORT_ID_MOUSE,        //         Report ID (REPORT_ID_MOUSE)
++    0x09, 0x38,                   //         Usage (Wheel)
++    0x35, 0x00,                   //         Physical Minimum (0)
++    0x45, 0x00,                   //         Physical Maximum (0)
++    0x16, 0x00, 0x80,             //         Logical Minimum (-32768)
++    0x26, 0xFF, 0x7F,             //         Logical Maximum (32767)
++    0x75, 0x10,                   //         Report Size (16)
++    0x81, 0x06,                   //         Input (Data,Var,Rel,No Wrap,Linear,Preferred State,No Null Position)
++    0xC0,                         //       End Collection
++    0xA1, 0x02,                   //       Collection (Logical)
++    0x85, REPORT_ID_MULTIPLIER,   //         Report ID (REPORT_ID_MULTIPLIER)
++    0x09, 0x48,                   //         Usage (Resolution Multiplier)
++    0x75, 0x02,                   //         Report Size (2)
++    0x15, 0x00,                   //         Logical Minimum (0)
++    0x25, 0x01,                   //         Logical Maximum (1)
++    0x35, 0x01,                   //         Physical Minimum (1)
++    0x45, RESOLUTION_MULTIPLIER,  //         Physical Maximum (RESOLUTION_MULTIPLIER)
++    0xB1, 0x02,                   //         Feature (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position,Non-volatile)
++    0x35, 0x00,                   //         Physical Minimum (0)
++    0x45, 0x00,                   //         Physical Maximum (0)
++    0x75, 0x04,                   //         Report Size (4)
++    0xB1, 0x03,                   //         Feature (Const,Var,Abs,No Wrap,Linear,Preferred State,No Null Position,Non-volatile)
++    0x85, REPORT_ID_MOUSE,        //         Report ID (REPORT_ID_MOUSE)
++    0x05, 0x0C,                   //         Usage Page (Consumer)
++    0x16, 0x00, 0x80,             //         Logical Minimum (-32768)
++    0x26, 0xFF, 0x7F,             //         Logical Maximum (32767)
++    0x75, 0x10,                   //         Report Size (16)
++    0x0A, 0x38, 0x02,             //         Usage (AC Pan)
++    0x81, 0x06,                   //         Input (Data,Var,Rel,No Wrap,Linear,Preferred State,No Null Position)
++    0xC0,                         //       End Collection
++    0xC0,                         //     End Collection
++    0xC0,                         //   End Collection
++    0xC0,                         // End Collection
++};
++
+ // { normalized usage, XAC compatible usage }
+ // X1 and X2 (buttons 1 and 2) get nothing.
+ const uint32_t xac_compat_passthrough_map[][2] = {
+@@ -650,6 +722,7 @@ const our_descriptor_def_t our_descriptors[] = {
+         .idx = 0,
+         .descriptor = our_report_descriptor_kb_mouse,
+         .descriptor_length = sizeof(our_report_descriptor_kb_mouse),
++        .boot_keyboard = true,
+         .handle_received_report = do_handle_received_report,
+         .handle_get_report = kb_mouse_handle_get_report,
+         .handle_set_report = kb_mouse_handle_set_report,
+@@ -660,6 +733,7 @@ const our_descriptor_def_t our_descriptors[] = {
+         .idx = 1,
+         .descriptor = our_report_descriptor_absolute,
+         .descriptor_length = sizeof(our_report_descriptor_absolute),
++        .boot_keyboard = true,
+         .handle_received_report = do_handle_received_report,
+         .handle_get_report = kb_mouse_handle_get_report,
+         .handle_set_report = kb_mouse_handle_set_report,
+@@ -716,6 +790,16 @@ const our_descriptor_def_t our_descriptors[] = {
+         .passthrough_map = xac_compat_passthrough_map,
+         .passthrough_map_length = sizeof(xac_compat_passthrough_map) / sizeof(xac_compat_passthrough_map[0]),
+     },
++    {
++        .idx = 6,
++        .descriptor = our_report_descriptor_mouse,
++        .descriptor_length = sizeof(our_report_descriptor_mouse),
++        .handle_received_report = do_handle_received_report,
++        .handle_get_report = kb_mouse_handle_get_report,
++        .handle_set_report = kb_mouse_handle_set_report,
++        .set_report_synchronous = kb_mouse_set_report_synchronous,
++        .should_cause_wakeup = kb_mouse_should_cause_wakeup,
++    },
+ };
+ 
+ const uint8_t config_report_descriptor[] = {
+diff --git a/firmware/src/our_descriptor.h b/firmware/src/our_descriptor.h
+index f96f4f7..4115219 100644
+--- a/firmware/src/our_descriptor.h
++++ b/firmware/src/our_descriptor.h
+@@ -13,7 +13,7 @@
+ 
+ #define MAX_INPUT_REPORT_ID 3
+ 
+-#define NOUR_DESCRIPTORS 6
++#define NOUR_DESCRIPTORS 7
+ 
+ typedef void (*device_connected_t)(uint16_t interface, uint16_t vid, uint16_t pid);
+ typedef void (*device_disconnected_t)(uint8_t dev_addr);
+@@ -33,6 +33,7 @@ struct our_descriptor_def_t {
+     uint8_t idx;
+     const uint8_t* descriptor;
+     uint32_t descriptor_length;
++    bool boot_keyboard = false;  // is it announced as a keyboard that a BIOS can use?
+     uint16_t vid = 0;
+     uint16_t pid = 0;
+     device_connected_t device_connected = nullptr;
+diff --git a/firmware/src/tinyusb_stuff.cc b/firmware/src/tinyusb_stuff.cc
+index 9c49a7f..f39aaa6 100644
+--- a/firmware/src/tinyusb_stuff.cc
++++ b/firmware/src/tinyusb_stuff.cc
+@@ -95,6 +95,12 @@ const uint8_t configuration_descriptor5[] = {
+     TUD_HID_DESCRIPTOR(1, 0, HID_ITF_PROTOCOL_NONE, config_report_descriptor_length, 0x83, CFG_TUD_HID_EP_BUFSIZE, 1),
+ };
+ 
++const uint8_t configuration_descriptor6[] = {
++    TUD_CONFIG_DESCRIPTOR(1, 2, 0, TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_HID_DESC_LEN, TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
++    TUD_HID_DESCRIPTOR(0, 0, HID_ITF_PROTOCOL_NONE, our_descriptors[6].descriptor_length, 0x81, CFG_TUD_HID_EP_BUFSIZE, 1),
++    TUD_HID_DESCRIPTOR(1, 0, HID_ITF_PROTOCOL_NONE, config_report_descriptor_length, 0x83, CFG_TUD_HID_EP_BUFSIZE, 1),
++};
++
+ const uint8_t* configuration_descriptors[] = {
+     configuration_descriptor0,
+     configuration_descriptor1,
+@@ -102,6 +108,7 @@ const uint8_t* configuration_descriptors[] = {
+     configuration_descriptor3,
+     configuration_descriptor4,
+     configuration_descriptor5,
++    configuration_descriptor6,
+ };
+ 
+ char const* string_desc_arr[] = {
+@@ -223,6 +230,9 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t rep
+ 
+ void tud_hid_set_protocol_cb(uint8_t instance, uint8_t protocol) {
+     printf("tud_hid_set_protocol_cb %d %d\n", instance, protocol);
++    if ((instance != 0) || !our_descriptor->boot_keyboard) {
++        return;  // nobody should ask, but the boot layout is a keyboard and we didn't say that we are one
++    }
+     boot_protocol_keyboard = (protocol == HID_PROTOCOL_BOOT);
+     boot_protocol_updated = true;
+     // What we've sent so far may have been in the other layout, and our inputs start over.

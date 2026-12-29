@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 04:15:18 +0000
+Date: Tue, 29 Dec 2026 04:51:16 +0000
 Subject: [PATCH] BENCH ONLY: stage a firmware stop and a slow save
 
 For cases 11 and 13 of the release test. Not to be offered upstream, and not
@@ -10,7 +10,7 @@ to be put on a box that somebody uses.
  1 file changed, 33 insertions(+)
 
 diff --git a/firmware/src/main.cc b/firmware/src/main.cc
-index c000305..ba96a63 100644
+index 53c2d62..7adb9d4 100644
 --- a/firmware/src/main.cc
 +++ b/firmware/src/main.cc
 @@ -146,12 +146,44 @@ bool read_adc() {

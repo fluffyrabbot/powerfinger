@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: PowerFinger contributors <noreply@example.invalid>
-Date: Tue, 29 Dec 2026 04:01:51 +0000
+Date: Tue, 29 Dec 2026 04:41:55 +0000
 Subject: [PATCH] Add an access box build with stricter rules for letting go
 
 A sticky mapping to a mouse button lets a person drag without pressing
@@ -19,13 +19,18 @@ the risky one. With -DACCESS_BOX=ON:
 - Readings of a GPIO pin are weighed against each other, so a press or
   release counts after about 5 ms, and interference doesn't.
 - MIDI devices are ignored.
+- It's always a mouse and nothing else, whatever emulated device type is
+  configured.
 - The watchdog is on, at 250 ms.
 ---
- firmware/CMakeLists.txt  |  10 +
- firmware/src/our_gpio.cc |  25 ++
- firmware/src/our_gpio.h  |   1 +
- firmware/src/remapper.cc | 519 +++++++++++++++++++++++++++++++++------
- 4 files changed, 485 insertions(+), 70 deletions(-)
+ firmware/CMakeLists.txt        |  10 +
+ firmware/src/main.cc           |   2 +-
+ firmware/src/our_descriptor.cc |  10 +
+ firmware/src/our_descriptor.h  |   1 +
+ firmware/src/our_gpio.cc       |  25 ++
+ firmware/src/our_gpio.h        |   1 +
+ firmware/src/remapper.cc       | 509 ++++++++++++++++++++++++++++-----
+ 7 files changed, 486 insertions(+), 72 deletions(-)
 
 diff --git a/firmware/CMakeLists.txt b/firmware/CMakeLists.txt
 index 15826df..f485e9e 100644
@@ -48,6 +53,52 @@ index 15826df..f485e9e 100644
  target_compile_definitions(remapper PRIVATE WATCHDOG_MS=${WATCHDOG_MS})
  
  pico_set_binary_type(remapper copy_to_ram)
+diff --git a/firmware/src/main.cc b/firmware/src/main.cc
+index c000305..53c2d62 100644
+--- a/firmware/src/main.cc
++++ b/firmware/src/main.cc
+@@ -243,7 +243,7 @@ int main() {
+ #endif
+     tick_init();
+     load_config(persisted_config_ok(FLASH_CONFIG_IN_MEMORY) ? FLASH_CONFIG_IN_MEMORY : FLASH_CONFIG_COPY_IN_MEMORY);
+-    our_descriptor = &our_descriptors[our_descriptor_number];
++    our_descriptor = chosen_descriptor();
+     parse_our_descriptor();
+     set_mapping_from_config();
+     board_init();
+diff --git a/firmware/src/our_descriptor.cc b/firmware/src/our_descriptor.cc
+index e7f595f..455189a 100644
+--- a/firmware/src/our_descriptor.cc
++++ b/firmware/src/our_descriptor.cc
+@@ -802,6 +802,16 @@ const our_descriptor_def_t our_descriptors[] = {
+     },
+ };
+ 
++const our_descriptor_def_t* chosen_descriptor() {
++#ifdef ACCESS_BOX
++    // Always the mouse, whatever the configuration says. A keyboard could take away the
++    // on-screen keyboard that somebody types with.
++    return &our_descriptors[6];
++#else
++    return &our_descriptors[our_descriptor_number];
++#endif
++}
++
+ const uint8_t config_report_descriptor[] = {
+     0x06, 0x00, 0xFF,        // Usage Page (Vendor Defined 0xFF00)
+     0x09, 0x20,              // Usage (0x20)
+diff --git a/firmware/src/our_descriptor.h b/firmware/src/our_descriptor.h
+index 4115219..d608202 100644
+--- a/firmware/src/our_descriptor.h
++++ b/firmware/src/our_descriptor.h
+@@ -59,6 +59,7 @@ struct our_descriptor_def_t {
+ };
+ 
+ extern const our_descriptor_def_t our_descriptors[];
++const our_descriptor_def_t* chosen_descriptor();
+ 
+ extern const uint8_t config_report_descriptor[];
+ extern const uint32_t config_report_descriptor_length;
 diff --git a/firmware/src/our_gpio.cc b/firmware/src/our_gpio.cc
 index 1ca7255..2de835a 100644
 --- a/firmware/src/our_gpio.cc
@@ -104,7 +155,7 @@ index d19389a..64407a3 100644
  
  #endif
 diff --git a/firmware/src/remapper.cc b/firmware/src/remapper.cc
-index 6c7baa9..1b96c43 100644
+index 6c7baa9..5a6f1fe 100644
 --- a/firmware/src/remapper.cc
 +++ b/firmware/src/remapper.cc
 @@ -14,6 +14,9 @@
@@ -228,7 +279,7 @@ index 6c7baa9..1b96c43 100644
  static bool is_sent_to_computer(uint32_t target) {
      for (auto const& array_usage : our_array_range_usages) {
          if ((target >= array_usage.usage) && (target <= array_usage.usage_def.usage_maximum)) {
-@@ -438,12 +527,327 @@ static void make_neutral(uint8_t* report, uint8_t report_id) {
+@@ -438,12 +527,320 @@ static void make_neutral(uint8_t* report, uint8_t report_id) {
      }
  }
  
@@ -318,9 +369,6 @@ index 6c7baa9..1b96c43 100644
 +    my_mutex_enter(MutexId::THEIR_USAGES);
 +    for (auto const& [interface_, usages] : their_used_usages) {
 +        uint16_t interface = interface_;
-+        if (interface == OUR_OUT_INTERFACE) {
-+            continue;  // that's the computer telling us about its LEDs, not somebody pressing something
-+        }
 +        for_each_press_usage(interface, [&](uint8_t report_id, uint32_t usage, bool one_bit) {
 +            if (which(usage) && lift_input(usage, interface, one_bit)) {
 +                held_inputs.push_back((held_input_t){ .interface = interface, .usage = usage });
@@ -500,10 +548,6 @@ index 6c7baa9..1b96c43 100644
 +// Looks at a report we've just read. Inputs that are held off stay up until the
 +// report says that they are. Called with THEIR_USAGES locked.
 +static void hold_off_report(uint16_t interface, uint8_t report_id) {
-+    if (interface == OUR_OUT_INTERFACE) {
-+        return;
-+    }
-+
 +    for (auto it = held_inputs.begin(); it != held_inputs.end();) {
 +        bool found = false;
 +        bool went_up = false;
@@ -557,7 +601,7 @@ index 6c7baa9..1b96c43 100644
              for (auto const& map_source : rev_map.sources) {
                  if (map_source.sticky) {
                      *map_source.sticky_state &= ~map_source.layer_mask;
-@@ -480,6 +884,11 @@ static void release_all(Release release) {
+@@ -480,6 +877,11 @@ static void release_all(Release release) {
  }
  
  void set_mapping_from_config() {
@@ -569,7 +613,7 @@ index 6c7baa9..1b96c43 100644
      // (hub_port+target, source) pairs, grouped by target further down. This used to be
      // a map of vectors, but that takes two allocations per target and this function
      // runs into the heap limit on platforms with less RAM to spare.
-@@ -1266,6 +1675,10 @@ void process_mapping(bool auto_repeat) {
+@@ -1266,6 +1668,10 @@ void process_mapping(bool auto_repeat) {
      uint64_t now = get_time();
      frame_counter++;
  
@@ -580,7 +624,7 @@ index 6c7baa9..1b96c43 100644
      for (auto& tap_hold : tap_hold_usages) {
          if ((*tap_hold.input_state != 0) && (*(tap_hold.input_state + PREV_STATE_OFFSET) == 0)) {
              tap_hold.pressed_at = now;
-@@ -1352,6 +1765,10 @@ void process_mapping(bool auto_repeat) {
+@@ -1352,6 +1758,10 @@ void process_mapping(bool auto_repeat) {
          *reg_ptr.state_ptr = *reg_ptr.register_ptr;
      }
  
@@ -591,7 +635,16 @@ index 6c7baa9..1b96c43 100644
      // queue triggered macros
      for (auto const& rev_map : reverse_mapping_macros) {
          uint16_t macro = (rev_map.target & 0xFFFF) - 1;
-@@ -1873,6 +2290,10 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
+@@ -1623,7 +2033,7 @@ bool send_report(send_report_t do_send_report, bool keep_if_refused) {
+     uint8_t report_id = outgoing_reports[or_head][0];
+ 
+     bool sent = false;
+-    if (suspended || (our_descriptor == &our_descriptors[our_descriptor_number])) {
++    if (suspended || (our_descriptor == chosen_descriptor())) {
+         sent = do_send_report(0, outgoing_reports[or_head], report_sizes[report_id] + 1);
+         if (!sent && keep_if_refused) {
+             // Try again later. This could be the report that lets go of a button.
+@@ -1873,6 +2283,10 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
                  read_input_range(report, len, their.usage, their.usage_def, interface_idx, hub_port);
              }
          }
@@ -602,7 +655,7 @@ index 6c7baa9..1b96c43 100644
      }
  
      if (monitor_enabled) {
-@@ -1920,6 +2341,11 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
+@@ -1920,6 +2334,11 @@ void do_handle_received_report(const uint8_t* report, int len, uint16_t interfac
  }
  
  void handle_received_midi(uint8_t hub_port, uint8_t* midi_msg) {
@@ -614,19 +667,7 @@ index 6c7baa9..1b96c43 100644
      if (hub_port == 0) {
          hub_port = HUB_PORT_NONE;
      }
-@@ -2238,6 +2664,11 @@ void update_their_descriptor_derivates() {
- }
- 
- void parse_our_descriptor() {
-+#ifdef ACCESS_BOX
-+    // The BIOS uses a layout without mouse buttons, so we lose sight of those.
-+    known_reports.clear();
-+#endif
-+
-     std::unordered_map<uint8_t, std::unordered_map<uint32_t, usage_def_t>> our_feature_usages;
- 
-     our_usages.clear();
-@@ -2348,79 +2779,19 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
+@@ -2348,79 +2767,19 @@ void device_connected_callback(uint16_t interface, uint16_t vid, uint16_t pid, u
      }
  }
  
@@ -715,7 +756,7 @@ index 6c7baa9..1b96c43 100644
      for (auto const& [interface_, report_id_usages_map] : their_used_usages) {
          uint16_t interface = interface_;
          if (interface >> 8 != dev_addr) {
-@@ -2431,6 +2802,14 @@ static void release_device_inputs(uint8_t dev_addr) {
+@@ -2431,6 +2790,14 @@ static void release_device_inputs(uint8_t dev_addr) {
          });
          for (auto const& [report_id, usages] : report_id_usages_map) {
              for (auto const& their : usages) {

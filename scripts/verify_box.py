@@ -96,7 +96,7 @@ def preflight(source):
 def unpack(source, folder, patches):
     """A copy of the source with the patches applied. The clone itself is never changed."""
     folder.mkdir()
-    archive = subprocess.run(["git", "-C", str(source), "archive", "HEAD", "firmware"], check=True, stdout=subprocess.PIPE).stdout
+    archive = subprocess.run(["git", "-C", str(source), "archive", "HEAD", "firmware", "config-tool-web"], check=True, stdout=subprocess.PIPE).stdout
     subprocess.run(["tar", "-x", "-C", str(folder)], input=archive, check=True)
     for module in list(PINS)[1:]:
         (folder / module).rmdir()

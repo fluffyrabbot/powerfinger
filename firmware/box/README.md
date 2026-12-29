@@ -21,10 +21,11 @@ on a real board comes next. Nobody uses a box before it passes.
 | 0005 | If the settings tool goes away during a save, the box restarts after five seconds | Every switch and mouse stops working, with the button still down |
 | 0006 | Two copies of the settings, so one is good at every moment | A power cut during a save can leave every switch dead |
 | 0007 | Optional watchdog. The box restarts if the firmware stops | The button stays down until the box is unplugged |
-| 0008 | The access box build. See below | |
+| 0008 | A device type that is only a mouse. The settings page can choose it | Both types with a mouse also announce a keyboard, twice |
+| 0009 | The access box build. See below | |
 
-0001 to 0007 are for everyone, so offer them upstream first. Keep here only what
-upstream declines. 0008 follows the [box's own rules](../../hardware/box/README.md#letting-go),
+0001 to 0008 are for everyone, so offer them upstream first. Keep here only what
+upstream declines. 0009 follows the [box's own rules](../../hardware/box/README.md#letting-go),
 which are stricter than most people want:
 
 - A held drag starts only if no other button or switch was down at the same time,
@@ -36,20 +37,30 @@ which are stricter than most people want:
   long lead does nothing.
 - MIDI devices are ignored, because the box can't tell when one has stopped answering.
 - The watchdog is on, at 250 ms.
+- The box is always a mouse and nothing else. It ignores the device type in the
+  settings, so nobody can turn it into a keyboard by accident. The settings page still
+  shows the type that was saved.
 
 ## What is not written
 
 In this order:
 
-1. Mouse-only identity. Both mouse identities also announce a keyboard, in the
-   report layout and again as a boot keyboard. See `our_descriptor.cc`, and
-   `configuration_descriptor0` in `tinyusb_stuff.cc`.
-2. The lever, which must let go of everything at 0.
-3. The socket jobs built in, so a box with no settings still clicks.
-4. Steady click, held-drag lamp and tones, pause and scroll, as one module.
+1. The lever, which must let go of everything at 0.
+2. The socket jobs built in, so a box with no settings still clicks.
+3. Steady click, held-drag lamp and tones, pause and scroll, as one module.
 
 ## Known limits
 
+- **No keys.** A keyboard plugged into the box does nothing, and nor does a switch
+  mapped to a key. That includes the keyboard of a wireless set that shares one
+  receiver with the mouse. Plug keyboards straight into the computer.
+- **Waking the computer.** A press asks a sleeping computer to wake, but the computer
+  decides. Linux lets keyboards do that and not mice, until somebody turns it on for the
+  box. Stock firmware gets through because it says it is a keyboard. Other systems have
+  not been tried.
+- **On-screen keyboards.** Nobody has checked yet that a tablet keeps its on-screen
+  keyboard with the box plugged in. The [release test](../../hardware/box/README.md#on-screen-keyboard)
+  says how.
 - **A short click on waking.** A computer stops asking for reports just before it
   sleeps. If a report with the button down is waiting then, the computer reads it
   when it wakes, followed at once by the release. Nothing stays down. Stock firmware

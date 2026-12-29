@@ -266,12 +266,14 @@ public:
         while (w.mount_at) run(10);
         run(100);
     }
-    // Some start-up screens ask for a simpler kind of keyboard, without a mouse.
-    void restart_computer_through_bios() {
+    // Some start-up screens ask for a simpler kind of keyboard, without a mouse. They
+    // shouldn't ask something that is only a mouse, but this one does.
+    void restart_computer_through_bios(const std::function<void()>& use_mice = nullptr) {
         restart_computer();
         w.bus[w.bus_tail++ % kQueue] = Bus::BootProtocol;
         run(50);
-        for (int i = 0; i < kDevices; i++) {
+        if (use_mice) use_mice();
+        for (int i = 0; !use_mice && i < kDevices; i++) {
             if (plugged(i) && w.devices[i].kind != Kind::Keyboard && w.devices[i].kind != Kind::Gamepad) move(i);
         }
         w.buttons = 0;
@@ -351,6 +353,16 @@ public:
         for (int i = 0; i < 2; i++) {
             close(kDrag); run(drag_flags == kHold ? 300 : 50); open(kDrag); run(50);
             REQUIRE(!!w.buttons == !i, "the drag switch no longer works");
+        }
+    }
+    // Not just the shape of it: a computer or a tablet that finds a keyboard anywhere
+    // may put its on-screen keyboard away.
+    void must_be_only_a_mouse() {
+        REQUIRE(w.collection_count == 1 && w.collections[0] == 0x00010002, "it says that it is something else than a mouse");
+        REQUIRE(w.interface_class == 3 && w.interface_subclass == 0 && w.interface_protocol == 0, "the interface says that it is a keyboard");
+        REQUIRE(!(w.pages_seen & (1u << 0x07 | 1u << 0x08)), "it has keys or keyboard lights");
+        for (int id = 0; id < 256; id++) {
+            REQUIRE(w.input_bits[id] == (id == 1 ? 72 : 0), "report " + std::to_string(id) + " is not what a mouse sends");
         }
     }
     // Lets go of everything, then checks that ordinary use still works.
@@ -709,6 +721,49 @@ static std::vector<Check> all_checks() {
         b.w.pedal_unplugged = true; b.run(200);
         REQUIRE(!memcmp(before.data(), b.w.last_report, 16), "the stick moved");
     }, Check::NotBox);
+    // Everybody can choose this type. The box is always this, whatever is chosen.
+    for (int type = kBox ? 0 : 6; type <= 6; type++) {
+        check("mouse only: device type " + std::to_string(type) + " is a mouse and nothing else", [type](Bench& b) {
+            b.settings.our_descriptor_number = type;
+            b.mappings.push_back(map(kSparePin, 0x00070004));  // a switch for a key
+            b.start_unchecked();
+            b.power_off(); b.power_on(); b.run(800);
+            b.must_be_only_a_mouse();
+            b.move(0);
+            b.must_still_work();
+            int64_t x = b.w.x, wheel = b.w.wheel;
+            b.mouse(0, 0, 7, 0, 1); b.run(20);
+            REQUIRE(b.w.x == x + 7 && b.w.wheel != wheel, "it does not move or scroll");
+            // Keys have nowhere to go.
+            b.plug(1, Kind::Keyboard, 1, 1); b.run(400);
+            uint32_t reports = b.w.reports_read;
+            b.key(1, 0x04); b.key(1, 0); b.tap(kSpare);
+            REQUIRE(b.w.reports_read == reports, "a key was sent");
+            // A press still wakes the computer.
+            b.sleep(); b.run(500);
+            b.mouse(0, kLeft); b.run(100); b.mouse(0, 0); b.run(50);
+            REQUIRE(!b.w.asleep, "a press does not wake the computer");
+            b.must_still_work();
+        });
+    }
+    check("mouse only: a BIOS cannot turn it into a keyboard", [](Bench& b) {
+        b.settings.our_descriptor_number = 6;
+        b.start_unchecked();
+        b.power_off(); b.power_on(); b.run(800);
+        b.move(0);
+        for (Bus protocol : {Bus::BootProtocol, Bus::NormalProtocol}) {
+            b.mouse(0, kLeft); b.run(20);
+            b.must_be_down("before the BIOS asked");
+            b.w.bus[b.w.bus_tail++ % kQueue] = protocol;
+            b.run(50);
+            b.mouse(0, kLeft, 3); b.run(20);
+            b.must_be_down("because nothing changed");
+            b.mouse(0, 0); b.run(20);
+            b.must_be_up("after letting go");
+        }
+        b.must_still_work();
+        b.must_be_only_a_mouse();
+    });
     check("an empty answer is not a lost mouse", [](Bench& b) {
         b.start();
         b.mouse(0, kLeft); b.run(20);
@@ -814,7 +869,7 @@ static std::vector<Check> all_checks() {
         b.sleep(); b.run(1000); b.wake(); b.run(200);
         b.tap(kClick);
         REQUIRE(b.w.position_changes == changes, "the pointer jumped");
-    });
+    }, Check::NotBox);
     check("an absolute pointer that was never used stays where it is too", [](Bench& b) {
         b.settings.our_descriptor_number = 1;
         b.start();
@@ -822,7 +877,7 @@ static std::vector<Check> all_checks() {
         uint32_t reports = b.w.mouse_reports;
         b.sleep(); b.run(1000); b.wake(); b.run(200);
         REQUIRE(b.w.mouse_reports == reports, "the pointer jumped to the corner");
-    });
+    }, Check::NotBox);
     check("a gamepad says where its sticks are, before and after sleep", [](Bench& b) {
         b.settings.our_descriptor_number = 5;
         b.expression_value(250);
@@ -835,7 +890,7 @@ static std::vector<Check> all_checks() {
         std::vector<uint8_t> before(b.w.last_report, b.w.last_report + 16);
         b.sleep(); b.run(1000); b.wake(); b.run(200);
         REQUIRE(!memcmp(before.data(), b.w.last_report, 16), "the computer has the stick somewhere else after sleep");
-    });
+    }, Check::NotBox);
     check("a gamepad at rest says so when it is plugged in", [](Bench& b) {
         for (int type = 2; type <= 5; type++) {
             b.settings.our_descriptor_number = type;
@@ -846,7 +901,7 @@ static std::vector<Check> all_checks() {
             REQUIRE(b.w.reports_read > 0, "the computer was never told, type " + std::to_string(type));
             b.power_off();
         }
-    });
+    }, Check::NotBox);
     check("letting go of everything stops a macro", [](Bench& b) {
         b.settings.macro_entry_duration = 99;
         b.macro = {kMiddleButton, 0, 0, 0, kRightButton};
@@ -891,7 +946,7 @@ static std::vector<Check> all_checks() {
             b.must_be_up("after letting go");
         }
         b.must_still_work();
-    });
+    }, Check::NotBox);
     check("falling asleep in the middle of a turn does not wake the computer", [](Bench& b) {
         b.start();
         b.tap(kDrag);
@@ -999,7 +1054,7 @@ static std::vector<Check> all_checks() {
         b.caps_lock_light(false); b.run(20);
         b.must_be_up("with the light off");
         b.must_still_work();
-    });
+    }, Check::NotBox);
     check("a sticky switch that isn't for the computer stays on over sleep", [](Bench& b) {
         b.mappings = {map(kSparePin, kOutputPin, kSticky), map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky)};
         b.start();
@@ -1211,6 +1266,7 @@ static std::vector<Check> all_checks() {
         b.must_still_work();
     }, Check::OnlyBox);
     check("held drag: losing a keyboard does not drop it, or anything else ordinary", [](Bench& b) {
+        b.mappings.push_back(map(kF1, kRightButton));  // so that the box has a use for it
         b.start();
         b.plug(1, Kind::Keyboard, 1, 1); b.run(400);
         b.key(1, 0);
@@ -1268,9 +1324,9 @@ static std::vector<Check> all_checks() {
         b.must_be_up("after the second press");
         b.must_still_work();
     }, Check::OnlyBox);
-    check("held drag: hitting a scroll or key switch as well does not start one", [](Bench& b) {
+    check("held drag: hitting a scroll or macro switch as well does not start one", [](Bench& b) {
         b.macro = {0x00070005};
-        for (auto other : {map(kSparePin, 0x00010038), map(kSparePin, 0x00070004), map(kSparePin, kMacro1)}) {
+        for (auto other : {map(kSparePin, 0x00010038), map(kSparePin, kMacro1)}) {
             b.start({map(kClickPin, kLeftButton), map(kDragPin, kLeftButton, kSticky), other});
             for (int offset = -12; offset <= 12; offset += 4) {
                 b.w.closed = offset < 0 ? kDrag : kSpare; b.run(abs(offset));
@@ -1678,15 +1734,15 @@ static void presses_and_faults(Bench& b, unsigned seed) {
             case 4: {
                 bool bios = pick(2);
                 history += bios ? " restart the computer through a BIOS" : " restart the computer";
-                bool there[2] = {b.plugged(0), b.plugged(1)};
-                if (bios) b.restart_computer_through_bios(); else b.restart_computer([&] { if (pick(2)) meanwhile(); });
+                auto use_mice = [&] { for (int m = 0; m < 2; m++) if (b.plugged(m)) { report(m, 3); b.run(8); report(m, -3); b.run(8); } };
+                if (bios) b.restart_computer_through_bios(use_mice); else b.restart_computer([&] { if (pick(2)) meanwhile(); });
                 model.computer_was_away();
                 // A keyboard-only layout has no place for mouse buttons, so they start from nothing.
+                // The box is only a mouse, so it takes no notice.
                 if (bios && !kBox) for (int i = 0; i < 8; i++) {
                     model.inputs[i].counts = false;
                     if (i >= 2) model.inputs[i].down = false;
                 }
-                if (bios && kBox) for (int m = 0; m < 2; m++) if (there[m]) model.met[m] = false;
                 break;
             }
             case 5:
@@ -1762,6 +1818,7 @@ static bool try_check(const std::function<void(Bench&)>& check, std::string& why
     Bench bench;
     try {
         check(bench);
+        REQUIRE(bench.w.undeclared == 0, "it sent " + std::to_string(bench.w.undeclared) + " reports that it had not announced");
         return true;
     } catch (Failed& f) {
         why = f.why;

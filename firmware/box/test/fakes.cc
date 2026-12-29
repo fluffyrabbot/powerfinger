@@ -71,6 +71,55 @@ void sim::end_firmware(Stop why) {
     _exit(0);
 }
 
+// Reads the descriptors like a computer does when it meets the box.
+static void computer_meets_box() {
+    World& w = *world;
+    w.collection_count = 0;
+    w.pages_seen = 0;
+    w.boot_layout = false;
+    memset(w.input_bits, 0, sizeof(w.input_bits));
+
+    const uint8_t* c = tud_descriptor_configuration_cb(0);
+    int total = c[2] | c[3] << 8, descriptor_length = 0;
+    bool first_interface = false;
+    for (int i = 0; i < total; i += c[i]) {
+        if (c[i + 1] == TUSB_DESC_INTERFACE) {
+            first_interface = c[i + 2] == 0;
+            if (first_interface) {
+                w.interface_class = c[i + 5];
+                w.interface_subclass = c[i + 6];
+                w.interface_protocol = c[i + 7];
+            }
+        } else if (first_interface && c[i + 1] == HID_DESC_TYPE_HID) {
+            descriptor_length = c[i + 7] | c[i + 8] << 8;
+        }
+    }
+
+    const uint8_t* d = tud_hid_descriptor_report_cb(0);
+    uint32_t page = 0, usage = 0, size = 0, count = 0;
+    int depth = 0, id = 0;
+    for (int i = 0; i < descriptor_length;) {
+        int length = d[i] & 3;
+        if (length == 3) length = 4;
+        uint32_t value = 0;
+        for (int b = 0; b < length; b++) value |= (uint32_t) d[i + 1 + b] << (8 * b);
+        switch (d[i] & 0xFC) {
+            case 0x04: page = value; break;
+            case 0x08: if (!usage) usage = value; break;
+            case 0x74: size = value; break;
+            case 0x84: id = value; break;
+            case 0x94: count = value; break;
+            case 0xA0: if (depth++ == 0 && w.collection_count < 8) w.collections[w.collection_count++] = page << 16 | usage; break;
+            case 0xC0: depth--; break;
+            case 0x80: w.input_bits[id] += size * count; [[fallthrough]];
+            case 0x90: if (!(value & 1) && page < 32) w.pages_seen |= 1u << page; break;
+        }
+        if ((d[i] & 0x0C) == 0) usage = 0;  // a main item uses up the usages before it
+        i += 1 + length;
+    }
+    if (depth != 0) w.collection_count = -1;
+}
+
 static void computer_fetches_report() {
     if (!world->configured || world->asleep || !world->polling || !world->endpoint_full) {
         return;
@@ -78,6 +127,9 @@ static void computer_fetches_report() {
     world->endpoint_full = false;
     const uint8_t* r = world->endpoint;
     world->reports_read++;
+    if (!world->boot_layout && world->input_bits[r[0]] != 8 * (world->endpoint_len - 1)) {
+        world->undeclared++;
+    }
     memset(world->last_report, 0, sizeof(world->last_report));
     memcpy(world->last_report, r, world->endpoint_len < sizeof(world->last_report) ? world->endpoint_len : sizeof(world->last_report));
     if (r[0] == 1) {  // our mouse report: ID, buttons, X, Y, wheel, pan
@@ -333,8 +385,14 @@ void tud_task_ext(uint32_t, bool) {
         switch (world->bus[world->bus_head++ % kQueue]) {
             case Bus::Suspend: tud_suspend_cb(world->may_wake); break;
             case Bus::Resume: tud_resume_cb(); break;
-            case Bus::Mount: tud_mount_cb(); break;
-            case Bus::BootProtocol: tud_hid_set_protocol_cb(0, HID_PROTOCOL_BOOT); break;
+            case Bus::Mount:
+                computer_meets_box();
+                tud_mount_cb();
+                break;
+            case Bus::BootProtocol:
+                world->boot_layout = world->interface_subclass == HID_SUBCLASS_BOOT;
+                tud_hid_set_protocol_cb(0, HID_PROTOCOL_BOOT);
+                break;
             case Bus::NormalProtocol: tud_hid_set_protocol_cb(0, HID_PROTOCOL_REPORT); break;
         }
     }
