@@ -31,7 +31,9 @@ cmake_install.cmake
 
 # IDE
 .vscode/
-.claude/
+# Local agent state stays private. Shared workflows are project tools.
+.claude/*
+!.claude/workflows/
 
 # KiCad per-user state (ProjectLocal)
 *.kicad_prl
