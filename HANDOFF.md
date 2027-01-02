@@ -1,15 +1,37 @@
 # PowerFinger integration status
 
 The [active checklist](docs/ACTIVE-LANE-CHECKLIST.md) defines the validation
-order. Use [P1](hardware/shared/P1/README.md) for new input experiments.
-Hold fabrication, orders, cells and wear. The older R30 is an off-body
-reference. No physical gate is closed by a firmware build or PCB check.
+order. [C2](hardware/compact/README.md) is the standalone compact pointer design
+for review (ring, pen and puck). Use [P1](hardware/shared/P1/README.md) only for
+interchangeable bench input comparisons. Hold fabrication, orders, cells and
+wear. The older R30 and USB hub remain off-body research hardware. No physical
+gate is closed by a firmware build or PCB check.
 
-## P1 first
+## C2 compact review first
+
+- Inspect [hardware/compact/README.md](hardware/compact/README.md),
+  [ELECTRICAL.md](hardware/compact/ELECTRICAL.md),
+  [MECHANICAL.md](hardware/compact/MECHANICAL.md),
+  [SOURCING.md](hardware/compact/SOURCING.md) and
+  [BRINGUP.md](hardware/compact/BRINGUP.md).
+- Run `scripts/verify-firmware-local.sh --fast`, `python3 scripts/compact_cost.py`
+  and `python3 scripts/compact_limits.py` for local software, cost and power
+  limit checks. With KiCad and OpenSCAD, run `python3 scripts/compact_review.py`
+  for rotatable models, paper outlines, copper tracing and cost sheets.
+- Review [firmware/compact/README.md](firmware/compact/README.md). Each C2
+  device has a direct BLE path with the optical rail and HID output disabled in
+  the default image. Build radio images separately with
+  `python3 scripts/verify_compact.py --all` and the pinned Zephyr toolchain. Do
+  not interchange C2 firmware, wiring, packs or contracts with R30, P1 or the
+  USB hub.
+
+## P1 comparison bench
 
 - Open the [offline comparison](companion/web/comparison/index.html) with a
-  working pointer. Compare click placement and support using the
-  [same tracking system](docs/BENCH-INPUT-COMPARISON.md).
+  working pointer and **Practice only**. Compare click placement and support
+  using the [same tracking system](docs/BENCH-INPUT-COMPARISON.md). Use the
+  [P1 paper fit sheet](companion/web/comparison/fit.html) only for P1 donor
+  mounts; print C2 outlines separately.
 - Check the [controller and three plug-in modules](hardware/shared/P1/ELECTRICAL.md).
   Use external supervised charging only after a separate pack decision.
   No charger, USB power or cell belongs on the P1 bench.

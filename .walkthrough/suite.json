@@ -1,8 +1,18 @@
 {
   "schema_version": 1,
-  "title": "PowerFinger local bench",
-  "summary": "Practice with an ordinary pointing device before qualifying a fixture. No hardware connection needed.",
+  "title": "PowerFinger local review & bench",
+  "summary": "Review standalone C2 compact devices, practice offline comparison tasks, verify P1 fit/cost projections, and test the research hub companion. No hardware connection needed.",
   "items": [
+    {
+      "id": "c2-compact",
+      "title": "Review C2 standalone devices, BOM ceilings, and power limits",
+      "surface": "cli",
+      "section": "C2 compact design",
+      "prompt": "Check the ring ($14.32 <= $15), puck ($13.86 <= $25), and pen ($15.71 <= $25) material projections, verify the unpriced optical/pack allowances, and confirm the 1.875 mA / 248.6 pF electrical limits and C2 input state machine checks pass.",
+      "watched_paths": ["hardware/compact/**", "firmware/compact/**", "firmware/test/test_compact.c", "scripts/compact_*.py", "scripts/test_compact.py"],
+      "stage": {"command": "open hardware/compact"},
+      "auto_check": {"command": "python3 scripts/compact_cost.py && python3 scripts/compact_limits.py && python3 -m unittest scripts.test_compact && cmake -S firmware/test -B build-test && cmake --build build-test --target compact_tests && ./build-test/compact_tests", "timeout_seconds": 45}
+    },
     {
       "id": "input-tasks",
       "title": "Set up a comparison",
@@ -34,14 +44,34 @@
       "auto_check": {"command": "node --test companion/test/comparison.test.mjs", "timeout_seconds": 30}
     },
     {
+      "id": "p1-fit",
+      "title": "Check P1 donor fit sheet and clearances",
+      "surface": "web",
+      "section": "Before buying",
+      "prompt": "Enter donor mouse dimensions on the paper fit sheet, verify the ring-angle clearance warning at 40 degrees and the 145 mm total donor length limit, then reset and confirm the 1:1 SVG outline updates cleanly.",
+      "watched_paths": ["companion/web/comparison/fit.html", "companion/web/comparison/fit.js", "companion/test/web-browser.test.mjs"],
+      "stage": {"command": "open companion/web/comparison/fit.html"},
+      "auto_check": {"command": "node --check companion/web/comparison/fit.js && node --test companion/test/web-browser.test.mjs", "timeout_seconds": 30}
+    },
+    {
       "id": "p1-cost",
-      "title": "Inspect the projected build",
+      "title": "Inspect the projected P1 build",
       "surface": "cli",
       "section": "Before buying",
       "prompt": "Check which parts are only targets. Confirm the pen uses separate X and Y part numbers, and that the pack and harness are included in all complete units.",
       "watched_paths": ["hardware/shared/P1/*.csv", "scripts/check_p1.py", "scripts/p1_quote.py", "scripts/test_p1.py"],
       "stage": {"command": "open hardware/shared/P1"},
       "auto_check": {"command": "python3 -m unittest scripts.test_p1", "timeout_seconds": 30}
+    },
+    {
+      "id": "companion-web",
+      "title": "Inspect research USB hub Web Serial companion",
+      "surface": "web",
+      "section": "Research hub",
+      "prompt": "Serve the local companion via scripts/serve-companion-local.sh, verify Web Serial availability and offline CSP isolation, and exercise hub status, ring tuning, and disconnect/reconnect recovery.",
+      "watched_paths": ["companion/web/index.html", "companion/web/app.mjs", "companion/web/protocol.mjs", "companion/web/serial_session.mjs", "companion/test/protocol.test.mjs", "companion/test/web-browser.test.mjs"],
+      "stage": {"command": "open companion/README.md"},
+      "auto_check": {"command": "node --test companion/test/protocol.test.mjs companion/test/web-browser.test.mjs", "timeout_seconds": 30}
     }
   ]
 }

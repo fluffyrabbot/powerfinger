@@ -372,7 +372,10 @@ canvas.onpointermove=e=>{
   pitch=Math.max(-90,Math.min(90,drag.pitch+(e.clientY-drag.y)*.6));
   draw();
 };
-canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;draw();}};
+const stopDrag=e=>{if(drag?.id===e.pointerId){drag=null;draw();}};
+canvas.onpointerup=stopDrag;
+canvas.onpointercancel=stopDrag;
+canvas.onlostpointercapture=stopDrag;
 new ResizeObserver(draw).observe(canvas);
 choose("ring");
 </script>

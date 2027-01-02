@@ -153,7 +153,12 @@ function updateConnectionUi() {
 }
 
 function escapeText(value) {
-    return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
 }
 
 function renderHubInfo() {
@@ -374,37 +379,49 @@ async function syncKnownCommandState(command, response) {
     }
 }
 
-async function finishSuccessfulAction(successMessage, syncAfterSuccess) {
+async function finishSuccessfulAction(successMessage, syncAfterSuccess, session) {
     if (!syncAfterSuccess) {
-        setStatusNote(successMessage, "meta-pill-success");
+        if (!session || state.session === session) {
+            setStatusNote(successMessage, "meta-pill-success");
+        }
         return;
     }
 
     try {
         await syncAfterSuccess();
-        setStatusNote(successMessage, "meta-pill-success");
+        if (!session || state.session === session) {
+            setStatusNote(successMessage, "meta-pill-success");
+        }
     } catch (error) {
-        setStatusNote(
-            formatRefreshFailureMessage(successMessage, error),
-            "meta-pill-warning",
-        );
+        if (!session || state.session === session) {
+            setStatusNote(
+                formatRefreshFailureMessage(successMessage, error),
+                "meta-pill-warning",
+            );
+        }
     }
 }
 
-async function finishPartiallySuccessfulAction(partialMessage, syncAfterSuccess, error) {
+async function finishPartiallySuccessfulAction(partialMessage, syncAfterSuccess, error, session) {
     if (!syncAfterSuccess) {
-        setStatusNote(`${partialMessage} ${error.message}`, "meta-pill-warning");
+        if (!session || state.session === session) {
+            setStatusNote(`${partialMessage} ${error.message}`, "meta-pill-warning");
+        }
         return;
     }
 
     try {
         await syncAfterSuccess();
-        setStatusNote(`${partialMessage} ${error.message}`, "meta-pill-warning");
+        if (!session || state.session === session) {
+            setStatusNote(`${partialMessage} ${error.message}`, "meta-pill-warning");
+        }
     } catch (syncError) {
-        setStatusNote(
-            `${partialMessage} ${error.message}. Refresh failed: ${syncError.message}`,
-            "meta-pill-warning",
-        );
+        if (!session || state.session === session) {
+            setStatusNote(
+                `${partialMessage} ${error.message}. Refresh failed: ${syncError.message}`,
+                "meta-pill-warning",
+            );
+        }
     }
 }
 
@@ -466,7 +483,7 @@ function renderRoleCards() {
                                 </div>
                                 <div class="telemetry-stat">
                                     <span>Flags</span>
-                                    <strong>${describeDiagnosticsFlags(diagnostics)}</strong>
+                                    <strong>${escapeText(describeDiagnosticsFlags(diagnostics))}</strong>
                                 </div>
                             </div>
                         `
@@ -564,7 +581,7 @@ function renderRoleCards() {
                         <div class="ring-settings-header">
                             <div>
                                 <h4>Battery + diagnostics</h4>
-                                <p>${diagnosticsStatus}</p>
+                                <p>${escapeText(diagnosticsStatus)}</p>
                             </div>
                             <button
                                 class="secondary-button"
@@ -710,6 +727,7 @@ async function connectToHub() {
         throw error;
     }
     transcript.length = 0;
+    elements.transcriptOutput.textContent = "Session transcript will appear here.";
     setConnectionState("Connected", "meta-pill-success");
     setStatusNote("Hub connected. Loading snapshot…", "meta-pill-success");
     updateConnectionUi();
@@ -772,11 +790,11 @@ async function loadRingInfo(mac, announce = true) {
         throw new Error(`${response.errorCode} ${response.errorMessage}`);
     }
 
-    state.ringInfo[mac] = parseRingInfoResponse(response);
+    const ringInfo = parseRingInfoResponse(response);
+    state.ringInfo[ringInfo.mac] = ringInfo;
     renderRoleCards();
 
     if (announce) {
-        const ringInfo = state.ringInfo[mac];
         const rssiText = typeof ringInfo.rssiDbm === "number"
             ? ` RSSI ${ringInfo.rssiDbm} dBm.`
             : "";
@@ -785,6 +803,7 @@ async function loadRingInfo(mac, announce = true) {
             "meta-pill-success",
         );
     }
+    return ringInfo;
 }
 
 async function refreshConnectedRingInfo() {
@@ -841,13 +860,18 @@ async function refreshAllSnapshot() {
 }
 
 async function refreshAll() {
+    const session = state.session;
     setBusy(true);
 
     try {
         await refreshAllSnapshot();
-        setStatusNote("Snapshot refreshed from the hub.", "meta-pill-success");
+        if (!session || state.session === session) {
+            setStatusNote("Snapshot refreshed from the hub.", "meta-pill-success");
+        }
     } catch (error) {
-        setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            setStatusNote(error.message, "meta-pill-danger");
+        }
     } finally {
         setBusy(false);
     }
@@ -867,11 +891,12 @@ async function loadRingSettings(mac, announce = true) {
         throw new Error(`${response.errorCode} ${response.errorMessage}`);
     }
 
-    state.ringSettings[mac] = parseRingSettingsResponse(response);
+    const settings = parseRingSettingsResponse(response);
+    state.ringSettings[settings.mac] = settings;
     renderRoleCards();
 
     if (announce) {
-        setStatusNote(`Loaded live tuning for ${mac}.`, "meta-pill-success");
+        setStatusNote(`Loaded live tuning for ${settings.mac}.`, "meta-pill-success");
     }
 }
 
@@ -883,15 +908,18 @@ async function loadRingDiagnostics(mac, announce = true) {
         throw new Error(`${response.errorCode} ${response.errorMessage}`);
     }
 
-    state.ringDiagnostics[mac] = parseRingDiagnosticsResponse(response);
+    const diagnostics = parseRingDiagnosticsResponse(response);
+    state.ringDiagnostics[diagnostics.mac] = diagnostics;
     renderRoleCards();
 
     if (announce) {
-        setStatusNote(`Loaded battery and diagnostics for ${mac}.`, "meta-pill-success");
+        setStatusNote(`Loaded battery and diagnostics for ${diagnostics.mac}.`, "meta-pill-success");
     }
+    return diagnostics;
 }
 
 async function runCommand(command, successMessage) {
+    const session = state.session;
     setBusy(true);
 
     try {
@@ -901,9 +929,11 @@ async function runCommand(command, successMessage) {
         if (!response.ok) {
             throw new Error(formatProtocolError(response));
         }
-        await finishSuccessfulAction(successMessage, refreshAllSnapshot);
+        await finishSuccessfulAction(successMessage, refreshAllSnapshot, session);
     } catch (error) {
-        setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            setStatusNote(error.message, "meta-pill-danger");
+        }
     } finally {
         setBusy(false);
     }
@@ -914,6 +944,7 @@ async function runCommandBatch(commands, {
     syncAfterSuccess,
     partialFailureMessage,
 }) {
+    const session = state.session;
     setBusy(true);
 
     let appliedCount = 0;
@@ -930,16 +961,19 @@ async function runCommandBatch(commands, {
             appliedCount += 1;
         }
 
-        await finishSuccessfulAction(successMessage, syncAfterSuccess);
+        await finishSuccessfulAction(successMessage, syncAfterSuccess, session);
     } catch (error) {
-        if (appliedCount > 0) {
-            await finishPartiallySuccessfulAction(
-                partialFailureMessage,
-                syncAfterSuccess,
-                error,
-            );
-        } else {
-            setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            if (appliedCount > 0) {
+                await finishPartiallySuccessfulAction(
+                    partialFailureMessage,
+                    syncAfterSuccess,
+                    error,
+                    session,
+                );
+            } else {
+                setStatusNote(error.message, "meta-pill-danger");
+            }
         }
     } finally {
         setBusy(false);
@@ -952,7 +986,14 @@ async function handleSetRole(mac) {
         return;
     }
 
-    const command = buildSetRoleCommand(mac, select.value);
+    let command;
+    try {
+        command = buildSetRoleCommand(mac, select.value);
+    } catch (error) {
+        setStatusNote(error.message, "meta-pill-danger");
+        return;
+    }
+
     await runCommand(command, `Updated ${mac} to ${select.value}.`);
 }
 
@@ -964,59 +1005,77 @@ async function handleForgetRing(mac) {
         return;
     }
 
-    const command = buildForgetRingCommand(mac);
+    let command;
+    try {
+        command = buildForgetRingCommand(mac);
+    } catch (error) {
+        setStatusNote(error.message, "meta-pill-danger");
+        return;
+    }
+
     await runCommand(command, `Forgot ${mac}.`);
 }
 
 async function handleInspectRing(mac) {
+    const session = state.session;
     setBusy(true);
 
     try {
-        await loadRingInfo(mac, false);
-        const ringInfo = state.ringInfo[mac];
+        const ringInfo = await loadRingInfo(mac, false);
         if (ringInfo.connected) {
-            await loadRingDiagnostics(mac, false);
-            const diagnostics = state.ringDiagnostics[mac];
+            const diagnostics = await loadRingDiagnostics(ringInfo.mac, false);
             const rssiText = typeof ringInfo.rssiDbm === "number"
                 ? ` RSSI ${ringInfo.rssiDbm} dBm.`
                 : "";
-            setStatusNote(
-                `${ringInfo.mac} is connected as ${ringInfo.role}.${rssiText} Battery ${describeDiagnosticsStatus(diagnostics)}.`,
-                "meta-pill-success",
-            );
+            if (!session || state.session === session) {
+                setStatusNote(
+                    `${ringInfo.mac} is connected as ${ringInfo.role}.${rssiText} Battery ${describeDiagnosticsStatus(diagnostics)}.`,
+                    "meta-pill-success",
+                );
+            }
             return;
         }
 
-        setStatusNote(
-            `${ringInfo.mac} is ${ringInfo.connected ? "connected" : "disconnected"} as ${ringInfo.role}.`,
-            "meta-pill-success",
-        );
+        if (!session || state.session === session) {
+            setStatusNote(
+                `${ringInfo.mac} is ${ringInfo.connected ? "connected" : "disconnected"} as ${ringInfo.role}.`,
+                "meta-pill-success",
+            );
+        }
     } catch (error) {
-        setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            setStatusNote(error.message, "meta-pill-danger");
+        }
     } finally {
         setBusy(false);
     }
 }
 
 async function handleLoadRingSettings(mac) {
+    const session = state.session;
     setBusy(true);
 
     try {
         await loadRingSettings(mac);
     } catch (error) {
-        setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            setStatusNote(error.message, "meta-pill-danger");
+        }
     } finally {
         setBusy(false);
     }
 }
 
 async function handleLoadRingDiagnostics(mac) {
+    const session = state.session;
     setBusy(true);
 
     try {
         await loadRingDiagnostics(mac);
     } catch (error) {
-        setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            setStatusNote(error.message, "meta-pill-danger");
+        }
     } finally {
         setBusy(false);
     }
@@ -1115,6 +1174,7 @@ async function handleSaveGestures(event) {
 async function handleManualCommand(event) {
     event.preventDefault();
 
+    const session = state.session;
     setBusy(true);
     try {
         const command = elements.commandInput.value;
@@ -1124,15 +1184,17 @@ async function handleManualCommand(event) {
         if (response.ok) {
             await finishSuccessfulAction("Command completed.", async () => {
                 await syncKnownCommandState(command, response);
-            });
-        } else {
+            }, session);
+        } else if (!session || state.session === session) {
             setStatusNote(
                 `Hub returned ${formatProtocolError(response)}.`,
                 "meta-pill-warning",
             );
         }
     } catch (error) {
-        setStatusNote(error.message, "meta-pill-danger");
+        if (!session || state.session === session) {
+            setStatusNote(error.message, "meta-pill-danger");
+        }
     } finally {
         setBusy(false);
     }

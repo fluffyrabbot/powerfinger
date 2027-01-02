@@ -1,2 +1,6 @@
 state.json
 evidence/
+state.json.tmp-*
+state.json.lock
+state.json.lock.break
+state.json.lock.os
