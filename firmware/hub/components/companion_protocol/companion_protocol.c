@@ -227,7 +227,8 @@ static hal_status_t parse_unsigned_long_token(const char *token,
                                               unsigned long max_value,
                                               unsigned long *value_out)
 {
-    if (!token || !value_out || min_value > max_value) {
+    if (!token || !value_out || min_value > max_value ||
+        !isdigit((unsigned char)token[0])) {
         return HAL_ERR_INVALID_ARG;
     }
 
@@ -248,7 +249,7 @@ static hal_status_t parse_unsigned_long_token(const char *token,
 static hal_status_t parse_auto_base_byte_token(const char *token,
                                                uint8_t *value_out)
 {
-    if (!token || !value_out) {
+    if (!token || !value_out || !isdigit((unsigned char)token[0])) {
         return HAL_ERR_INVALID_ARG;
     }
 

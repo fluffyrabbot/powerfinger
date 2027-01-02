@@ -3,6 +3,7 @@
 
 #include "unity.h"
 #include "mock_hal.h"
+#include "hal_storage.h"
 #include "hub_settings.h"
 
 static void reset(void)
@@ -65,6 +66,25 @@ void test_hub_settings_init_propagates_storage_failure(void)
     TEST_ASSERT_EQUAL(HAL_ERR_IO, hub_settings_init());
 }
 
+void test_hub_settings_flush_returns_after_storage_error_and_retries_later(void)
+{
+    reset();
+
+    TEST_ASSERT_EQUAL(HAL_OK, hub_settings_set_usb_poll_ms(4));
+    mock_hal_inject_storage_set_failure(HAL_ERR_IO, 1);
+    hub_settings_flush_if_dirty();
+
+    // First flush must return without looping; nothing should be written yet.
+    uint8_t blob[16] = {0};
+    size_t len = sizeof(blob);
+    TEST_ASSERT_EQUAL(HAL_ERR_NOT_FOUND, hal_storage_get("hub_settings", blob, &len));
+
+    // A subsequent flush persists the dirty state.
+    hub_settings_flush_if_dirty();
+    TEST_ASSERT_EQUAL(HAL_OK, hub_settings_init());
+    TEST_ASSERT_EQUAL(4, hub_settings_get_usb_poll_ms());
+}
+
 void run_hub_settings_tests(void)
 {
     printf("Hub settings tests:\n");
@@ -72,4 +92,5 @@ void run_hub_settings_tests(void)
     RUN_TEST(test_hub_settings_persist_after_flush_and_reload);
     RUN_TEST(test_hub_settings_reject_invalid_values);
     RUN_TEST(test_hub_settings_init_propagates_storage_failure);
+    RUN_TEST(test_hub_settings_flush_returns_after_storage_error_and_retries_later);
 }

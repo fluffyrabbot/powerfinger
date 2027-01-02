@@ -32,7 +32,7 @@ struct pf_profile {
 struct pf_input {
     enum pf_phase phase;
     uint32_t open_at, seat_at, key_at, power_at, identified_at, dark_at;
-    uint32_t held_at, queued_at;
+    uint32_t held_at, queued_at, second_at;
     bool seated, key, pressed, sent, sync;
     uint8_t transitions; // debounced edges waiting for a report
     int32_t x, y; // bounded pending movement including fractional remainders

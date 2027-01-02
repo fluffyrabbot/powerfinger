@@ -394,9 +394,5 @@ hal_status_t hub_settings_set_expected_rings(uint8_t expected_rings)
 
 void hub_settings_flush_if_dirty(void)
 {
-    while (flush_pending_once() == HUB_SETTINGS_FLUSH_RETRY) {
-#ifdef ESP_PLATFORM
-        vTaskDelay(pdMS_TO_TICKS(HUB_SETTINGS_FLUSH_RETRY_DELAY_MS));
-#endif
-    }
+    (void)flush_pending_once();
 }

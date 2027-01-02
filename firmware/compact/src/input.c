@@ -141,6 +141,7 @@ void pf_tick(struct pf_input *s, uint32_t now, bool seat, bool key, bool edge)
         if (s->transitions == 0) {
             s->queued_at = now;
         } else {
+            s->second_at = now;
             discard_motion(s);
         }
         s->transitions++;
@@ -227,6 +228,9 @@ void pf_commit(struct pf_input *s)
     if (s->transitions) {
         s->sent = !s->sent;
         s->transitions--;
+        if (s->transitions) {
+            s->queued_at = s->second_at;
+        }
     }
     s->x %= PF_UNIT;
     s->y %= PF_UNIT;

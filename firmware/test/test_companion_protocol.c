@@ -977,6 +977,31 @@ void test_extra_args_are_rejected(void)
     TEST_ASSERT_TRUE(strcmp("ERR 400 unexpected_args\n", response) == 0);
 }
 
+void test_signed_numeric_tokens_are_rejected(void)
+{
+    reset();
+    char response[64] = {0};
+    companion_protocol_hub_info_t info = default_hub_info(1);
+
+    TEST_ASSERT_EQUAL(ROLE_CURSOR, role_engine_get_role(MAC_A));
+    mock_ble_central_set_connected_ring(0, MAC_A);
+
+    expect_response("SET_HUB scan_policy -0", &info, response, sizeof(response),
+                    "ERR 400 invalid_value\n");
+    expect_response("SET_HUB usb_poll_ms +1", &info, response, sizeof(response),
+                    "ERR 400 invalid_value\n");
+    expect_response("SET_HUB usb_poll_ms -18446744073709551615", &info, response, sizeof(response),
+                    "ERR 400 invalid_value\n");
+    expect_response("SET_RING_DPI 10:11:12:13:14:15 +20", &info, response, sizeof(response),
+                    "ERR 400 invalid_value\n");
+    expect_response("SET_RING_DPI 10:11:12:13:14:15 -4294967295", &info, response, sizeof(response),
+                    "ERR 400 invalid_value\n");
+    expect_response("SET_GESTURE +0x01 0x01", &info, response, sizeof(response),
+                    "ERR 400 invalid_trigger\n");
+    expect_response("SET_GESTURE 0x01 -0x00", &info, response, sizeof(response),
+                    "ERR 400 invalid_action\n");
+}
+
 void run_companion_protocol_tests(void)
 {
     printf("Companion protocol tests:\n");
@@ -1020,4 +1045,5 @@ void run_companion_protocol_tests(void)
     RUN_TEST(test_forget_ring_rejects_invalid_mac_format);
     RUN_TEST(test_command_forget_ring_rejects_unknown_mac);
     RUN_TEST(test_extra_args_are_rejected);
+    RUN_TEST(test_signed_numeric_tokens_are_rejected);
 }

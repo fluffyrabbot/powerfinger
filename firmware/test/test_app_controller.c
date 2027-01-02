@@ -298,12 +298,36 @@ static void test_click_only_release_survives_send_failure_and_new_press(void)
     TEST_ASSERT_EQUAL(1, s_controller.accepted_buttons);
 }
 
+static void test_release_in_connected_idle_wakes_and_clears_host_button(void)
+{
+    reset();
+    app_controller_dispatch_ring_event(&s_controller, RING_EVT_CALIBRATION_DONE, 0, 1, NULL);
+    app_controller_dispatch_ring_event(&s_controller, RING_EVT_BLE_CONNECTED, 12, 2, NULL);
+    set_dome(true);
+    TEST_ASSERT_EQUAL(HAL_OK, poll_input(0));
+    TEST_ASSERT_EQUAL(RING_STATE_CONNECTED_ACTIVE, ring_state_get());
+    TEST_ASSERT_EQUAL(1, s_controller.accepted_buttons);
+
+    // Transition to CONNECTED_IDLE while the host still has button 1 down.
+    app_controller_handle_power_event(&s_controller, POWER_EVT_IDLE_TIMEOUT, hal_timer_get_ms());
+    TEST_ASSERT_EQUAL(RING_STATE_CONNECTED_IDLE, ring_state_get());
+
+    // Releasing the switch must wake back to CONNECTED_ACTIVE and send button-up.
+    set_dome(false);
+    TEST_ASSERT_EQUAL(HAL_OK, poll_input(0));
+    TEST_ASSERT_EQUAL(RING_STATE_CONNECTED_ACTIVE, ring_state_get());
+    TEST_ASSERT_EQUAL(0, s_controller.accepted_buttons);
+    TEST_ASSERT_EQUAL(0, mock_hal_get_last_ble_report().buttons);
+    TEST_ASSERT_EQUAL(2, mock_hal_get_ble_report_count());
+}
+
 void run_app_controller_tests(void)
 {
     printf("App controller tests:\n");
     RUN_TEST(test_wake_hold_then_short_tap_reaches_usb_once);
     RUN_TEST(test_drag_threshold_uses_sensor_counts_and_resets_without_motion);
     RUN_TEST(test_click_only_release_survives_send_failure_and_new_press);
+    RUN_TEST(test_release_in_connected_idle_wakes_and_clears_host_button);
     RUN_TEST(test_failed_connection_resumes_remaining_advertising_window);
     RUN_TEST(test_calibration_done_starts_advertising_from_boot);
     RUN_TEST(test_connected_event_updates_snapshot_and_clears_button_state);

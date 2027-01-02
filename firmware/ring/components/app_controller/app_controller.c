@@ -368,7 +368,7 @@ hal_status_t app_controller_process_input(app_controller_t *controller,
                                           int16_t dx, int16_t dy, uint32_t now_ms)
 {
     uint8_t buttons = (primary.pressed ? 1U : 0U) | (secondary.pressed ? 2U : 0U);
-    if (buttons) {
+    if (buttons || controller->accepted_buttons || controller->pending_releases) {
         power_manager_on_click();
         if (ring_state_get() == RING_STATE_CONNECTED_IDLE) {
             app_controller_dispatch_ring_event(controller, RING_EVT_CLICK_ACTIVITY, 0, now_ms, NULL);

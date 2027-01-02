@@ -274,6 +274,33 @@ static void test_late_or_overfull_taps_fail_neutral(void)
     }
 }
 
+static void test_committing_first_tap_edge_advances_backlog_deadline(void)
+{
+    struct pf_input s = ready(&unity_gain);
+    uint8_t report[PF_REPORT_BYTES];
+    // Queue a press at t=112 and a release at t=212 (100 ms later).
+    pf_tick(&s, 100, false, true, false);
+    pf_tick(&s, 112, false, true, false);
+    pf_tick(&s, 200, false, false, false);
+    pf_tick(&s, 212, false, false, false);
+    // Deliver the press at t=220; the queued release is only 8 ms old.
+    TEST_ASSERT_TRUE(pf_report(&s, report));
+    TEST_ASSERT_EQUAL_INT(1, report[0]);
+    pf_commit(&s);
+    // Past press_at + PF_BACKLOG_MS (232), the release must not fault early.
+    pf_tick(&s, 112 + PF_BACKLOG_MS, false, false, false);
+    TEST_ASSERT_EQUAL_INT(PF_READY, s.phase);
+    TEST_ASSERT_TRUE(pf_report(&s, report));
+    TEST_ASSERT_EQUAL_INT(0, report[0]);
+    // Still faults if the release itself waits PF_BACKLOG_MS without commit.
+    pf_tick(&s, 212 + PF_BACKLOG_MS - 1, false, false, false);
+    TEST_ASSERT_EQUAL_INT(PF_READY, s.phase);
+    pf_tick(&s, 212 + PF_BACKLOG_MS, false, false, false);
+    TEST_ASSERT_EQUAL_INT(PF_FAULT, s.phase);
+    TEST_ASSERT_TRUE(pf_report(&s, report));
+    TEST_ASSERT_EQUAL_INT(0, report[0]);
+}
+
 static void test_all_short_tap_and_delivery_sequences(void)
 {
     // Seven debounce intervals, either key state and either transport
@@ -417,6 +444,7 @@ int main(void)
     RUN_TEST(test_held_key_expires_during_lift);
     RUN_TEST(test_tap_survives_busy_stream);
     RUN_TEST(test_late_or_overfull_taps_fail_neutral);
+    RUN_TEST(test_committing_first_tap_edge_advances_backlog_deadline);
     RUN_TEST(test_all_short_tap_and_delivery_sequences);
     RUN_TEST(test_oblique_grip_and_slow_motion);
     RUN_TEST(test_reject_bad_transforms);

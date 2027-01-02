@@ -478,9 +478,5 @@ hal_status_t gesture_engine_set_action(uint8_t trigger, gesture_action_t action)
 
 void gesture_engine_flush_if_dirty(void)
 {
-    while (flush_pending_once() == GESTURE_FLUSH_RETRY) {
-#ifdef ESP_PLATFORM
-        vTaskDelay(pdMS_TO_TICKS(GESTURE_FLUSH_RETRY_DELAY_MS));
-#endif
-    }
+    (void)flush_pending_once();
 }

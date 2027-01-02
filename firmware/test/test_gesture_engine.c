@@ -107,6 +107,28 @@ void test_gesture_init_propagates_storage_init_failure(void)
     TEST_ASSERT_EQUAL(HAL_OK, gesture_engine_init());
 }
 
+void test_gesture_flush_returns_after_storage_error_and_retries_later(void)
+{
+    reset();
+
+    TEST_ASSERT_EQUAL(HAL_OK,
+                      gesture_engine_set_action(GESTURE_TRIGGER_CURSOR_SCROLL_CLICK,
+                                                GESTURE_ACTION_BACK));
+
+    mock_hal_inject_storage_set_failure(HAL_ERR_IO, 1);
+    gesture_engine_flush_if_dirty();
+
+    // First flush failed cleanly without looping; dirty state must persist on next call.
+    uint8_t blob[32] = {0};
+    size_t len = sizeof(blob);
+    TEST_ASSERT_EQUAL(HAL_ERR_NOT_FOUND, hal_storage_get(GESTURE_NVS_TEST_KEY, blob, &len));
+
+    gesture_engine_flush_if_dirty();
+    TEST_ASSERT_EQUAL(HAL_OK, gesture_engine_init());
+    TEST_ASSERT_EQUAL(GESTURE_ACTION_BACK,
+                      gesture_engine_get_action(GESTURE_TRIGGER_CURSOR_SCROLL_CLICK));
+}
+
 void run_gesture_engine_tests(void)
 {
     printf("Gesture engine tests:\n");
@@ -115,4 +137,5 @@ void run_gesture_engine_tests(void)
     RUN_TEST(test_set_action_none_removes_entry);
     RUN_TEST(test_set_action_rejects_unsupported_trigger_and_action);
     RUN_TEST(test_gesture_init_propagates_storage_init_failure);
+    RUN_TEST(test_gesture_flush_returns_after_storage_error_and_retries_later);
 }
